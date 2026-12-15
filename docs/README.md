@@ -15,7 +15,8 @@ Current navigation and historical audit records. Start with EXECUTION_LOG for st
 
 Current decisions: [ADR-001…008](architecture/adr/). Agent/editor checks: [Unity validation](architecture/UNITY_VALIDATION.md).
 M1–M5 are complete ([M5 PR #34](https://github.com/ieatyoursushi/Zombtoy/pull/34)), including tooling,
-asset/build checks and the owner-assisted gameplay check. New gameplay features begin separately in M6.
+asset/build checks and the owner-assisted gameplay check. [M5.5 Unity 6 migration](architecture/UNITY_6_MIGRATION.md)
+is isolated for owner review. M6 tooling and gameplay work remain separate.
 
 ## Historical audits
 

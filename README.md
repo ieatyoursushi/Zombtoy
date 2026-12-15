@@ -2,7 +2,7 @@
 
 **A Unity 3D zombie survival game with multiple perspectives and a .NET backend API**
 
-![Unity Version](https://img.shields.io/badge/Unity-2022.3.37f1-blue)
+![Unity Version](https://img.shields.io/badge/Unity-6000.3.30f1-blue)
 ![.NET](https://img.shields.io/badge/.NET-8.0-purple)
 ![Platform](https://img.shields.io/badge/Platform-PC%20%7C%20WebGL-green)
 
@@ -25,7 +25,7 @@ Zombtoy is a zombie survival game built in Unity featuring multiple game modes, 
 
 ```
 Zombtoy/
-├── Assets/                          # Unity project assets (scenes live at this root: Level1-3, Menu 1-4)
+├── Assets/                          # Unity project assets (scenes live at this root: Level1, Level3, Menu, Menu 1-4)
 │   ├── Scripts/                     # C# game scripts — see docs/CODE_MAP.md for a per-file guide
 │   │   ├── Core/                   # New architecture layer (GameEvents hub, Singleton, state mgmt)
 │   │   ├── Player/                 # Player systems (legacy stack active; *Refactored variants dormant)
@@ -56,7 +56,7 @@ Zombtoy/
 ### Unity Client Setup
 
 1. **Prerequisites**
-   - Unity 2022.3.37f1 or later
+   - Unity **6000.3.30f1** (6.3 LTS). See the [migration record and playtest checklist](docs/architecture/UNITY_6_MIGRATION.md).
    - Git for cloning the repository
 
 2. **Installation**
@@ -242,7 +242,7 @@ This project serves as an excellent resource for:
 This project is available for educational and development purposes. Third-party assets retain their original licenses.
 ---
 
-**Built with Unity 2022.3.37f1 • .NET 8.0 • Love for Game Development 🎮**
+**Built with Unity 6000.3.30f1 • .NET 8.0 • Love for Game Development 🎮**
 
 **Some project images:**
 <img width="800" height="497" alt="Screenshot 2025-08-13 at 3 46 55 PM" src="https://github.com/user-attachments/assets/60dc21bf-20c1-4f6e-b901-d4203cd2dd4e" />

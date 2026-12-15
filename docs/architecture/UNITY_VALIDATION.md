@@ -1,13 +1,15 @@
 # Unity validation
 
-Use the pinned Unity **2022.3.37f1**. Do not upgrade the project to satisfy a Hub warning.
-All commands operate on `Desktop/Zombtoy`, not the older `Desktop/Zombtoy-Project` copy.
+Use the version in this checkout's `ProjectSettings/ProjectVersion.txt` (**6000.3.30f1** on M5.5).
+Run from the isolated Unity 6 worktree. Keep the original M5 checkout on 2022.3.37f1.
+See the [migration record](UNITY_6_MIGRATION.md) for the two-player comparison and manual checklist.
 
 ## Batch checks
 
 Close this checkout's editor first. From the repository root:
 
 ```sh
+export ZOMBTOY_VALIDATION_DIR="$(mktemp -d)"
 DevTools/shell_scripts/validate-unity.sh assets
 DevTools/shell_scripts/validate-unity.sh build
 ```
@@ -17,7 +19,7 @@ Override `UNITY_EDITOR_PATH` or `ZOMBTOY_VALIDATION_DIR` if necessary. Default a
 The runner requires the command's positive `[Validation] PASS:` marker, not only process exit 0.
 Licensing and editor caches may require running outside a restricted agent sandbox.
 
-`ZombtoyValidation.ValidateProject` checks seven enabled build scenes and first-party prefabs at the
+`ZombtoyValidation.ValidateProject` checks the names and order of all seven enabled scenes, Built-in rendering, legacy input and first-party prefabs at the
 Assets root or in Assets/Prefabs and Assets/Guns. It includes inactive objects, missing scripts and
 serialized object references with unresolved instance IDs. It explicitly validates the Titan's attack
 references and dedicated noncolliding GroundTarget. Null fields assigned later by Start (e.g. Player in
@@ -52,7 +54,7 @@ Use a temporary .NET backend content root/database for the results/leaderboard f
 Record pass/fail and evidence in [EXECUTION_LOG](EXECUTION_LOG.md). A compile-only success does not
 complete the GUI checklist. On a runtime failure, preserve logs/state and pause unrelated changes.
 
-## Computer-use result on this Mac (2026-10-30)
+## Historical M5 computer-use result on this Mac (2026-10-30)
 
 Editor menus, scene loading and Play-mode toggling work. Synthetic clicks on runtime uGUI buttons
 did not navigate, while the owner's physical PLAY click did. Until that limitation is resolved, use

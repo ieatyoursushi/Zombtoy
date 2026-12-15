@@ -174,6 +174,15 @@ Delete files (plan §8-M3): `Core/GameStateManager.cs`, `Core/GameStarter.cs`, `
 
 See [UNITY_VALIDATION.md](UNITY_VALIDATION.md) for commands, evidence and limits.
 
+## M5.5 — Unity 6 migration (2026-12-14)
+
+- [x] Isolate `codex/m55-unity6` from PR #34 at `f0f70a64` and re-establish the 2022 baseline.
+- [x] Install Unity 6000.3.30f1 and Windows Mono alongside 2022. Record owner-approved terms acceptance.
+- [x] Migrate packages, importer data and six object lookups. Verify graphics, input and scene order.
+- [x] Restore ambient lighting after the screenshot comparison exposed a darker first-person room.
+- [x] Repeat M5 checks and 46 scripted checks on both engines. Produce local macOS and Windows players.
+- [ ] Owner review of physical input, sound, visuals and feel before accepting the migration.
+
 ## M6+ — Features resume (§9 rules apply)
 
 Boss polish → balancing pass (fix the double-speed quirk inside it) → one of shop (#21) / camera (#22) / single-scene flow (#19).
@@ -229,7 +238,7 @@ short-lived branches removes that question permanently. After the rebase in M2, 
 
 ---
 
-## Where execution stopped
+## Historical M5 handoff
 
 **2026-10-30 — M0–M5 complete. M6 has not started.**
 
@@ -288,3 +297,17 @@ prefab or serialized gameplay setting was changed by M5.
 Confirm clean `master` contains PR #34 and the three deferred stashes are still parked. M5 has no
 remaining implementation or owner gate. For the next session, choose one M6 gameplay feature with the
 owner, then create a fresh short-lived branch from updated `master`; do not restart architecture cleanup.
+
+## Where execution stopped
+
+**2026-12-14 · M5.5 ready for owner playtesting.** The local migration branch remains unmerged.
+[Migration details, rollback, builds and checklist](UNITY_6_MIGRATION.md) supersede the M5 handoff above.
+The Unity 6 scan matched the baseline's 33 assets, zero errors and 57 lighting warnings. The macOS
+development build had 13 warnings versus 12 in 2022. The ad hoc signed release launched and displayed
+Menu. Automated pointer clicks still did not advance PLAY. Windows x64 was cross-built only.
+
+Both disposable players passed 46 scripted checks. Results and leaderboard data reached separate
+temporary SQLite databases. Local high-score keys were absent after relaunch on both engines.
+No gameplay fix was made for this baseline issue. The original checkout, Editor and three stashes
+remain intact. The next step is the owner checklist on `Builds/M55/macOS/Zombtoy.app` in the migration
+worktree. Keep M6 tooling, Codex integration and the revamp separate pending acceptance.

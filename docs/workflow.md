@@ -76,11 +76,11 @@ Use the provided scripts to open Unity without Unity Hub (they live in `DevTools
 ```
 
 These scripts:
-- Detect the current project directory automatically
+- Open the worktree that contains the script and read its ProjectSettings/ProjectVersion.txt
 - Use the direct Unity executable path
 - Include safety checks for Unity installation and project structure
 - Can be run from VS Code terminal or command line
-- Show "Unity is currently running" message (Unity blocks until closed; use Ctrl+C to exit terminal)
+- Run in the foreground until the Editor closes. Use `UNITY_EDITOR_PATH` for a custom installation of the pinned version.
 
 #### Project Statistics
 Get a quick overview of your codebase:

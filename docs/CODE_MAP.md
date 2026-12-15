@@ -1,6 +1,6 @@
 # Zombtoy Code Map — every C# script, what it does, and whether it actually runs
 
-Current-status corrections: **2026-10-30**, branch `codex/m5-tooling-and-validation`. Original wiring census: 2026-07-12. Wiring status comes from GUID tracing
+Current-status corrections: **2026-12-14**, branch `codex/m55-unity6`. Original wiring census: 2026-07-12. Wiring status comes from GUID tracing
 across every `.unity` scene and `.prefab` (not from filenames or comments). For the deep audit behind
 these labels see [`docs/reexploration/CURRENT_STATE.md`](reexploration/CURRENT_STATE.md).
 
@@ -73,7 +73,7 @@ feature next touches it; never as a parallel rewrite (ADR-002).*
 
 | File | Status | What it is |
 |---|---|---|
-| `ScoreManager.cs` (352 l) | 🟢 | `Singleton<ScoreManager>`, persistent, event-driven score + high-score persistence. Scene-placed in Level1/3 → genuinely live. |
+| `ScoreManager.cs` (352 l) | 🟢 | `Singleton<ScoreManager>`, persistent, event-driven scoring. The GameOver save path did not run on death in either [M5.5 comparison](architecture/UNITY_6_MIGRATION.md). Scene-placed in Level1/3 → genuinely live. |
 | `EnemyManager.cs` (622 l) | 🟢🟡 | `Singleton<EnemyManager>`, weighted-table enemy spawner and **the only spawner in Level1**. Was toggled off in the committed scene during boss testing; re-enabled 2026-07-12. The Titan is *not* in its spawn table (scene-placed instead). |
 | `ItemManager.cs` (61 l) | 🟢 | Item spawn management (Level1 ×2). |
 
@@ -139,5 +139,7 @@ ScriptableObject arrives only at the rule-of-three / first-balancing-pass trigge
 - **Trust wiring over names**: lowercase legacy names (`range`, `flashlight`) are live and load-bearing.
 
 ## Editor verification
+
+`Assets/Scripts/LegacySkyLighting.cs` registers at runtime and refreshes skybox probes on Level1 and Level3 load to match Unity 2022 lighting.
 
 `Assets/Editor/ZombtoyValidation.cs` is an Editor-only, menu/batchmode-invoked tool for asset inspection, play snapshots, preference preservation and macOS builds. See [UNITY_VALIDATION](architecture/UNITY_VALIDATION.md). The legacy Node backend was deleted in M4.
