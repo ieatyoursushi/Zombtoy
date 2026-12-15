@@ -34,6 +34,7 @@ ExportedObj/
 *.csproj
 *.unityproj
 *.sln
+*.slnx
 
 # Allow backend .csproj files to be committed
 !/Backend/**/*.csproj
