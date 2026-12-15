@@ -130,7 +130,7 @@ public class EnemyManager : Singleton<EnemyManager>
         
         if (playerHealth == null)
         {
-            playerHealth = FindObjectOfType<PlayerHealth>();
+            playerHealth = FindFirstObjectByType<PlayerHealth>();
         }
             
         if (zombieCounter == null)
@@ -165,7 +165,7 @@ public class EnemyManager : Singleton<EnemyManager>
                 var fallbackPoints = GameObject.FindGameObjectsWithTag("SpawnPoint");
                 if (fallbackPoints.Length == 0)
                 {
-                    fallbackPoints = GameObject.FindObjectsOfType<GameObject>()
+                    fallbackPoints = GameObject.FindObjectsByType<GameObject>(FindObjectsSortMode.InstanceID)
                         .Where(go => go.name.ToLower().Contains("spawn"))
                         .ToArray();
                 }

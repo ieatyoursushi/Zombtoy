@@ -32,7 +32,7 @@ public class ScoreManagerDebugger : MonoBehaviour
         Debug.Log($"[ScoreManagerDebugger] === {context} - Scene: {sceneName} ===");
         
         // Check for ScoreManager components in current scene
-        var scoreManagers = FindObjectsOfType<ScoreManager>();
+        var scoreManagers = FindObjectsByType<ScoreManager>(FindObjectsSortMode.InstanceID);
         Debug.Log($"[ScoreManagerDebugger] ScoreManager components in scene: {scoreManagers.Length}");
         
         for (int i = 0; i < scoreManagers.Length; i++)

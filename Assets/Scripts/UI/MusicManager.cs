@@ -113,7 +113,7 @@ public class MusicManager : Singleton<MusicManager>
             else
             {
                 // Fallback: find AudioSources with names starting with BackgroundMusic
-                var all = GameObject.FindObjectsOfType<AudioSource>();
+                var all = GameObject.FindObjectsByType<AudioSource>(FindObjectsSortMode.InstanceID);
                 var list = new System.Collections.Generic.List<AudioSource>();
                 foreach (var a in all)
                 {
