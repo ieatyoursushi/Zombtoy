@@ -2,7 +2,8 @@
 # Usage: validate-unity.sh [assets|build]; close this checkout's Editor first.
 set -euo pipefail
 PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-EDITOR_PATH="${UNITY_EDITOR_PATH:-/Applications/Unity/Hub/Editor/2022.3.37f1/Unity.app/Contents/MacOS/Unity}"
+VERSION="$(awk '/^m_EditorVersion:/ {print $2}' "$PROJECT_DIR/ProjectSettings/ProjectVersion.txt")"
+EDITOR_PATH="${UNITY_EDITOR_PATH:-/Applications/Unity/Hub/Editor/$VERSION/Unity.app/Contents/MacOS/Unity}"
 OUTPUT_DIR="${ZOMBTOY_VALIDATION_DIR:-/private/tmp/zombtoy-validation}"
 case "${1:-assets}" in
   assets) METHOD=ZombtoyValidation.ValidateProject ;;

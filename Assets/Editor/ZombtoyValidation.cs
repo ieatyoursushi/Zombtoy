@@ -150,7 +150,15 @@ public static class ZombtoyValidation
             {
                 Require(LayerMask.NameToLayer("Floor") == 8, "TagManager", "Floor layer must be index 8", report);
                 var scenes = EditorBuildSettings.scenes.Where(s => s.enabled).Select(s => s.path).ToArray();
-                Require(scenes.Length == 7, "Build Settings", "Expected the seven current build scenes", report);
+                // Scene, Index3Scene, Pause and PlayerHealth load these by numeric index.
+                string[] expected = { "Assets/Menu.unity", "Assets/Level1.unity", "Assets/Menu 1.unity",
+                    "Assets/Menu 2.unity", "Assets/Menu 3.unity", "Assets/Level3.unity", "Assets/Menu 4.unity" };
+                Require(scenes.SequenceEqual(expected), "Build Settings", "Unexpected scene order or membership", report);
+                Require(UnityEngine.Rendering.GraphicsSettings.defaultRenderPipeline == null &&
+                    QualitySettings.renderPipeline == null, "Graphics", "Expected Built-in Render Pipeline", report);
+#if !ENABLE_LEGACY_INPUT_MANAGER || ENABLE_INPUT_SYSTEM
+                report.errors.Add("Player Settings: expected legacy Input Manager only");
+#endif
                 foreach (string path in scenes)
                 {
                     var scene = EditorSceneManager.OpenScene(path, OpenSceneMode.Single);
