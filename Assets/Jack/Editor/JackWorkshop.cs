@@ -66,6 +66,27 @@ public static class JackWorkshop {
         Object.DestroyImmediate(g.GetComponent<Collider>());
         return g.transform;
     }
+    static GameObject Knit(GameObject original){
+        var copy=Object.Instantiate(original);
+        copy.name="Jack - Night Knit";
+        var yarn=new Dictionary<string,string>{
+            {"Gold","876353"},{"Bright","C59269"},{"Velvet","732542"},{"Wine","351D39"},
+            {"Teal","244257"},{"Ivory","777787"},{"Ink","0B0915"},{"Night","242137"},
+            {"Metal","565268"},{"Cherry","A63855"}
+        };
+        foreach(var r in copy.GetComponentsInChildren<MeshRenderer>()){
+            r.sharedMaterials=r.sharedMaterials.Select(src=>{
+                if(src.name=="Neon"||src.name=="Metal")return src;
+                var m=Paint("Knit"+src.name,"Knitted");
+                ColorUtility.TryParseHtmlString("#"+yarn[src.name],out var color);
+                m.color=color;
+                m.SetFloat("_Patch",src.name=="Ivory"?1:src.name=="Velvet"?2:0);
+                return m;
+            }).ToArray();
+        }
+        PrefabUtility.SaveAsPrefabAssetAndConnect(copy,Dir+"JackKnit.prefab",InteractionMode.AutomatedAction);
+        return copy;
+    }
     public static void Make(){
         if(EditorApplication.isPlaying||Enumerable.Range(0,SceneManager.sceneCount).Any(i=>SceneManager.GetSceneAt(i).isDirty))
             throw new InvalidOperationException("Save open work before generating the showcase.");
@@ -99,6 +120,8 @@ public static class JackWorkshop {
         camera.transform.position=new Vector3(-1.7f,1.9f,4.36f);
         camera.transform.LookAt(Vector3.up*.986f);
         var show=camera.AddComponent<JackShowcase>();
+        show.knit=Knit(root).transform;
+        root.SetActive(false);
         show.model=root.transform;show.jack=jack;show.halo=Paint("Halation","Halo");
         show.references=new[]{"Zombunny","ZomBear","Hellephant","ZomDuckk","Clown"}.Select(Reference).ToArray();
         show.key=new GameObject("Key",typeof(Light)).GetComponent<Light>();

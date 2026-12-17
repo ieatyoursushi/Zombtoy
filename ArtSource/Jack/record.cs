@@ -17,6 +17,11 @@ try{
         viewer.pitch=11+8*Mathf.Cos(t*Mathf.PI*2/9);
         viewer.Frame();
         viewer.jack.Sample(t);
+        if(viewer.knit.gameObject.activeSelf){
+            var knit=viewer.knit.GetComponentInChildren<JackMechanism>();
+            knit.motion=viewer.jack.motion;
+            knit.Sample(t);
+        }
         cam.Render();
         RenderTexture.active=rt;
         image.ReadPixels(new Rect(0,0,1280,720),0,0);

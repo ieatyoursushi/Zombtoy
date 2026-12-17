@@ -12,3 +12,7 @@ The linked prefab is visual only. JackMechanism animates seven rigid FBX parts i
 - In solo Play mode, `unity command --timeout 100 script eval --file ArtSource/Jack/record.cs` captures a camera turn, without UI, to Builds/Jack/Frames. Encode with `ffmpeg -framerate 30 -i Builds/Jack/Frames/%03d.jpg -pix_fmt yuv420p -vcodec libx264 -crf 16 Builds/Jack/Reveal.mp4`.
 - On macOS, exit Play mode and use `unity command build run --confirm true --output-path Builds/Jack/Jack-in-the-Bane.app --scenes '["Assets/Jack/JackInTheBane_Showcase.unity"]'`. Check `unity command build status`. Follow the local ad hoc signing instructions in docs/architecture/UNITY_6_MIGRATION.md for the generated IAP bundle and app. Builds are local and ignored by Git.
 
+
+## Night Knit
+
+V cycles through Knit, Original and Both without resetting the pose. Pause with P for still comparisons. With Both selected the original is on the left at the default camera angle. Tab switches to the scale models, using Knit if Both was active. Each finish uses the same FBX and the same mint emission material. The knitted prefab uses object-space yarn shading, so it needs no additional UVs. Use JackKnit.prefab independently or the original Jack.prefab for porcelain.
