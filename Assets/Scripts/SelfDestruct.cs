@@ -35,7 +35,8 @@ public class SelfDestruct : MonoBehaviour, IBlast {
 	}
     public void Explode()
     {
-        LayerMask mask = LayerMask.GetMask("Shootable");
+        if (enemyHealth == null || !enemyHealth.CanAttack || exploded) return;
+        exploded = true;
         
         PlayerHealth playerHealth = GameObject.Find("Player").GetComponent<PlayerHealth>();
         Collider[] ExplodeRadius = Physics.OverlapSphere(transform.position, 3f);
@@ -77,6 +78,12 @@ public class SelfDestruct : MonoBehaviour, IBlast {
             }
         }
         */
+    }
+
+    // Contact can begin during grace. Retry while the player stays in range.
+    private void OnTriggerStay(Collider col)
+    {
+        if (!exploded && col.gameObject.name == "Player") Explode();
     }
 
     private void OnTriggerEnter(Collider col)

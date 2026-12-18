@@ -1,12 +1,11 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
-using UnityEngine.AI;
 using Object = UnityEngine.Object;
 
 namespace Zombtoy.Arena
 {
-    // Level1 adapter. Legacy spawn points/cooldowns remain owned by EnemyManager.
+    // Level1 adapter. Spawn timing and cooldowns remain owned by EnemyManager.
     internal sealed class ArenaRoster
     {
         internal sealed class Spawn
@@ -15,6 +14,7 @@ namespace Zombtoy.Arena
             public Vector3 Position;
             public Quaternion Rotation;
             public bool PlaySound;
+            public float Grace;
         }
 
         const int MiniClownLimit = 20;
@@ -23,8 +23,7 @@ namespace Zombtoy.Arena
         readonly Transform player;
         readonly Dictionary<int, GameObject> instances = new Dictionary<int, GameObject>();
         readonly List<PopulationLedger<Spawn>.Entry> ready = new List<PopulationLedger<Spawn>.Entry>();
-        readonly List<Vector3> placements = new List<Vector3>();
-        readonly NavMeshPath path = new NavMeshPath();
+        internal readonly SpatialSpawner Spatial;
         readonly GameObject staging;
         readonly HashSet<int> childTypes = new HashSet<int>();
         internal readonly PopulationLedger<Spawn> Population;
@@ -34,6 +33,7 @@ namespace Zombtoy.Arena
         {
             this.player = player;
             offspring = new System.Random(seed);
+            Spatial = new SpatialSpawner(player, seed);
             Population = new PopulationLedger<Spawn>(limit);
             Population.Rejected += (request, reason) =>
                 Debug.Log($"[Arena] request {request.Id} parent {request.Parent} child {request.Ordinal} ended: {reason}");
@@ -72,10 +72,20 @@ namespace Zombtoy.Arena
             }
         }
 
-        public bool Admit(GameObject prefab, Vector3 position, Quaternion rotation)
+        public bool AdmitSpatial(GameObject prefab, Vector3? center, out Vector3 point)
+        {
+            point = default;
+            if (!Population.CanReserve(prefab.GetInstanceID()) ||
+                !Spatial.Choose(prefab, center, false, out point)) return false;
+            Vector3 forward = player.position - point;
+            forward.y = 0;
+            return Admit(prefab, point, Quaternion.LookRotation(forward), SpatialSpawner.Grace);
+        }
+
+        public bool Admit(GameObject prefab, Vector3 position, Quaternion rotation, float grace = 0)
         {
             var request = Population.TryReserve(prefab.GetInstanceID(),
-                new Spawn { Prefab = prefab, Position = position, Rotation = rotation });
+                new Spawn { Prefab = prefab, Position = position, Rotation = rotation, Grace = grace });
             if (request == null || !Population.Activate(request)) return false;
             Publish(request);
             return true;
@@ -101,7 +111,7 @@ namespace Zombtoy.Arena
             {
                 instances.Remove(request.Id);
                 Population.QueueDeath(request.Id);
-            }, request.Parent == 0 ? 0 : .75f);
+            }, request.Parent == 0 ? request.Payload.Grace : SpatialSpawner.ChildGrace);
         }
 
         void OnDeath(int id, SpawnClown[] sites)
@@ -132,45 +142,19 @@ namespace Zombtoy.Arena
             if (delta <= 0 || Population.Finished) return;
             elapsed += delta;
             if (elapsed < DecisionPeriod) return;
-            placements.Clear();
             Population.Step(elapsed, TryPlaceChild, ready);
             elapsed = 0;
             foreach (var request in ready)
                 if (!Population.Finished) Publish(request);
         }
 
-        // Local MiniClown fallback only. M6.4 owns general arena placement.
         bool TryPlaceChild(PopulationLedger<Spawn>.Entry request)
         {
             var spawn = request.Payload;
-            var filter = new NavMeshQueryFilter { agentTypeID = 0, areaMask = 1 };
-            if (!NavMesh.SamplePosition(player.position, out var target, 2, filter)) return false;
-            var center = spawn.Position;
-            center.y = target.position.y;
-            for (int i = 0; i < 17; i++)
-            {
-                float angle = (request.Id + i + (int)(Population.Now * 10)) * 2.399963f;
-                float radius = i == 0 ? 0 : 1.5f + (i-1)/4 * 1.5f;
-                var candidate = center + new Vector3(Mathf.Cos(angle), 0, Mathf.Sin(angle)) * radius;
-                if (!NavMesh.SamplePosition(candidate, out var hit, .65f, filter)) continue;
-                Vector3 p = hit.position;
-                if ((p - target.position).sqrMagnitude < 16) continue;
-                // The Planks collider lies slightly above the baked NavMesh.
-                // Require static support nearby, then test the whole body above it.
-                if (!Physics.Raycast(p + Vector3.up * .2f, Vector3.down, out var floor,
-                    .4f, ~0, QueryTriggerInteraction.Ignore) || floor.normal.y < .95f ||
-                    floor.rigidbody != null) continue;
-                Vector3 feet = floor.point;
-                if (Physics.CheckCapsule(feet + Vector3.up * .55f, feet + Vector3.up * .65f,
-                    .52f, ~0, QueryTriggerInteraction.Ignore)) continue;
-                if (placements.Exists(other => (p - other).sqrMagnitude < 1.44f)) continue;
-                if (!NavMesh.CalculatePath(p, target.position, filter, path) ||
-                    path.status != NavMeshPathStatus.PathComplete) continue;
-                spawn.Position = p;
-                placements.Add(p);
-                return true;
-            }
-            return false;
+            // Keep the original death site for subsequent retries.
+            if (!Spatial.Choose(spawn.Prefab, spawn.Position, true, out var point)) return false;
+            spawn.Position = point;
+            return true;
         }
 
         public void Finish(string reason, bool destroyInstances)

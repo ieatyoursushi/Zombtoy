@@ -92,7 +92,7 @@ public sealed class ArenaProbe : MonoBehaviour
             }
             data.routes.Add(route);
         }
-        if (data.area <= 0 || data.routes.Count != 3) throw new Exception("Invalid Level1 baseline");
+        if (data.area <= 0) throw new Exception("Invalid Level1 baseline");
     }
 
     void Record(GameObject actor)
@@ -174,7 +174,20 @@ public sealed class ArenaProbe : MonoBehaviour
             yield return SplitTrial();
             yield break;
         }
+        if (!Application.isBatchMode && Environment.GetEnvironmentVariable("ARENA_SCREEN") == "1")
+        {
+            // Capture just this player's framebuffer with the diagnostic map visible.
+            yield return new WaitForSeconds(3.6f);
+            yield return new WaitForEndOfFrame();
+            var frame = ScreenCapture.CaptureScreenshotAsTexture();
+            File.WriteAllBytes(Output, frame.EncodeToPNG());
+            Destroy(frame);
+            Application.Quit(0);
+            yield break;
+        }
         MeasureRoutes();
+        SpatialTrial trial = Environment.GetEnvironmentVariable("ARENA_TRACE") == "1"
+            ? new SpatialTrial(EnemyManager.Instance, player.transform) : null;
         player.currentHealth = player.startingHealth = 100000;
         start = Time.time;
         player.OnDamageTaken += amount =>
@@ -187,6 +200,7 @@ public sealed class ArenaProbe : MonoBehaviour
         while (Time.time - start < 65)
         {
             yield return null;
+            trial?.Tick();
             double now = Time.realtimeSinceStartupAsDouble;
             times.Add((now - previous) * 1000);
             previous = now;
@@ -198,6 +212,7 @@ public sealed class ArenaProbe : MonoBehaviour
         data.frames = times.Count;
         data.medianMs = (float)times[times.Count / 2];
         data.p95Ms = (float)times[times.Count * 95 / 100];
+        trial?.Finish(Output, data.arrivals.Count);
         File.WriteAllText(Output, JsonUtility.ToJson(data, true));
         Application.Quit(data.arrivals.Count > 0 && data.damageEvents > 0 ? 0 : 3);
     }

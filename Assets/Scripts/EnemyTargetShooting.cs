@@ -78,7 +78,7 @@ public class EnemyTargetShooting : MonoBehaviour
         {
             return;
         }
-        if (Range.inRange && enemyHealth.currentHealth > 0 && playerHealth.currentHealth > 0)
+        if (Range.inRange && enemyHealth.CanAttack && enemyHealth.currentHealth > 0 && playerHealth.currentHealth > 0)
         {
             Vector3 AimLine = groundTarget.transform.position - shootPoint.position;
             
@@ -90,4 +90,4 @@ public class EnemyTargetShooting : MonoBehaviour
 }
 
 
-//next up: rocket variant for the enemy 
+//next up: rocket variant for the enemy

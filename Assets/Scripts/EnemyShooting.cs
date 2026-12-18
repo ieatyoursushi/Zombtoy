@@ -74,7 +74,7 @@ public class EnemyShooting : MonoBehaviour {
     void shoot()
     {
          
-        if (!playerHealth.isDead && Range.inRange && !enemyHealth.isDead)
+        if (!playerHealth.isDead && Range.inRange && enemyHealth.CanAttack)
         {
             Instantiate(Projectile, shootPoint.position, shootPoint.rotation);
             if (navMeshAgent != null && navMeshAgent.enabled)

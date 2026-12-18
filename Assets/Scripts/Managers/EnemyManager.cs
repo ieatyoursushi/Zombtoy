@@ -55,6 +55,10 @@ public class EnemyManager : Singleton<EnemyManager>
     ArenaRoster arena;
     internal ArenaRoster Roster => arena;
     bool opportunity;
+    System.Random schedule;
+    SpawnOverlay overlay;
+    bool SpatialMode => arena != null && !fixedArena;
+    static readonly bool fixedArena = System.Environment.GetCommandLineArgs().Contains("-fixedArena");
     int lastPublished = -1;
     public int ActiveEnemyCount => arena?.Population.Live ?? activeEnemies.Count;
     public int CommittedCount => arena?.Population.Committed ?? activeEnemies.Count;
@@ -64,8 +68,7 @@ public class EnemyManager : Singleton<EnemyManager>
                            CommittedCount < maxTotalEnemies &&
                            playerHealth != null && 
                            playerHealth.currentHealth > 0 &&
-                           spawnPoints != null && 
-                           spawnPoints.Length > 0;
+                           (SpatialMode || (spawnPoints != null && spawnPoints.Length > 0));
     
     protected override void Awake()
     {
@@ -97,6 +100,9 @@ public class EnemyManager : Singleton<EnemyManager>
     private void OnSceneLoaded(UnityEngine.SceneManagement.Scene scene, UnityEngine.SceneManagement.LoadSceneMode mode)
     {
         if (Instance != this) return;
+        overlay?.Dispose();
+        overlay = null;
+        schedule = null;
         arena?.Finish("scene change", true);
         arena = null;
         opportunity = false;
@@ -141,6 +147,7 @@ public class EnemyManager : Singleton<EnemyManager>
     
     protected override void OnDestroy()
     {
+        overlay?.Dispose();
         arena?.Finish("manager destroyed", true);
         base.OnDestroy();
         UnsubscribeFromEvents();
@@ -164,6 +171,12 @@ public class EnemyManager : Singleton<EnemyManager>
             }
         }
         
+        if (UnityEngine.SceneManagement.SceneManager.GetActiveScene().name == "Level1" &&
+            !fixedArena && !System.Environment.GetCommandLineArgs().Contains("-legacyArena"))
+        {
+            spawnPoints = System.Array.Empty<Transform>();
+            return;
+        }
         if (spawnPoints == null || spawnPoints.Length == 0 || !AreSpawnPointsValid())
         {
             Debug.Log("[EnemyManager] Finding spawn points...");
@@ -271,6 +284,9 @@ public class EnemyManager : Singleton<EnemyManager>
         int seed = int.TryParse(System.Environment.GetEnvironmentVariable("ARENA_SEED"), out int value)
             ? value : System.Environment.TickCount;
         arena = new ArenaRoster(playerHealth.transform, enemyTypes, maxTotalEnemies, seed);
+        schedule = new System.Random(seed ^ 0x6624);
+        overlay?.Dispose();
+        overlay = SpatialMode ? new SpawnOverlay(arena.Spatial) : null;
         if (adopt) arena.AdoptSceneActors(enemyTypes);
         opportunity = false;
         lastPublished = -1;
@@ -292,9 +308,23 @@ public class EnemyManager : Singleton<EnemyManager>
         GameEvents.EnemyCountChanged(lastPublished);
     }
 
+    // Call once after installing a replacement bake in the same scene.
+    // Reservations, threat, random streams and timers remain owned by this run.
+    public bool RefreshArenaSurface()
+    {
+        if (!SpatialMode || playerHealth == null) return false;
+        arena.Spatial.RebuildSurface();
+        overlay?.Dispose();
+        overlay = new SpawnOverlay(arena.Spatial);
+        return arena.Spatial.Surface.Area > 0;
+    }
+
+    void OnGUI() => overlay?.Draw();
+
     // Coalesce timer callbacks, process deaths and reserve offspring first.
     void LateUpdate()
     {
+        if (overlay != null && Input.GetKeyDown(KeyCode.F6)) overlay.Toggle();
         if (arena == null || !spawningEnabled || Time.timeScale <= 0 || playerHealth == null ||
             playerHealth.isDead || arena.Population.Finished) return;
         arena.Tick(Time.deltaTime);
@@ -417,12 +447,12 @@ public class EnemyManager : Singleton<EnemyManager>
 
     private void SpawnGroup()
     {
-        if (!CanSpawn || spawnPoints.Length == 0 || enemyTypes.Length == 0)
+        if (!CanSpawn || enemyTypes.Length == 0)
         {
             if (!spawningEnabled) return;
             
             // Log specific issues for debugging
-            if (spawnPoints == null || spawnPoints.Length == 0)
+            if (!SpatialMode && (spawnPoints == null || spawnPoints.Length == 0))
                 Debug.LogWarning("[EnemyManager] Cannot spawn: No spawn points available");
             else if (playerHealth == null)
                 Debug.LogWarning("[EnemyManager] Cannot spawn: PlayerHealth is null");
@@ -456,70 +486,13 @@ public class EnemyManager : Singleton<EnemyManager>
             }
         }
             
-        // Validate spawn points are still valid before using them
-        if (!AreSpawnPointsValid())
-        {
-            Debug.LogWarning("[EnemyManager] Spawn points invalid during spawning, reinitializing...");
-            InitializeDependencies();
-            if (!CanSpawn) return; // Re-check after dependency refresh
-        }
-            
-        // Select spawn point and validate it
-        Transform spawnPoint = null;
-        int attempts = 0;
-        while (spawnPoint == null && attempts < spawnPoints.Length)
-        {
-            int randomIndex = Random.Range(0, spawnPoints.Length);
-            Transform candidate = spawnPoints[randomIndex];
-            if (candidate != null) // Validate the transform isn't destroyed
-            {
-                spawnPoint = candidate;
-                break;
-            }
-            attempts++;
-        }
-        
-        if (spawnPoint == null)
-        {
-            Debug.LogError("[EnemyManager] No valid spawn points found, cannot spawn enemy");
-            return;
-        }
-        
-        // Spawn enemy (and possibly group)
-        int spawned = 0;
-        // Determine group size: if grouping enabled, always spawn between min and max inclusive; otherwise single
-        int groupSize = 1;
-        if (enemyData.canSpawnInGroups)
-        {
-            groupSize = Random.Range(enemyData.groupSizeMin, enemyData.groupSizeMax + 1);
-        }
-
-        for (int i = 0; i < groupSize; i++)
-        {
-            if (arena == null && ActiveEnemyCount + spawned >= maxTotalEnemies) break;
-            Vector3 pos = spawnPoint.position;
-            if (i > 0) // jitter group members
-            {
-                pos += Random.insideUnitSphere * 3f;
-                pos.y = spawnPoint.position.y;
-            }
-            if (arena != null)
-            {
-                if (!arena.Admit(enemyData.enemyPrefab, pos, spawnPoint.rotation)) break;
-            }
-            else
-            {
-                var e = Instantiate(enemyData.enemyPrefab, pos, spawnPoint.rotation);
-                GameEvents.EnemySpawned(e);
-            }
-            spawned++;
-        }
-
+        int spawned = SpatialMode ? SpawnSpatial(enemyData) : SpawnAtAnchors(enemyData);
         if (spawned == 0) return;
         // Schedule next available time for this enemy type using its min/max spawn time
         float minT = Mathf.Max(0f, enemyData.minSpawnTime);
         float maxT = Mathf.Max(minT, enemyData.maxSpawnTime);
-        float wait = Random.Range(minT, maxT);
+        float wait = schedule == null ? Random.Range(minT, maxT) :
+            Mathf.Lerp(minT, maxT, (float)schedule.NextDouble());
         nextAvailableTime[enemyData.enemyPrefab] = Time.time + wait;
         
         // Update spawn timing
@@ -528,26 +501,54 @@ public class EnemyManager : Singleton<EnemyManager>
         // No direct zombieCounter update here; handled in RegisterEnemy per spawned enemy.
     }
     
-    private EnemySpawnData SelectRandomEnemyType()
+    int GroupSize(EnemySpawnData row)
     {
-        if (enemyTypes.Length == 0)
-            return null;
-            
-        int totalWeight = 0;
-        foreach (var enemy in enemyTypes)
-            totalWeight += enemy.spawnWeight;
-            
-        int randomValue = Random.Range(0, totalWeight);
-        int currentWeight = 0;
-        
-        foreach (var enemy in enemyTypes)
+        if (!row.canSpawnInGroups) return 1;
+        return schedule == null ? Random.Range(row.groupSizeMin, row.groupSizeMax + 1)
+            : schedule.Next(row.groupSizeMin, row.groupSizeMax + 1);
+    }
+
+    int SpawnSpatial(EnemySpawnData row)
+    {
+        int count = GroupSize(row);
+        Vector3? center = null;
+        for (int i = 0; i < count; i++)
         {
-            currentWeight += enemy.spawnWeight;
-            if (randomValue < currentWeight)
-                return enemy;
+            if (!arena.AdmitSpatial(row.enemyPrefab, center, out var position)) return i;
+            if (!center.HasValue) center = position;
         }
-        
-        return enemyTypes[0]; // Fallback
+        return count;
+    }
+
+    int SpawnAtAnchors(EnemySpawnData row)
+    {
+        if (!AreSpawnPointsValid()) InitializeDependencies();
+        if (!CanSpawn) return 0;
+        Transform anchor = null;
+        for (int i = 0; i < spawnPoints.Length && anchor == null; ++i)
+            anchor = spawnPoints[Random.Range(0, spawnPoints.Length)];
+        if (anchor == null) return 0;
+        int count = GroupSize(row);
+        for (int i = 0; i < count; i++)
+        {
+            if (arena == null && ActiveEnemyCount + i >= maxTotalEnemies) return i;
+            Vector3 pos = anchor.position;
+            if (i > 0)
+            {
+                pos += Random.insideUnitSphere * 3f;
+                pos.y = anchor.position.y;
+            }
+            if (arena != null)
+            {
+                if (!arena.Admit(row.enemyPrefab, pos, anchor.rotation)) return i;
+            }
+            else
+            {
+                var actor = Instantiate(row.enemyPrefab, pos, anchor.rotation);
+                GameEvents.EnemySpawned(actor);
+            }
+        }
+        return count;
     }
 
     /// <summary>
@@ -578,7 +579,7 @@ public class EnemyManager : Singleton<EnemyManager>
         foreach (var e in available) totalWeight += Mathf.Max(0, e.spawnWeight);
         if (totalWeight <= 0) return available[0];
 
-        int rv = Random.Range(0, totalWeight);
+        int rv = schedule == null ? Random.Range(0, totalWeight) : schedule.Next(totalWeight);
         int cw = 0;
         foreach (var e in available)
         {

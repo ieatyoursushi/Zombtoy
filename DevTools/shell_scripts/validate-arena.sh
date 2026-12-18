@@ -12,7 +12,7 @@ fi
 run_editor() {
   "$cli" run . --timeout 900 --no-tail --log-file "$out/$1.log" -- -nographics -executeMethod "$2"
 }
-run_editor checks PopulationChecks.Run
+run_editor checks SpatialChecks.Run
 # Probe compilation temporarily sets a separate app identity. Preserve even
 # the serialization of the original settings across Unity's automatic upgrade.
 settings=ProjectSettings/ProjectSettings.asset
@@ -32,10 +32,12 @@ for seed in 623 18 1; do
   cat "$out/split-$seed.txt"
   echo
 done
+ARENA_TRACE=1 ARENA_SEED=623 ARENA_OUTPUT="$out/trace.json" \
+  "$probe" -batchmode -nographics -logFile "$out/trace.log"
 for seed in 623 624 625; do
-  for mode in baseline ledger; do
+  for mode in fixed spatial; do
     set --
-    if [[ "$mode" == baseline ]]; then set -- -legacyArena; fi
+    if [[ "$mode" == fixed ]]; then set -- -fixedArena; fi
     ARENA_SPLIT=0 ARENA_SEED="$seed" ARENA_OUTPUT="$out/$mode-$seed.json" \
       "$probe" -batchmode -nographics -logFile "$out/$mode-$seed.log" "$@"
   done

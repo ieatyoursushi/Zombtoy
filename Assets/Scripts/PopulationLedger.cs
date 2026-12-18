@@ -76,10 +76,14 @@ namespace Zombtoy.Arena
             return true;
         }
 
+        public bool CanReserve(int type) =>
+            !Finished && deaths.Count == 0 && Waiting == 0 &&
+            Committed < limit && Count(type) < rules[type].cap &&
+            Target >= Threat && rules[type].cost <= Target - Threat;
+
         public Entry TryReserve(int type, T payload)
         {
-            if (Finished || deaths.Count != 0 || Waiting != 0 ||
-                Target < Threat || rules[type].cost > Target - Threat) return null;
+            if (!CanReserve(type)) return null;
             var entry = new Entry(++nextId, type, payload, 0, 0, Now);
             if (!Reserve(entry)) return null;
             pending.Add(entry);
