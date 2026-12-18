@@ -34,6 +34,17 @@ public class EnemyHealth : MonoBehaviour
     AudioSource enemyAudio;
     CapsuleCollider capsuleCollider;
     public bool isDead;
+    Action arenaDeath, arenaDestroy;
+    float attackAfter;
+    bool rewardSent;
+    internal bool CanAttack => !isDead && Time.time >= attackAfter;
+
+    internal void BindArena(Action death, Action destroyed, float grace)
+    {
+        arenaDeath = death;
+        arenaDestroy = destroyed;
+        attackAfter = Time.time + grace;
+    }
     bool effected = false;
     bool isSinking;
     public GameObject Camera;
@@ -202,6 +213,7 @@ public class EnemyHealth : MonoBehaviour
     void Death()
     {
         isDead = true;
+        arenaDeath?.Invoke();
         this.HPSlider.SetActive(false);
         capsuleCollider.isTrigger = true;
         TornadoLaunch.SetCoolDown(TornadoLaunch.timer + coolDownReducer);
@@ -229,6 +241,8 @@ public class EnemyHealth : MonoBehaviour
     public void StartSinking()
     {
         // Fire death event for score and kill count
+        if (rewardSent || (arenaDeath != null && !isDead)) return;
+        rewardSent = true;
         GameEvents.EnemyKilled(scoreValue, transform.position);
 
         UnityEngine.AI.NavMeshAgent navAgent = GetComponent<UnityEngine.AI.NavMeshAgent>();
@@ -245,6 +259,7 @@ public class EnemyHealth : MonoBehaviour
     void OnDestroy()
     {
         // Ensure cleanup when destroyed
+        arenaDestroy?.Invoke();
         GameEvents.EnemyDestroyed(gameObject);
     }
     //getters and setters

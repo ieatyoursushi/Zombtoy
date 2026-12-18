@@ -67,7 +67,7 @@ public class EnemyAttack : MonoBehaviour
     {
         timer += Time.deltaTime;
 
-    if(timer >= timeBetweenAttacks && playerInRange && enemyHealth != null && enemyHealth.currentHealth > 0)
+    if(timer >= timeBetweenAttacks && playerInRange && enemyHealth != null && enemyHealth.currentHealth > 0 && enemyHealth.CanAttack)
         {
             Attack ();
         }

@@ -1,0 +1,205 @@
+#if ARENA_PROBE
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using UnityEngine;
+using UnityEngine.AI;
+
+// Compiled only in the isolated probe player. No hooks in ordinary builds.
+public sealed class ArenaProbe : MonoBehaviour
+{
+    [Serializable] class Route
+    {
+        public string anchor;
+        public Vector3 position;
+        public float length;
+        public int corners;
+    }
+
+    [Serializable] class Arrival
+    {
+        public string type;
+        public float time, distance;
+        public Vector3 position;
+    }
+
+    [Serializable] class Report
+    {
+        public int seed, triangles, connectedTriangles, frames, peak, damageEvents;
+        public float area, totalArea, firstDamage = -1, seconds, medianMs, p95Ms;
+        public List<Route> routes = new List<Route>();
+        public List<Arrival> arrivals = new List<Arrival>();
+    }
+
+    readonly Report data = new Report();
+    readonly HashSet<int> seen = new HashSet<int>();
+    PlayerHealth player;
+    float start;
+    static string Output => Environment.GetEnvironmentVariable("ARENA_OUTPUT");
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+    static void Bootstrap()
+    {
+        int seed = int.Parse(Environment.GetEnvironmentVariable("ARENA_SEED") ?? "623");
+        UnityEngine.Random.InitState(seed);
+        Time.captureDeltaTime = 1f / 60f;
+        var probe = new GameObject("ArenaProbe").AddComponent<ArenaProbe>();
+        DontDestroyOnLoad(probe.gameObject);
+        probe.data.seed = seed;
+        Application.logMessageReceived += (message, stack, type) =>
+        {
+            if (type == LogType.Exception || type == LogType.Error || type == LogType.Assert)
+                Application.Quit(2);
+        };
+    }
+
+    void MeasureRoutes()
+    {
+        var filter = new NavMeshQueryFilter { agentTypeID = 0, areaMask = 1 };
+        if (!NavMesh.SamplePosition(player.transform.position, out var origin, 2f, filter))
+            throw new Exception("Player off walkable mesh");
+        var mesh = NavMesh.CalculateTriangulation();
+        var path = new NavMeshPath();
+        bool Reachable(Vector3 point) =>
+            NavMesh.CalculatePath(origin.position, point, filter, path) &&
+            path.status == NavMeshPathStatus.PathComplete &&
+            Vector3.Distance(path.corners.Last(), point) < 0.05f;
+        for (int i = 0; i < mesh.indices.Length; i += 3)
+        {
+            if (mesh.areas[i / 3] != 0) continue;
+            var a = mesh.vertices[mesh.indices[i]];
+            var b = mesh.vertices[mesh.indices[i+1]];
+            var c = mesh.vertices[mesh.indices[i+2]];
+            float area = Mathf.Abs(Vector3.Cross(b-a, c-a).y) / 2;
+            data.totalArea += area;
+            data.triangles++;
+            if (!Reachable((a+b+c)/3)) continue;
+            data.area += area;
+            data.connectedTriangles++;
+        }
+        foreach (var point in GameObject.FindGameObjectsWithTag("SpawnPoint").OrderBy(x => x.name))
+        {
+            var route = new Route { anchor = point.name, position = point.transform.position, length = -1 };
+            if (NavMesh.SamplePosition(route.position, out var hit, 2, filter) && Reachable(hit.position))
+            {
+                var corners = path.corners;
+                route.corners = corners.Length;
+                route.length = 0;
+                for (int j = 1; j < corners.Length; j++)
+                    route.length += Vector3.Distance(corners[j-1], corners[j]);
+            }
+            data.routes.Add(route);
+        }
+        if (data.area <= 0 || data.routes.Count != 3) throw new Exception("Invalid Level1 baseline");
+    }
+
+    void Record(GameObject actor)
+    {
+        if (!seen.Add(actor.GetInstanceID())) return;
+        data.arrivals.Add(new Arrival {
+            time = Time.time - start, type = actor.name.Replace("(Clone)", ""),
+            position = actor.transform.position,
+            distance = Vector3.Distance(player.transform.position, actor.transform.position)
+        });
+    }
+
+    static void Require(bool ok, string message)
+    {
+        if (!ok) throw new Exception("Arena regression: " + message);
+    }
+
+    IEnumerator SplitTrial()
+    {
+        var manager = EnemyManager.Instance;
+        manager.CancelInvoke("SpawnEnemy");
+        var roster = manager.Roster;
+        var pop = roster.Population;
+        Require(pop.Live == 2, "initial actors");
+        var clown = FindFirstObjectByType<EnemyShooting>().GetComponent<EnemyHealth>();
+        var titan = FindFirstObjectByType<EnemyTargetShooting>().GetComponent<EnemyHealth>();
+        var sites = clown.GetComponentsInChildren<SpawnClown>();
+        int requested = sites.Sum(x => x.SplitCount);
+        Require(sites.Length == 2 && requested >= 2 && requested <= 4, "two sites");
+        int kills = 0;
+        void Count(int score, Vector3 point) => kills++;
+        GameEvents.OnEnemyKilled += Count;
+        titan.TakeDamage(10000, titan.transform.position, this);
+        clown.TakeDamage(10000, clown.transform.position, this);
+        clown.TakeDamage(10000, clown.transform.position, this);
+        yield return new WaitForSeconds(.3f);
+        Require(!pop.Clear && pop.Live == 0 && pop.Reserved == requested, "delayed last split");
+        Time.timeScale = 0;
+        double frozen = pop.Now;
+        for (int i=0; i<90; i++) yield return null;
+        Require(pop.Now == frozen && pop.Reserved == requested, "pause");
+        Time.timeScale = 1;
+        yield return new WaitForSeconds(1.1f);
+        Require(pop.Live == requested && pop.Reserved == 0 && pop.ActivatedChildren == requested,
+            $"all children placed, clock={pop.Now} live={pop.Live} reserved={pop.Reserved}");
+        var children = FindObjectsByType<EnemyHealth>(FindObjectsSortMode.None).Where(x => !x.isDead).ToArray();
+        Require(children.Length == requested && children.All(c => !c.CanAttack &&
+            c.GetComponent<NavMeshAgent>().isOnNavMesh), "grace and navigation");
+        foreach (var c in children) c.TakeDamage(1000, c.transform.position, this);
+        yield return new WaitForSeconds(.3f);
+        Require(pop.Clear && pop.Threat == 0, "clear after final child");
+        yield return new WaitForSeconds(4);
+        Require(kills == 2 + requested && pop.Clear, "once-only animation rewards");
+        GameEvents.OnEnemyKilled -= Count;
+        UnityEngine.SceneManagement.SceneManager.LoadScene(0);
+        yield return null;
+        yield return null;
+        var next = EnemyManager.Instance.Roster.Population;
+        Require(pop.Finished && next != pop && next.Live == 2, "fresh roster on replay");
+        var second = FindFirstObjectByType<EnemyShooting>().GetComponent<EnemyHealth>();
+        second.TakeDamage(10000, second.transform.position, this);
+        yield return new WaitForSeconds(.3f);
+        int outstanding = next.Reserved;
+        Require(outstanding >= 2, "replay split");
+        GameEvents.PlayerDeath();
+        yield return new WaitForSeconds(1.4f);
+        Require(next.Finished && next.Cancelled == outstanding && next.ActivatedChildren == 0,
+            "death cancels delayed split");
+        File.WriteAllText(Output, $"PASS children={requested} kills={kills} replayCancelled={outstanding}");
+        Application.Quit(0);
+    }
+
+    IEnumerator Start()
+    {
+        yield return null;
+        player = FindFirstObjectByType<PlayerHealth>();
+        if (Environment.GetEnvironmentVariable("ARENA_SPLIT") == "1")
+        {
+            yield return SplitTrial();
+            yield break;
+        }
+        MeasureRoutes();
+        player.currentHealth = player.startingHealth = 100000;
+        start = Time.time;
+        player.OnDamageTaken += amount =>
+        {
+            if (data.damageEvents++ == 0) data.firstDamage = Time.time - start;
+        };
+        GameEvents.OnEnemySpawned += Record;
+        var times = new List<double>();
+        double previous = Time.realtimeSinceStartupAsDouble;
+        while (Time.time - start < 65)
+        {
+            yield return null;
+            double now = Time.realtimeSinceStartupAsDouble;
+            times.Add((now - previous) * 1000);
+            previous = now;
+            data.peak = Math.Max(data.peak, EnemyManager.GetActiveCount());
+        }
+        GameEvents.OnEnemySpawned -= Record;
+        data.seconds = Time.time - start;
+        times.Sort();
+        data.frames = times.Count;
+        data.medianMs = (float)times[times.Count / 2];
+        data.p95Ms = (float)times[times.Count * 95 / 100];
+        File.WriteAllText(Output, JsonUtility.ToJson(data, true));
+        Application.Quit(data.arrivals.Count > 0 && data.damageEvents > 0 ? 0 : 3);
+    }
+}
+#endif

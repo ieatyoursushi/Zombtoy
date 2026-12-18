@@ -2,6 +2,7 @@
 using UnityEngine.UI;
 using System.Collections.Generic;
 using System.Linq;
+using Zombtoy.Arena;
 
 /// <summary>
 /// Centralized enemy spawning and management system
@@ -51,10 +52,16 @@ public class EnemyManager : Singleton<EnemyManager>
     private float gameStartTimestamp = -1f; // set when GameStarted event fires
 
     // Properties
-    public int ActiveEnemyCount => activeEnemies.Count;
+    ArenaRoster arena;
+    internal ArenaRoster Roster => arena;
+    bool opportunity;
+    int lastPublished = -1;
+    public int ActiveEnemyCount => arena?.Population.Live ?? activeEnemies.Count;
+    public int CommittedCount => arena?.Population.Committed ?? activeEnemies.Count;
+    public bool PopulationClear => arena?.Population.Clear ?? (activeEnemies.Count == 0);
     public int MaxEnemies => maxTotalEnemies;
     public bool CanSpawn => spawningEnabled && 
-                           ActiveEnemyCount < maxTotalEnemies && 
+                           CommittedCount < maxTotalEnemies &&
                            playerHealth != null && 
                            playerHealth.currentHealth > 0 &&
                            spawnPoints != null && 
@@ -70,6 +77,7 @@ public class EnemyManager : Singleton<EnemyManager>
     
     private void Start()
     {
+        if (Instance != this) return;
         InitializeDependencies();
         SubscribeToEvents();
         StartSpawning();
@@ -88,6 +96,10 @@ public class EnemyManager : Singleton<EnemyManager>
     
     private void OnSceneLoaded(UnityEngine.SceneManagement.Scene scene, UnityEngine.SceneManagement.LoadSceneMode mode)
     {
+        if (Instance != this) return;
+        arena?.Finish("scene change", true);
+        arena = null;
+        opportunity = false;
         Debug.Log($"[EnemyManager] Scene loaded: {scene.name}, refreshing dependencies");
         Debug.Log($"[EnemyManager] Previous spawn points: {(spawnPoints?.Length ?? 0)}");
         
@@ -111,6 +123,15 @@ public class EnemyManager : Singleton<EnemyManager>
         
         Debug.Log($"[EnemyManager] New spawn points: {(spawnPoints?.Length ?? 0)}");
         
+        if (scene.name == "Level1" && !System.Environment.GetCommandLineArgs().Contains("-legacyArena"))
+        {
+            currentSpawnTime = baseSpawnTime;
+            gameStartTimestamp = -1;
+            InitializeEnemyTypes();
+            BeginArena(true);
+            spawningEnabled = true;
+        }
+
         // Restart spawning if we were spawning before
         if (spawningEnabled)
         {
@@ -120,6 +141,7 @@ public class EnemyManager : Singleton<EnemyManager>
     
     protected override void OnDestroy()
     {
+        arena?.Finish("manager destroyed", true);
         base.OnDestroy();
         UnsubscribeFromEvents();
     }
@@ -227,7 +249,7 @@ public class EnemyManager : Singleton<EnemyManager>
         GameEvents.OnEnemySpawned += RegisterEnemy;
         GameEvents.OnEnemyDestroyed += UnregisterEnemy;
         GameEvents.OnGameStarted += HandleGameStarted; 
-        GameEvents.OnPlayerDeath += StopSpawning;
+        GameEvents.OnPlayerDeath += EndRun;
         GameEvents.OnPlayerRevive += HandlePlayerRevive;
         GameEvents.OnGamePaused += StopSpawning;
         GameEvents.OnGameResumed += StartSpawning;
@@ -238,18 +260,61 @@ public class EnemyManager : Singleton<EnemyManager>
         GameEvents.OnEnemySpawned -= RegisterEnemy;
         GameEvents.OnEnemyDestroyed -= UnregisterEnemy;
         GameEvents.OnGameStarted -= HandleGameStarted;
-        GameEvents.OnPlayerDeath -= StopSpawning;
+        GameEvents.OnPlayerDeath -= EndRun;
         GameEvents.OnPlayerRevive -= HandlePlayerRevive;
         GameEvents.OnGamePaused -= StopSpawning;
         GameEvents.OnGameResumed -= StartSpawning;
     }
     
+    void BeginArena(bool adopt)
+    {
+        int seed = int.TryParse(System.Environment.GetEnvironmentVariable("ARENA_SEED"), out int value)
+            ? value : System.Environment.TickCount;
+        arena = new ArenaRoster(playerHealth.transform, enemyTypes, maxTotalEnemies, seed);
+        if (adopt) arena.AdoptSceneActors(enemyTypes);
+        opportunity = false;
+        lastPublished = -1;
+        PublishCount();
+    }
+
+    void EndRun()
+    {
+        StopSpawning();
+        arena?.Finish("player death", false);
+        PublishCount();
+    }
+
+    void PublishCount()
+    {
+        if (arena == null || lastPublished == ActiveEnemyCount) return;
+        lastPublished = ActiveEnemyCount;
+        if (zombieCounter != null) zombieCounter.entityCount = lastPublished;
+        GameEvents.EnemyCountChanged(lastPublished);
+    }
+
+    // Coalesce timer callbacks, process deaths and reserve offspring first.
+    void LateUpdate()
+    {
+        if (arena == null || !spawningEnabled || Time.timeScale <= 0 || playerHealth == null ||
+            playerHealth.isDead || arena.Population.Finished) return;
+        arena.Tick(Time.deltaTime);
+        if (opportunity)
+        {
+            opportunity = false;
+            SpawnGroup();
+        }
+        PublishCount();
+    }
+
     private void HandleGameStarted()
     {
+        // A duplicate ScoreManager can publish from Awake between scene unload
+        // and sceneLoaded. Only sceneLoaded can bind the next Level1 player.
+        if (arena != null && playerHealth == null) return;
         Debug.Log("[EnemyManager] Game started, refreshing dependencies and resetting state");
         
         // Clear any existing enemies
-        if (activeEnemies.Count > 0)
+        if (arena != null || activeEnemies.Count > 0)
         {
             ClearAllEnemies();
         }
@@ -285,7 +350,7 @@ public class EnemyManager : Singleton<EnemyManager>
         Debug.Log($"[EnemyManager] Current spawn points before refresh: {(spawnPoints?.Length ?? 0)}");
         
         // Clear any remaining enemies from the previous game
-        if (activeEnemies.Count > 0)
+        if (arena != null || activeEnemies.Count > 0)
         {
             Debug.Log($"[EnemyManager] Clearing {activeEnemies.Count} remaining enemies");
             ClearAllEnemies();
@@ -339,11 +404,18 @@ public class EnemyManager : Singleton<EnemyManager>
     
     private void StopSpawning()
     {
+        opportunity = false;
         spawningEnabled = false;
         CancelInvoke(nameof(SpawnEnemy));
     }
     
     private void SpawnEnemy()
+    {
+        if (arena == null) SpawnGroup();
+        else if (Time.timeScale > 0) opportunity = true;
+    }
+
+    private void SpawnGroup()
     {
         if (!CanSpawn || spawnPoints.Length == 0 || enemyTypes.Length == 0)
         {
@@ -369,7 +441,8 @@ public class EnemyManager : Singleton<EnemyManager>
         }
             
         // Check concurrent limit for this enemy type
-        int currentCount = GetActiveEnemyCount(enemyData.enemyPrefab);
+        int currentCount = arena?.Population.Count(enemyData.enemyPrefab.GetInstanceID())
+            ?? GetActiveEnemyCount(enemyData.enemyPrefab);
         if (currentCount >= enemyData.maxConcurrent)
             return;
 
@@ -413,7 +486,7 @@ public class EnemyManager : Singleton<EnemyManager>
         }
         
         // Spawn enemy (and possibly group)
-        List<GameObject> spawned = new List<GameObject>();
+        int spawned = 0;
         // Determine group size: if grouping enabled, always spawn between min and max inclusive; otherwise single
         int groupSize = 1;
         if (enemyData.canSpawnInGroups)
@@ -421,19 +494,28 @@ public class EnemyManager : Singleton<EnemyManager>
             groupSize = Random.Range(enemyData.groupSizeMin, enemyData.groupSizeMax + 1);
         }
 
-        for (int i = 0; i < groupSize && ActiveEnemyCount + spawned.Count < maxTotalEnemies; i++)
+        for (int i = 0; i < groupSize; i++)
         {
+            if (arena == null && ActiveEnemyCount + spawned >= maxTotalEnemies) break;
             Vector3 pos = spawnPoint.position;
             if (i > 0) // jitter group members
             {
                 pos += Random.insideUnitSphere * 3f;
                 pos.y = spawnPoint.position.y;
             }
-            var e = Instantiate(enemyData.enemyPrefab, pos, spawnPoint.rotation);
-            spawned.Add(e);
-            GameEvents.EnemySpawned(e);
+            if (arena != null)
+            {
+                if (!arena.Admit(enemyData.enemyPrefab, pos, spawnPoint.rotation)) break;
+            }
+            else
+            {
+                var e = Instantiate(enemyData.enemyPrefab, pos, spawnPoint.rotation);
+                GameEvents.EnemySpawned(e);
+            }
+            spawned++;
         }
 
+        if (spawned == 0) return;
         // Schedule next available time for this enemy type using its min/max spawn time
         float minT = Mathf.Max(0f, enemyData.minSpawnTime);
         float maxT = Mathf.Max(minT, enemyData.maxSpawnTime);
@@ -533,6 +615,7 @@ public class EnemyManager : Singleton<EnemyManager>
     
     private void RegisterEnemy(GameObject enemy)
     {
+        if (arena != null) return;
         if (enemy != null && !activeEnemies.Contains(enemy))
         {
             activeEnemies.Add(enemy);
@@ -547,6 +630,7 @@ public class EnemyManager : Singleton<EnemyManager>
     
     private void UnregisterEnemy(GameObject enemy)
     {
+        if (arena != null) return;
         if (enemy != null)
         {
             bool removed = activeEnemies.Remove(enemy);
@@ -570,6 +654,12 @@ public class EnemyManager : Singleton<EnemyManager>
     
     public void ClearAllEnemies()
     {
+        if (arena != null)
+        {
+            arena.Finish("population reset", true);
+            if (playerHealth != null) BeginArena(false);
+            return;
+        }
         foreach (var enemy in activeEnemies)
         {
             if (enemy != null)
