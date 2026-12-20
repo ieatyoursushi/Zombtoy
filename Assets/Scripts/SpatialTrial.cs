@@ -25,14 +25,17 @@ internal sealed class SpatialTrial
         if (!value) throw new Exception("Spatial probe failed: " + label);
     }
 
+    internal static EnemyManager.EnemySpawnData[] Rows(EnemyManager manager) =>
+        (EnemyManager.EnemySpawnData[])typeof(EnemyManager)
+            .GetField("enemyTypes", System.Reflection.BindingFlags.Instance |
+                System.Reflection.BindingFlags.NonPublic).GetValue(manager);
+
     public SpatialTrial(EnemyManager manager, Transform player)
     {
         spatial = manager.Roster.Spatial;
         data.triangles = spatial.Surface.Triangles.SelectMany(t => new[] { t.A,t.B,t.C }).ToArray();
         Check(data.triangles.Length > 0,"empty surface");
-        var rows = (EnemyManager.EnemySpawnData[])typeof(EnemyManager)
-            .GetField("enemyTypes", System.Reflection.BindingFlags.Instance |
-                System.Reflection.BindingFlags.NonPublic).GetValue(manager);
+        var rows = Rows(manager);
         var first = new SpatialSpawner(player, 64);
         var second = new SpatialSpawner(player, 64);
         var lens = Camera.main;
@@ -64,7 +67,9 @@ internal sealed class SpatialTrial
         var observer = new GameObject("Spatial observer");
         observer.transform.position = player.position;
         var edge = new SpatialSpawner(observer.transform, 77);
-        foreach (var axis in new[] { Vector3.left, Vector3.right, Vector3.forward, Vector3.back })
+        foreach (var axis in new[] { Vector3.left, Vector3.right, Vector3.forward, Vector3.back,
+            Vector3.left + Vector3.forward, Vector3.left + Vector3.back,
+            Vector3.right + Vector3.forward, Vector3.right + Vector3.back })
         {
             var t = edge.Surface.Triangles.OrderByDescending(tri =>
                 Vector3.Dot((tri.A+tri.B+tri.C)/3, axis)).First();

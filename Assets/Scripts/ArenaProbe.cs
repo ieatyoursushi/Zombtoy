@@ -27,6 +27,7 @@ public sealed class ArenaProbe : MonoBehaviour
 
     [Serializable] class Report
     {
+        public string layout;
         public int seed, triangles, connectedTriangles, frames, peak, damageEvents;
         public float area, totalArea, firstDamage = -1, seconds, medianMs, p95Ms;
         public List<Route> routes = new List<Route>();
@@ -169,6 +170,12 @@ public sealed class ArenaProbe : MonoBehaviour
     {
         yield return null;
         player = FindFirstObjectByType<PlayerHealth>();
+        data.layout = FindFirstObjectByType<Zombtoy.Arena.ArenaLayout>().Active.ToString();
+        if (Environment.GetEnvironmentVariable("ARENA_TRAVERSAL") == "1")
+        {
+            yield return LayoutTrial.Run(player, Output);
+            yield break;
+        }
         if (Environment.GetEnvironmentVariable("ARENA_SPLIT") == "1")
         {
             yield return SplitTrial();

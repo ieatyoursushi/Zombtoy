@@ -26,20 +26,52 @@ run_editor probe-build ArenaProbeBuild.Build
 restore_settings
 trap - EXIT
 probe="$out/Probe.app/Contents/MacOS/ZombtoyArenaProbe"
-for seed in 623 18 1; do
-  ARENA_SPLIT=1 ARENA_SEED="$seed" ARENA_OUTPUT="$out/split-$seed.txt" \
-    "$probe" -batchmode -nographics -logFile "$out/split-$seed.log"
-  cat "$out/split-$seed.txt"
-  echo
-done
-ARENA_TRACE=1 ARENA_SEED=623 ARENA_OUTPUT="$out/trace.json" \
-  "$probe" -batchmode -nographics -logFile "$out/trace.log"
-for seed in 623 624 625; do
-  for mode in fixed spatial; do
-    set --
-    if [[ "$mode" == fixed ]]; then set -- -fixedArena; fi
-    ARENA_SPLIT=0 ARENA_SEED="$seed" ARENA_OUTPUT="$out/$mode-$seed.json" \
-      "$probe" -batchmode -nographics -logFile "$out/$mode-$seed.log" "$@"
+# Keep the original M6.4 output paths for comparison tools.
+for layout in original open cover; do
+  set --
+  case "$layout" in
+    original) set -- -originalArena; dir="$out" ;;
+    open) dir="$out/open" ;;
+    cover) set -- -coverArena; dir="$out/cover" ;;
+  esac
+  mkdir -p "$dir"
+  if [[ "$layout" != original ]]; then
+    ARENA_TRAVERSAL=1 ARENA_OUTPUT="$dir/walk.txt" \
+      "$probe" -batchmode -nographics -logFile "$dir/walk.log" "$@"
+    cat "$dir/walk.txt"
+    echo
+  fi
+  for seed in 623 18 1; do
+    ARENA_SPLIT=1 ARENA_SEED="$seed" ARENA_OUTPUT="$dir/split-$seed.txt" \
+      "$probe" -batchmode -nographics -logFile "$dir/split-$seed.log" "$@"
+    cat "$dir/split-$seed.txt"
+    echo
+  done
+  ARENA_TRACE=1 ARENA_SEED=623 ARENA_OUTPUT="$dir/trace.json" \
+    "$probe" -batchmode -nographics -logFile "$dir/trace.log" "$@"
+  for seed in 623 624 625; do
+    ARENA_SEED="$seed" ARENA_OUTPUT="$dir/spatial-$seed.json" \
+      "$probe" -batchmode -nographics -logFile "$dir/spatial-$seed.log" "$@"
+    if [[ "$layout" == original ]]; then
+      ARENA_SEED="$seed" ARENA_OUTPUT="$dir/fixed-$seed.json" \
+        "$probe" -batchmode -nographics -logFile "$dir/fixed-$seed.log" "$@" -fixedArena
+    fi
   done
 done
+python3 - "$out" <<'PY'
+import json, pathlib, sys
+root = pathlib.Path(sys.argv[1])
+areas = []
+for folder, name in [("", "Original"), ("open", "MostlyOpen"), ("cover", "DistributedCover")]:
+    for seed in (623, 624, 625):
+        report = json.loads((root / folder / f"spatial-{seed}.json").read_text())
+        area = report["area"]
+        if report["layout"] != name or abs(area - (1853.76 if not folder else 3707.52)) > (0.1 if not folder else 185.376):
+            raise SystemExit(f"Wrong layout or area: {name} {area}")
+        if folder:
+            areas.append(area)
+        print(name, seed, round(area, 2), len(report["arrivals"]), report["medianMs"], report["p95Ms"])
+if max(areas) - min(areas) > 185.376:
+    raise SystemExit("Layouts differ by more than 5% of target")
+PY
 echo "Arena reports saved to $out"
