@@ -2,6 +2,8 @@
 
 [Design plan](page://page_fa806943e7c88191ab2ce514bdff027c) · [Mathematical specification, §2–3](page://page_7dd2a43d35a48191a579e057302ea9a1) · [Population](ARENA_M62_M63.md) · [Placement](ARENA_M64.md) · [Rooms](ARENA_M65.md)
 
+For current run isolation and server startup see [M6.7 Game Testing](ARENA_M67.md). The score behavior below describes the original M6.6 build.
+
 ## Play and observe
 
 Level1 starts in **Hybrid, Mostly Open, Instant** with zero enemies, reservations and threat. The scene's Titan Zombunny, Clown and stray EnemyRocket Variant are inactive. All scheduled types remain available. The first ordinary group can enter at three active seconds.

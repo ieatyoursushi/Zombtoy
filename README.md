@@ -67,13 +67,18 @@ From the project root, run `./zt help` or `bash zt help`. The scripts use their 
 ./zt arena policies          # Exercise all four progression modes
 ./zt arena full              # Add layout, split and fixed-spawn regressions
 ./zt build                   # Build a local macOS development player
-./zt play                    # Hybrid, Mostly Open
-./zt play waves cover        # Numbered Waves, Distributed Cover
+./zt play                    # Start local scoring and play
+./zt play waves cover glow   # Isometric opens this isolated experiment
+./zt play --offline          # Skip server startup
+./zt server                  # Separate server for Editor play
+./zt testing                 # All 16 combinations, replay and score isolation
 ```
 
 Close this checkout's Editor for batch validation or building. Use `./zt arena quick --reuse` for the last compiled probe. Fresh probes require Python 3 for policy and full reports. Logs and builds are under `Builds/Arena` and `Builds/Validation`. Override the Editor executable with `UNITY_EDITOR_PATH` or the smoke build directory with `ZOMBTOY_VALIDATION_DIR`.
 
-[Level1 progression controls, math and validation](docs/architecture/ARENA_M66.md) cover all four policies. Quit the player before switching modes. Manual runs still use the standard score system.
+Choose **Play → Game Testing** to compare [all four policies](docs/architecture/ARENA_M66.md), both layouts and Instant or Glow. [Game Testing and records](docs/architecture/ARENA_M67.md) explains the selectors and the separate local log. Plain Isometric remains Hybrid, Mostly Open and Instant.
+
+`./zt play` requires .NET 8 and curl for automatic scoring. It reuses a local server on port 3000 or starts one for the session and waits for the player to quit. Use `./zt open` for the Editor alone.
 
 ### Unity Client Setup
 
@@ -276,4 +281,3 @@ This project is available for educational and development purposes. Third-party 
 <img width="1303" height="817" alt="Screenshot 2025-08-26 at 4 07 28 PM" src="https://github.com/user-attachments/assets/5bee784a-c730-4fbd-ace6-d94d3323645b" />
 <img width="1310" height="821" alt="Screenshot 2025-08-26 at 4 11 51 PM" src="https://github.com/user-attachments/assets/f731f814-2bd6-4003-bfea-ca953758d06e" />
 <img width="1916" height="1197" alt="Screenshot 2025-08-28 at 6 50 48 PM" src="https://github.com/user-attachments/assets/099a7c31-1c2f-46b8-9959-f2252984573b" />
-
