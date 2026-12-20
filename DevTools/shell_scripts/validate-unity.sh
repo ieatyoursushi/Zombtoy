@@ -1,20 +1,23 @@
 #!/usr/bin/env bash
-# Usage: validate-unity.sh [assets|build]; close this checkout's Editor first.
 set -euo pipefail
-PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-VERSION="$(awk '/^m_EditorVersion:/ {print $2}' "$PROJECT_DIR/ProjectSettings/ProjectVersion.txt")"
-EDITOR_PATH="${UNITY_EDITOR_PATH:-/Applications/Unity/Hub/Editor/$VERSION/Unity.app/Contents/MacOS/Unity}"
-OUTPUT_DIR="${ZOMBTOY_VALIDATION_DIR:-/private/tmp/zombtoy-validation}"
+source "$(dirname "${BASH_SOURCE[0]}")/unity-batch.sh"
+if [ "$#" -gt 1 ]; then echo 'Usage: validate-unity.sh [assets|build]' >&2; exit 2; fi
 case "${1:-assets}" in
-  assets) METHOD=ZombtoyValidation.ValidateProject ;;
-  build) METHOD=ZombtoyValidation.BuildMacSmokePlayer ;;
-  *) printf 'Usage: %s [assets|build]\n' "$0" >&2; exit 2 ;;
+  assets) method=ZombtoyValidation.ValidateProject ;;
+  build) method=ZombtoyValidation.BuildMacSmokePlayer ;;
+  -h|--help) echo 'Usage: validate-unity.sh [assets|build]'; exit 0 ;;
+  *) echo 'Usage: validate-unity.sh [assets|build]' >&2; exit 2 ;;
 esac
-mkdir -p "$OUTPUT_DIR"
-export ZOMBTOY_VALIDATION_DIR="$OUTPUT_DIR"
-"$EDITOR_PATH" -batchmode -projectPath "$PROJECT_DIR" -executeMethod "$METHOD" -logFile "$OUTPUT_DIR/${1:-assets}.log"
-# Unity sometimes exits zero on errors during import; require our positive marker too.
-if ! rg -q '\[Validation\] PASS:' "$OUTPUT_DIR/${1:-assets}.log"; then
-  printf 'Validation did not finish: %s\n' "$OUTPUT_DIR/${1:-assets}.log" >&2
-  exit 1
+export ZOMBTOY_VALIDATION_DIR="${ZOMBTOY_VALIDATION_DIR:-/private/tmp/zombtoy-validation}"
+mkdir -p "$ZOMBTOY_VALIDATION_DIR"
+run_editor "$method" "$ZOMBTOY_VALIDATION_DIR/${1:-assets}.log" '[Validation] PASS:'
+if [[ ${1:-assets} == build && $OSTYPE == darwin* ]]; then
+  app="$ZOMBTOY_VALIDATION_DIR/Build/Zombtoy.app"
+  if ! codesign --verify --deep --strict "$app" 2>/dev/null; then
+    echo "Applying a local ad hoc signature to the smoke build."
+    plugin="$app/Contents/PlugIns/unitypurchasing.bundle"
+    if [ -d "$plugin" ]; then codesign --force --sign - "$plugin"; fi
+    codesign --force --sign - "$app"
+    codesign --verify --deep --strict "$app"
+  fi
 fi

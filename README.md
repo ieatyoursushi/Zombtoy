@@ -53,6 +53,28 @@ Zombtoy/
 
 ## 🚀 Quick Start
 
+### Bash shortcuts on macOS
+
+From the project root, run `./zt help` or `bash zt help`. The scripts use their own checkout even when invoked by absolute path from elsewhere. The existing `DevTools/shell_scripts/open-unity.sh` also works directly.
+
+```bash
+./zt open                    # Open this checkout in its pinned Editor
+./zt stats                   # Count project C# files and lines
+./zt lint                    # Verify generated C# projects and backend formatting
+./zt assets                  # Check scenes and prefabs
+./zt checks                  # Fast population, geometry and progression checks
+./zt arena quick             # Smoke-test the default room and policy
+./zt arena policies          # Exercise all four progression modes
+./zt arena full              # Add layout, split and fixed-spawn regressions
+./zt build                   # Build a local macOS development player
+./zt play                    # Hybrid, Mostly Open
+./zt play waves cover        # Numbered Waves, Distributed Cover
+```
+
+Close this checkout's Editor for batch validation or building. Use `./zt arena quick --reuse` for the last compiled probe. Fresh probes require Python 3 for policy and full reports. Logs and builds are under `Builds/Arena` and `Builds/Validation`. Override the Editor executable with `UNITY_EDITOR_PATH` or the smoke build directory with `ZOMBTOY_VALIDATION_DIR`.
+
+[Level1 progression controls, math and validation](docs/architecture/ARENA_M66.md) cover all four policies. Quit the player before switching modes. Manual runs still use the standard score system.
+
 ### Unity Client Setup
 
 1. **Prerequisites**

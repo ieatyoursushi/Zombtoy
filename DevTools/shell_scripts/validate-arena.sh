@@ -1,31 +1,83 @@
-#!/bin/bash
-# macOS, Unity 6.3, standalone CLI. Use a closed checkout.
+#!/usr/bin/env bash
 set -euo pipefail
-cd "$(dirname "$0")/../.."
+source "$(dirname "${BASH_SOURCE[0]}")/unity-batch.sh"
+usage() { echo 'Usage: validate-arena.sh [checks|quick|policies|full] [--reuse]'; }
+suite=full
+case "${1:-}" in
+  -h|--help) usage; exit 0 ;;
+  checks|quick|policies|full) suite=$1; shift ;;
+esac
+reuse=false
+if [[ ${1:-} == --reuse && $suite != checks ]]; then reuse=true; shift; fi
+if [ "$#" -ne 0 ]; then usage >&2; exit 2; fi
+
 out="$PWD/Builds/Arena"
-cli="${UNITY_CLI:-unity}"
-mkdir -p "$out"
-if [[ -e Temp/UnityLockfile ]]; then
-  echo "Use a closed worktree for batch checks." >&2
-  exit 1
-fi
-run_editor() {
-  "$cli" run . --timeout 900 --no-tail --log-file "$out/$1.log" -- -nographics -executeMethod "$2"
-}
-run_editor checks SpatialChecks.Run
-# Probe compilation temporarily sets a separate app identity. Preserve even
-# the serialization of the original settings across Unity's automatic upgrade.
-settings=ProjectSettings/ProjectSettings.asset
-backup="$(mktemp "$out/player-settings.XXXXXX")"
-cp -p "$settings" "$backup"
-restore_settings() {
-  mv "$backup" "$settings"
-}
-trap restore_settings EXIT
-run_editor probe-build ArenaProbeBuild.Build
-restore_settings
-trap - EXIT
 probe="$out/Probe.app/Contents/MacOS/ZombtoyArenaProbe"
+mkdir -p "$out"
+if ! "$reuse"; then
+  run_editor SpatialChecks.Run "$out/checks.log" '[Spatial] PASS' -nographics -quit
+  grep -F '[Arena checks] PASS' "$out/checks.log"
+  grep -F '[Progression] PASS' "$out/checks.log"
+  if [ "$suite" = checks ]; then exit 0; fi
+  # The isolated probe changes the app identity during builds.
+  settings=ProjectSettings/ProjectSettings.asset
+  backup=$(mktemp "$out/player-settings.XXXXXX")
+  cp -p "$settings" "$backup"
+  trap 'mv "$backup" "$settings"' EXIT
+  run_editor ArenaProbeBuild.Build "$out/probe-build.log" 'Build Finished, Result: Success' -nographics -quit
+  mv "$backup" "$settings"
+  trap - EXIT
+fi
+if [ ! -x "$probe" ]; then echo 'Missing probe. Run again without --reuse.' >&2; exit 1; fi
+unset ARENA_SPLIT ARENA_TRACE ARENA_SCREEN ARENA_POLICY ARENA_TRAVERSAL ARENA_SEED
+run_probe() {
+  local report=$1 log=${1%.*}.log
+  shift
+  echo "Testing ${report#"$out"/}"
+  : > "$report"
+  if ! ARENA_OUTPUT="$report" "$probe" -batchmode -nographics -logFile "$log" "$@" >/dev/null ||
+      [ ! -s "$report" ]; then
+    echo "Probe failed. See $log" >&2
+    grep -Ei 'Exception:|FAIL|error' "$log" | cut -c1-220 | tail -10 >&2 || true
+    return 1
+  fi
+  if [[ $report == *.txt ]]; then cat "$report"; echo; fi
+}
+
+if [ "$suite" = quick ]; then
+  ARENA_SEED=623 run_probe "$out/quick.json"
+  exit 0
+fi
+run_policies() {
+  local dir=$1 layout=$2 mode
+  shift 2
+  mkdir -p "$dir"
+  echo "Testing progression in $layout"
+  for mode in hybrid continuous waves adaptive; do
+    if [ "$mode" = hybrid ]; then
+      ARENA_POLICY=1 ARENA_SEED=623 run_probe "$dir/$mode.json" "$@"
+    else
+      ARENA_POLICY=1 ARENA_SEED=623 run_probe "$dir/$mode.json" "$@" -progression "$mode"
+    fi
+  done
+  python3 - "$dir" "$layout" <<'PY'
+import json, pathlib, sys
+costs = {}
+for key, expected in zip(("hybrid", "continuous", "waves", "adaptive"),
+                         ("Hybrid", "Continuous", "NumberedWaves", "Adaptive")):
+    report = json.loads((pathlib.Path(sys.argv[1]) / f"{key}.json").read_text())
+    if (report["mode"], report["layout"], report["seed"]) != (expected, sys.argv[2], 623):
+        raise SystemExit(f"Wrong mode, layout or seed for {key}")
+    costs[key] = report["crowdedCost"]
+    print(f'{expected:14} {report["accepted"]:3} arrivals, {report["peakThreat"]:3} peak threat')
+if costs['adaptive'] >= costs['continuous']:
+    raise SystemExit('Adaptive failed to reduce committed threat after injury')
+PY
+}
+run_policies "$out/policies" MostlyOpen
+run_policies "$out/cover/policies" DistributedCover -coverArena
+if [ "$suite" = policies ]; then exit 0; fi
+
 # Keep the original M6.4 output paths for comparison tools.
 for layout in original open cover; do
   set --
@@ -36,25 +88,16 @@ for layout in original open cover; do
   esac
   mkdir -p "$dir"
   if [[ "$layout" != original ]]; then
-    ARENA_TRAVERSAL=1 ARENA_OUTPUT="$dir/walk.txt" \
-      "$probe" -batchmode -nographics -logFile "$dir/walk.log" "$@"
-    cat "$dir/walk.txt"
-    echo
+    ARENA_TRAVERSAL=1 run_probe "$dir/walk.txt" "$@"
   fi
   for seed in 623 18 1; do
-    ARENA_SPLIT=1 ARENA_SEED="$seed" ARENA_OUTPUT="$dir/split-$seed.txt" \
-      "$probe" -batchmode -nographics -logFile "$dir/split-$seed.log" "$@"
-    cat "$dir/split-$seed.txt"
-    echo
+    ARENA_SPLIT=1 ARENA_SEED="$seed" run_probe "$dir/split-$seed.txt" "$@"
   done
-  ARENA_TRACE=1 ARENA_SEED=623 ARENA_OUTPUT="$dir/trace.json" \
-    "$probe" -batchmode -nographics -logFile "$dir/trace.log" "$@"
+  ARENA_TRACE=1 ARENA_SEED=623 run_probe "$dir/trace.json" "$@"
   for seed in 623 624 625; do
-    ARENA_SEED="$seed" ARENA_OUTPUT="$dir/spatial-$seed.json" \
-      "$probe" -batchmode -nographics -logFile "$dir/spatial-$seed.log" "$@"
+    ARENA_SEED="$seed" run_probe "$dir/spatial-$seed.json" "$@"
     if [[ "$layout" == original ]]; then
-      ARENA_SEED="$seed" ARENA_OUTPUT="$dir/fixed-$seed.json" \
-        "$probe" -batchmode -nographics -logFile "$dir/fixed-$seed.log" "$@" -fixedArena
+      ARENA_SEED="$seed" run_probe "$dir/fixed-$seed.json" "$@" -fixedArena
     fi
   done
 done
