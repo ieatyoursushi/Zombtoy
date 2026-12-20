@@ -76,6 +76,7 @@ public class EnemyShooting : MonoBehaviour {
          
         if (!playerHealth.isDead && Range.inRange && enemyHealth.CanAttack)
         {
+            Zombtoy.Arena.ArenaRun.Attack();
             Instantiate(Projectile, shootPoint.position, shootPoint.rotation);
             if (navMeshAgent != null && navMeshAgent.enabled)
             {

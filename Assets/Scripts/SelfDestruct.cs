@@ -36,6 +36,7 @@ public class SelfDestruct : MonoBehaviour, IBlast {
     public void Explode()
     {
         if (enemyHealth == null || !enemyHealth.CanAttack || exploded) return;
+        Zombtoy.Arena.ArenaRun.Attack();
         exploded = true;
         
         PlayerHealth playerHealth = GameObject.Find("Player").GetComponent<PlayerHealth>();

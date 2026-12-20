@@ -19,7 +19,7 @@ namespace Zombtoy.Arena
         readonly System.Collections.Generic.List<BoxCollider> managerBoxes = new();
         public NavMeshAgent[] openingAgents;
 
-        static Room Selection()
+        internal static Room Selection()
         {
             var args = Environment.GetCommandLineArgs();
             if (Array.IndexOf(args, "-originalArena") >= 0) return Room.Original;
@@ -33,7 +33,8 @@ namespace Zombtoy.Arena
 
         void Awake()
         {
-            Active = Selection();
+            ArenaRun.Begin();
+            Active = ArenaRun.Settings?.Room ?? Selection();
             if (Active != Room.Original)
             {
                 Arrange(Active);

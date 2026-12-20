@@ -60,7 +60,7 @@ namespace Zombtoy.Arena
                 available[i] = row.startBufferTime;
                 cheapest = Math.Min(cheapest, row.threatCost);
             }
-            Mode = Selection();
+            Mode = ArenaRun.Settings?.Mode ?? Selection();
             Policy = Mode switch
             {
                 ProgressionMode.Continuous => new Continuous(),

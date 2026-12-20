@@ -68,6 +68,7 @@ public class Pause : MonoBehaviour {
     }
     public void exit()
     {
+        Zombtoy.Arena.ArenaRun.Finish("pause exit");
         SceneManager.LoadScene(2);
         Time.timeScale = 1;
     }

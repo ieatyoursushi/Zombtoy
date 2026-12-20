@@ -284,6 +284,7 @@ public class EnemyManager : Singleton<EnemyManager>
     {
         int seed = int.TryParse(System.Environment.GetEnvironmentVariable("ARENA_SEED"), out int value)
             ? value : System.Environment.TickCount;
+        seed = ArenaRun.Settings?.Seed ?? seed;
         arena = new ArenaRoster(playerHealth.transform, enemyTypes, maxTotalEnemies, seed);
         schedule = fixedArena ? new System.Random(seed ^ 0x6624) : null;
         overlay?.Dispose();
@@ -292,6 +293,7 @@ public class EnemyManager : Singleton<EnemyManager>
         if (SpatialMode)
             arena.Director = new EncounterDirector(arena, playerHealth, enemyTypes, seed,
                 baseSpawnTime, minimumSpawnTime, spawnTimeReduction);
+        ArenaRun.Attach(arena, playerHealth);
         opportunity = false;
         lastPublished = -1;
         PublishCount();
@@ -300,6 +302,7 @@ public class EnemyManager : Singleton<EnemyManager>
     void EndRun()
     {
         StopSpawning();
+        ArenaRun.Finish("death");
         arena?.Finish("player death", false);
         PublishCount();
     }
@@ -326,6 +329,9 @@ public class EnemyManager : Singleton<EnemyManager>
     void OnGUI()
     {
         overlay?.Draw(arena);
+        if (arena != null && ArenaRun.Testing && !ArenaRun.Finished)
+            GUI.Box(new Rect(Screen.width / 2f - 130, Screen.height - 36, 260, 24),
+                $"TEST   /   {ArenaRun.Settings.ModeName}   /   {ArenaRun.Settings.Effect}");
         if (arena?.Director?.Policy is not NumberedWaves waves || arena.Population.Finished) return;
         var phase = arena.Director.Current.Phase;
         string state = phase switch
@@ -346,6 +352,7 @@ public class EnemyManager : Singleton<EnemyManager>
         if (arena == null || !spawningEnabled || Time.timeScale <= 0 || playerHealth == null ||
             playerHealth.isDead || arena.Population.Finished) return;
         arena.Tick(Time.deltaTime);
+        ArenaRun.Sample();
         if (!SpatialMode && opportunity)
         {
             opportunity = false;

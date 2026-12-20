@@ -20,7 +20,7 @@ public class ResultStandalone : MonoBehaviour
     void Start()
     {
         Debug.Log("[ResultStandalone] Initializing results display...");
-        DisplayResults();
+        if (!Zombtoy.Arena.ArenaRun.Testing) DisplayResults();
     }
     
     private void DisplayResults()
@@ -132,7 +132,7 @@ public class ResultStandalone : MonoBehaviour
     
     private async void PostScore(int highScore)
     {
-        if (hasPosted) return;
+        if (Zombtoy.Arena.ArenaRun.Testing || hasPosted) return;
         
         try
         {

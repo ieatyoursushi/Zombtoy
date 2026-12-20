@@ -12,6 +12,7 @@ public class Result : MonoBehaviour {
 	private bool hasPosted = false;
 	// Use this for initialization
 	async void Start () {
+        if (Zombtoy.Arena.ArenaRun.Testing) return;
 		Debug.Log("[Result] Starting result screen initialization...");
 		
 		// Check if ScoreManager instance exists
@@ -56,7 +57,7 @@ public class Result : MonoBehaviour {
 		}
 
 		// Post only if we have a valid run and are in expected scene
-		if (!hasPosted && ScoreManager.HasFinalizedRun() && SceneManager.GetActiveScene().name == "Menu 1")
+		if (!Zombtoy.Arena.ArenaRun.Testing && !hasPosted && ScoreManager.HasFinalizedRun() && SceneManager.GetActiveScene().name == "Menu 1")
 		{
 			var stats = ScoreManager.GetLastRunStats();
 			if (stats.score >= stats.highScore && stats.score > 0)

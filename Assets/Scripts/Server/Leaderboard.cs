@@ -61,6 +61,14 @@ public class RequestPacket
     }
     public async Task<string> postRequest(string url, string data)
     {
+#if TESTING_PROBE
+        if (Application.isPlaying)
+        {
+            Debug.LogError("Unexpected score request in test player");
+            return null;
+        }
+#endif
+        if (Zombtoy.Arena.ArenaRun.Testing) return null;
         try
         {
             using (HttpClient client = new HttpClient())

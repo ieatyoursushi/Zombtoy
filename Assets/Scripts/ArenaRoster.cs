@@ -98,6 +98,8 @@ namespace Zombtoy.Arena
             var instance = Object.Instantiate(spawn.Prefab, spawn.Position, spawn.Rotation, staging.transform);
             Bind(instance, request);
             instance.transform.SetParent(null, true);
+            if (request.Parent == 0 && ArenaRun.Settings?.Effect == Entrance.Glow)
+                EntranceGlow.ShowIfVisible(instance, ArenaRun.Record);
             if (spawn.PlaySound) GameObject.Find("PoofSound")?.GetComponent<AudioSource>()?.Play();
         }
 

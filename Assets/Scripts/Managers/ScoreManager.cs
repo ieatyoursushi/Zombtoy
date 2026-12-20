@@ -1,5 +1,6 @@
 ﻿using UnityEngine;
 using UnityEngine.UI;
+using Zombtoy.Arena;
 using System.Collections;
 
 /// <summary>
@@ -49,6 +50,7 @@ public class ScoreManager : Singleton<ScoreManager>
     }
     private RunStats lastRun;
     private bool runFinalized;
+    private (int score, int kills, bool high, bool finalized)? standardState;
     
     // Events
     public System.Action<int> OnScoreUpdated;
@@ -58,6 +60,7 @@ public class ScoreManager : Singleton<ScoreManager>
     protected override void Awake()
     {
         base.Awake();
+        if (Instance != this) return;
         
         // Force clear any Unity-serialized score data
         _currentScore = 0;
@@ -104,6 +107,15 @@ public class ScoreManager : Singleton<ScoreManager>
     
     private void OnSceneLoaded(UnityEngine.SceneManagement.Scene scene, UnityEngine.SceneManagement.LoadSceneMode mode)
     {
+        // Restore the persistent manager as well as preserving on-disk records.
+        if (ArenaRun.Testing && scene.name == "Level1")
+            standardState ??= (CurrentScore, MonsterKills, IsHighScore, runFinalized);
+        else if (!ArenaRun.Testing && standardState.HasValue)
+        {
+            (CurrentScore, MonsterKills, IsHighScore, runFinalized) = standardState.Value;
+            standardState = null;
+        }
+
         // Reset score for game scenes to ensure clean start
         if (scene.name.Contains("Level") || scene.name.Contains("Game"))
         {
@@ -111,6 +123,7 @@ public class ScoreManager : Singleton<ScoreManager>
             _currentScore = 0; // Direct field assignment 
             MonsterKills = 0;  // Reset monster kills too
             runFinalized = false; // Reset run state
+            IsHighScore = false;
         }
         
         // Reset UI references so they get re-found in the new scene
@@ -169,12 +182,14 @@ public class ScoreManager : Singleton<ScoreManager>
     {
         AddScore(scoreValue);
         MonsterKills++;
+        ArenaRun.Score(CurrentScore, MonsterKills);
     }
     
     public void AddScore(int points)
     {
         Debug.Log($"[ScoreManager] AddScore called: {CurrentScore} + {points} = {CurrentScore + points} | StackTrace: {System.Environment.StackTrace}");
         CurrentScore += points;
+        ArenaRun.Score(CurrentScore, MonsterKills);
         UpdateHighScoreStatus();
         UpdateScoreUI();
         
@@ -187,16 +202,19 @@ public class ScoreManager : Singleton<ScoreManager>
         Debug.Log($"[ScoreManager] ResetScore called - Current score: {CurrentScore} -> 0");
         CurrentScore = 0;
         MonsterKills = 0;
+        ArenaRun.Score(0, 0);
         runFinalized = false; // new run started
         UpdateHighScoreStatus();
         UpdateScoreUI();
         
-        // Clear backup data since we're starting a new run
-        PlayerPrefs.DeleteKey("LastRunScore");
-        PlayerPrefs.DeleteKey("LastRunHighScore");
-        PlayerPrefs.DeleteKey("LastRunKills");
-        PlayerPrefs.DeleteKey("HasFinalizedRun");
-        PlayerPrefs.Save();
+        if (!ArenaRun.Testing)
+        {
+            PlayerPrefs.DeleteKey("LastRunScore");
+            PlayerPrefs.DeleteKey("LastRunHighScore");
+            PlayerPrefs.DeleteKey("LastRunKills");
+            PlayerPrefs.DeleteKey("HasFinalizedRun");
+            PlayerPrefs.Save();
+        }
         
         OnScoreUpdated?.Invoke(CurrentScore);
         GameEvents.ScoreChanged(CurrentScore);
@@ -216,7 +234,7 @@ public class ScoreManager : Singleton<ScoreManager>
     private void UpdateHighScoreStatus()
     {
         bool wasHighScore = IsHighScore;
-        IsHighScore = CurrentScore >= HighScore && CheatModeActive;
+        IsHighScore = !ArenaRun.Testing && CurrentScore >= HighScore && CheatModeActive;
         
         if (IsHighScore && CurrentScore > HighScore)
         {
@@ -246,6 +264,7 @@ public class ScoreManager : Singleton<ScoreManager>
     
     private void SaveHighScore()
     {
+        if (ArenaRun.Testing) return;
         if (CurrentScore > PlayerPrefs.GetInt("HighScore", 0))
         {
             PlayerPrefs.SetInt("HighScore", CurrentScore);
@@ -255,6 +274,11 @@ public class ScoreManager : Singleton<ScoreManager>
 
     private void CaptureRunStats()
     {
+        if (ArenaRun.Testing)
+        {
+            ArenaRun.Finish("game over");
+            return;
+        }
         lastRun = new RunStats
         {
             score = CurrentScore,
@@ -275,6 +299,8 @@ public class ScoreManager : Singleton<ScoreManager>
 
     public static RunStats GetLastRunStats()
     {
+        if (ArenaRun.Testing)
+            return new RunStats { score = ArenaRun.Record?.score ?? 0, monsterKills = ArenaRun.Record?.kills ?? 0 };
         if (Instance != null && Instance.runFinalized)
         {
             return Instance.lastRun;
@@ -307,6 +333,7 @@ public class ScoreManager : Singleton<ScoreManager>
 
     public static bool HasFinalizedRun()
     {
+        if (ArenaRun.Testing) return ArenaRun.Finished;
         if (Instance != null && Instance.runFinalized)
             return true;
             
@@ -334,5 +361,3 @@ public class ScoreManager : Singleton<ScoreManager>
         return $"Instance exists in scene '{scene}', Persistent: {persistent}";
     }
 }
-
-

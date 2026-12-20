@@ -85,6 +85,7 @@ public class EnemyAttack : MonoBehaviour
 
     if(playerHealth != null && playerHealth.currentHealth > 0)
         {
+            Zombtoy.Arena.ArenaRun.Attack();
             playerHealth.TakeDamage (attackDamage);
         }
     }

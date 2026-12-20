@@ -84,6 +84,7 @@ public class EnemyTargetShooting : MonoBehaviour
             
             Debug.DrawLine(groundTarget.transform.position, shootPoint.position);
             shootPoint.rotation = Quaternion.LookRotation(AimLine);
+            Zombtoy.Arena.ArenaRun.Attack();
             Instantiate(Projectile, shootPoint.position, shootPoint.rotation);
         }
     }
