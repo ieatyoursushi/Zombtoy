@@ -9,6 +9,7 @@ Current navigation and historical audit records. Start with EXECUTION_LOG for st
 |---|---|
 | [`architecture/ZOMBTOY_PRINCIPAL_ENGINEER_PLAN.md`](architecture/ZOMBTOY_PRINCIPAL_ENGINEER_PLAN.md) | The architecture decision document (2026-07-12): product identity, keep/delete verdicts, pattern rulings, governance rules. **Supersedes NEXT_MILESTONES M3** (now "The Cull"). |
 | [`architecture/EXECUTION_LOG.md`](architecture/EXECUTION_LOG.md) | **Live execution checklist** for that plan — milestone checkboxes, owner gates, branch strategy, and where execution currently stands. Read this to resume work. |
+| [`architecture/ARENA_M66.md`](architecture/ARENA_M66.md) | Level1 policy controls, pacing equations and validation traces. |
 | [`CODE_MAP.md`](CODE_MAP.md) | Every C# script: what it does and whether it actually runs (active vs dormant vs legacy). |
 | [`reexploration/FABLE_CHECKPOINT.md`](reexploration/FABLE_CHECKPOINT.md) | Historical session narrative; use EXECUTION_LOG for the current resume step. |
 | [`workflow.md`](workflow.md) | Git + Unity branch/worktree practices for this repo. |
