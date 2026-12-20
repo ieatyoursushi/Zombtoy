@@ -27,7 +27,7 @@ public sealed class ArenaProbe : MonoBehaviour
 
     [Serializable] class Report
     {
-        public string layout;
+        public string layout, mode;
         public int seed, triangles, connectedTriangles, frames, peak, damageEvents;
         public float area, totalArea, firstDamage = -1, seconds, medianMs, p95Ms;
         public List<Route> routes = new List<Route>();
@@ -45,6 +45,7 @@ public sealed class ArenaProbe : MonoBehaviour
     {
         int seed = int.Parse(Environment.GetEnvironmentVariable("ARENA_SEED") ?? "623");
         UnityEngine.Random.InitState(seed);
+        Application.runInBackground = true;
         Time.captureDeltaTime = 1f / 60f;
         var probe = new GameObject("ArenaProbe").AddComponent<ArenaProbe>();
         DontDestroyOnLoad(probe.gameObject);
@@ -114,7 +115,8 @@ public sealed class ArenaProbe : MonoBehaviour
     IEnumerator SplitTrial()
     {
         var manager = EnemyManager.Instance;
-        manager.CancelInvoke("SpawnEnemy");
+        manager.Roster.Director.Finish();
+        manager.Roster.Director = null;
         var roster = manager.Roster;
         var pop = roster.Population;
         Require(pop.Live == 2, "initial actors");
@@ -190,6 +192,15 @@ public sealed class ArenaProbe : MonoBehaviour
             File.WriteAllBytes(Output, frame.EncodeToPNG());
             Destroy(frame);
             Application.Quit(0);
+            yield break;
+        }
+        var roster = EnemyManager.Instance.Roster;
+        Require(roster == null || (roster.Population.Clear && roster.Population.Threat == 0), "empty start");
+        Require(FindObjectsByType<EnemyHealth>(FindObjectsSortMode.None).Length == 0, "no scene enemies");
+        data.mode = roster?.Director?.Mode.ToString() ?? "comparison";
+        if (Environment.GetEnvironmentVariable("ARENA_POLICY") == "1")
+        {
+            yield return ProgressionTrial.Run(player, data.seed, data.layout, Output);
             yield break;
         }
         MeasureRoutes();

@@ -28,7 +28,8 @@ static class LayoutTrial
     public static IEnumerator Run(PlayerHealth player, string output)
     {
         var manager = EnemyManager.Instance;
-        manager.CancelInvoke("SpawnEnemy");
+        manager.Roster.Director.Finish();
+        manager.Roster.Director = null;
         var layout = FindFirstObjectByType<ArenaLayout>();
         var surface = manager.Roster.Spatial.Surface;
         Check(layout.openingAgents.Length == 2 && layout.openingAgents.All(a => a.enabled && a.isOnNavMesh),

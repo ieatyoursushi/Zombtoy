@@ -47,6 +47,7 @@ public static class SpatialChecks
         Require(!ArenaSurface.Outside(Vector3.zero, new Bounds(Vector3.zero, Vector3.one)), "player visible");
         Require(ArenaSurface.Outside(Vector3.zero, new Bounds(Vector3.left*50, Vector3.one)), "outside");
         PopulationChecks.Run();
+        ProgressionChecks.Run();
         Debug.Log("[Spatial] PASS 250000 draws");
     }
 }

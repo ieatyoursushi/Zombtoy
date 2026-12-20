@@ -82,7 +82,7 @@ internal sealed class SpatialTrial
         var current = manager.Roster.Population;
         double area = spatial.Surface.Area;
         Check(manager.RefreshArenaSurface() && manager.Roster.Population == current &&
-              current.Live == 2 && Math.Abs(area-spatial.Surface.Area) < .01, "refresh");
+              current.Live == 0 && Math.Abs(area-spatial.Surface.Area) < .01, "refresh");
 
         // Fill the map for one synchronous query in the diagnostic player only.
         var blocker = new GameObject("Temporary occupancy");
