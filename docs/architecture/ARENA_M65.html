@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Zombtoy · Level1 comparison</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0a0b17;color:#f2f4ff;font:16px/1.5 system-ui,sans-serif}
+main{max-width:1520px;margin:auto;padding:3vw}
+header,nav,footer{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+h1,h2,p{margin:0}h1{font-size:clamp(32px,4vw,60px);letter-spacing:-.055em;line-height:1.15;margin:8px 0 18px}
+small,output{font:600 13px/1.5 ui-monospace,monospace;letter-spacing:.07em;color:#65eddd}
+p,footer{color:#bfc4dc}header p{max-width:51ch}
+nav{border-block:1px solid #30344b;padding:17px 0;justify-content:flex-start;margin-top:20px;gap:12px 30px}
+label{cursor:pointer;display:flex;align-items:center;gap:8px;font-weight:500}
+input{margin:0;width:18px;height:18px;accent-color:#6cf3df}
+section{display:grid;grid-template-columns:repeat(3,1fr);gap:2.8vw;margin:30px 0}
+article{min-width:0}h2{font-size:clamp(22px,2vw,32px);letter-spacing:-.055em}
+.map{position:relative;margin:14px 0;isolation:isolate}
+img,svg{display:block;width:100%;aspect-ratio:1}
+svg{position:absolute;inset:0;overflow:visible;pointer-events:none}
+img{filter:brightness(.88)}.map:hover img{filter:brightness(1)}
+.map small{position:absolute;bottom:1%;right:1%;width:9.615%;text-align:center;border-bottom:2px solid #eef;font-size:11px;color:#eee}
+dl{display:grid;grid-template-columns:1fr auto;line-height:2.1;font-size:14px;border-top:1px solid #30344b}
+dd{margin:0;font-variant-numeric:tabular-nums;font-weight:700}
+dt{color:#afb6d4}
+footer{border-top:1px solid #30344b;padding:18px 0;font-size:14px}
+#surface{accent-color:#6cf3df}#arrivals{accent-color:#ffb758}#loops{accent-color:#ff8fcb}
+body:has(#surface:not(:checked)) .surface,body:has(#arrivals:not(:checked)) .arrivals,body:has(#loops:not(:checked)) .loops{display:none}
+@media(max-width:850px){section{grid-template-columns:1fr}main{max-width:575px;padding:24px}nav{position:sticky;top:0;background:#0a0b17;z-index:1;font-size:13px;gap:12px}}
+</style>
+<main>
+<header><div><small>ZOMBTOY　 /　 LEVEL 1　 /　 M6.5</small><h1>Same room, different routes</h1></div>
+<p>Both expansions reach 99.92% of the target. Moving four toys into the middle blocks 104 of 360 sightlines from the start while leaving the main lanes clear.</p></header>
+<nav aria-label="Map layers">
+<label><input id="surface" type="checkbox">Reachable floor</label>
+<label><input id="loops" type="checkbox" checked>Player loops</label>
+<label><input id="arrivals" type="checkbox">Recorded spawns</label>
+</nav>
+<section></section>
+<footer>All three Unity views use the same scale and extra overhead lighting. Up is +Z. The white dot marks the start.<br>
+Pink lines connect tested waypoints. Gold dots show arrivals in one 65-second trace per room with seed 623. Click a map for the full image.</footer>
+</main>
+<script src="m65/survey.js"></script>
+<script>
+const rooms=[
+ ['Original','Reference',132,'The shared legacy bake. The west loop crosses scenery in this smaller room.'],
+ ['Mostly Open','Default',0,'The middle stays clear. Follow the blue stars on the west side and pink stars on the east.'],
+ ['Distributed Cover','Alternate',104,'The robot, truck, hearse and train break up the diagonals. Go around either side of each toy.']
+];
+rooms.forEach(([name,status,blocked,note],i)=>{
+ const {area,mesh,points}=survey[i];
+ let path='';
+ for(let j=0;j<mesh.length;j+=6)path+='M'+mesh.slice(j,j+6).join(' ')+'Z';
+ const title=name.replace(/([a-z])([A-Z])/g,'$1 $2');
+ const url='m65/'+name.replaceAll(' ','')+'.jpg';
+ const loops=i?'<path class="loops" fill="none" stroke="#ff8fcb" stroke-width=".6" stroke-dasharray="1.25 .55" d="M-16 -15H16V15H-16Z M-16 0H16 M0 -15V15"/>':'';
+ const dots=points.map(([x,z])=>'<circle cx="'+x+'" cy="'+z+'" r=".9"/>').join('');
+ document.querySelector('section').insertAdjacentHTML('beforeend',`
+ <article><small>0${i+1}　 /　 ${status.toUpperCase()}</small><h2>${title}</h2>
+ <div class="map"><a href="${url}"><img src="${url}" alt="Overhead view of ${title}"></a>
+ <svg viewBox="-52 -52 104 104" aria-hidden="true"><g transform="scale(1 -1)">
+ <path class="surface" fill="#6cf3df" opacity=".55" d="${path}"/>
+ ${loops}<g class="arrivals" stroke="#1b1225" stroke-width=".3" fill="#ffb758">${dots}</g>
+ <circle r="1" stroke="#161827" stroke-width=".3" fill="white"/></g></svg><small>10</small></div>
+ <dl><dt>Reachable area</dt><dd>${area.toFixed(2)} units²</dd><dt>Connected triangles</dt><dd>${mesh.length/6}</dd>
+ <dt>Blocked within 20 units</dt><dd>${blocked} / 360</dd><dt>Recorded spawns</dt><dd>${points.length}</dd></dl><p>${note}</p></article>`);
+});
+</script>
+</html>
