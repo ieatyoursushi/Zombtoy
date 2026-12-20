@@ -1,4 +1,4 @@
-#if ARENA_PROBE
+#if ARENA_PROBE || TESTING_PROBE
 using System;
 using System.IO;
 using System.Linq;
