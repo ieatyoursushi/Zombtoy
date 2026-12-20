@@ -335,6 +335,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: Clown
       objectReference: {fileID: 0}
+    - target: {fileID: 1820812333587096, guid: 6d1df42ef7f9ea342840c42e5590ee2c, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 4752924162371096, guid: 6d1df42ef7f9ea342840c42e5590ee2c, type: 3}
       propertyPath: m_LocalPosition.x
       value: -4.665118
@@ -1195,6 +1199,11 @@ PrefabInstance:
         type: 3}
       propertyPath: m_Name
       value: EnemyRocket Variant
+      objectReference: {fileID: 0}
+    - target: {fileID: 1853803921971979803, guid: 49c93289c70934d538239dbced3c2fb3,
+        type: 3}
+      propertyPath: m_IsActive
+      value: 0
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -3957,7 +3966,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 1981600937519674, guid: d066529bb94d95d4fbed707e8af180e7, type: 3}
       propertyPath: m_IsActive
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 4082024049884374, guid: d066529bb94d95d4fbed707e8af180e7, type: 3}
       propertyPath: m_LocalPosition.x
@@ -9249,6 +9258,7 @@ MonoBehaviour:
   - enemyPrefab: {fileID: 1643718517274890, guid: e3e08d052c2c54946a1f893d554c3579,
       type: 3}
     spawnWeight: 19
+    threatCost: 1
     minSpawnTime: 5
     maxSpawnTime: 8
     maxConcurrent: 100
@@ -9259,6 +9269,7 @@ MonoBehaviour:
   - enemyPrefab: {fileID: 1989902018351608, guid: c526c94e757eed546b50bbb2927bca57,
       type: 3}
     spawnWeight: 19
+    threatCost: 1
     minSpawnTime: 6
     maxSpawnTime: 8
     maxConcurrent: 100
@@ -9269,6 +9280,7 @@ MonoBehaviour:
   - enemyPrefab: {fileID: 1628870349897358, guid: d95020bb9f8b3564f82eccd779a6bdeb,
       type: 3}
     spawnWeight: 10
+    threatCost: 2
     minSpawnTime: 16
     maxSpawnTime: 18
     maxConcurrent: 15
@@ -9279,6 +9291,7 @@ MonoBehaviour:
   - enemyPrefab: {fileID: 1308340296318908, guid: 39972b5891073e64dbd4fadc0e3c8ca7,
       type: 3}
     spawnWeight: 19
+    threatCost: 2
     minSpawnTime: 14
     maxSpawnTime: 18
     maxConcurrent: 50
@@ -9289,6 +9302,7 @@ MonoBehaviour:
   - enemyPrefab: {fileID: 1320729880273514, guid: 345b600ebc0bc0f479d0d3209d7e55be,
       type: 3}
     spawnWeight: 7
+    threatCost: 6
     minSpawnTime: 30
     maxSpawnTime: 60
     maxConcurrent: 5
@@ -9299,6 +9313,7 @@ MonoBehaviour:
   - enemyPrefab: {fileID: 1441062928654394, guid: fbf1f6c6b89868f4db0b65dad48a5a05,
       type: 3}
     spawnWeight: 7
+    threatCost: 4
     minSpawnTime: 22
     maxSpawnTime: 26
     maxConcurrent: 10
@@ -9309,6 +9324,7 @@ MonoBehaviour:
   - enemyPrefab: {fileID: 1317625021469722, guid: 266f01beafc9c6f4189b5be361f294af,
       type: 3}
     spawnWeight: 7
+    threatCost: 4
     minSpawnTime: 20
     maxSpawnTime: 25
     maxConcurrent: 10
@@ -9319,6 +9335,7 @@ MonoBehaviour:
   - enemyPrefab: {fileID: 1981600937519674, guid: d066529bb94d95d4fbed707e8af180e7,
       type: 3}
     spawnWeight: 2
+    threatCost: 10
     minSpawnTime: 120
     maxSpawnTime: 150
     maxConcurrent: 1
@@ -9329,6 +9346,7 @@ MonoBehaviour:
   - enemyPrefab: {fileID: 1820812333587096, guid: 6d1df42ef7f9ea342840c42e5590ee2c,
       type: 3}
     spawnWeight: 10
+    threatCost: 4
     minSpawnTime: 15
     maxSpawnTime: 18
     maxConcurrent: 20

@@ -54,7 +54,16 @@ namespace Zombtoy.Arena
             installed = NavMesh.AddNavMeshData(Data(Active));
             if (!installed.valid) throw new InvalidOperationException("Missing navigation for " + Active);
             // Native components can register before any managed Awake, regardless of execution order.
-            foreach (var agent in openingAgents) agent.enabled = true;
+            foreach (var agent in openingAgents)
+            {
+#if ARENA_PROBE
+                // Only the historical split and clearance fixtures need the retired actors.
+                if (Environment.GetEnvironmentVariable("ARENA_SPLIT") == "1" ||
+                    Environment.GetEnvironmentVariable("ARENA_TRAVERSAL") == "1")
+                    agent.gameObject.SetActive(true);
+#endif
+                if (agent.gameObject.activeSelf) agent.enabled = true;
+            }
         }
 
         public NavMeshData Data(Room room) => room == Room.Original ? original :

@@ -19,6 +19,7 @@ public class EnemyManager : Singleton<EnemyManager>
     {
         public GameObject enemyPrefab;
         public int spawnWeight = 1;
+        [Min(1)] public int threatCost = 1;
         public float minSpawnTime = 1f;
         public float maxSpawnTime = 5f;
         public int maxConcurrent = 10;
@@ -284,10 +285,13 @@ public class EnemyManager : Singleton<EnemyManager>
         int seed = int.TryParse(System.Environment.GetEnvironmentVariable("ARENA_SEED"), out int value)
             ? value : System.Environment.TickCount;
         arena = new ArenaRoster(playerHealth.transform, enemyTypes, maxTotalEnemies, seed);
-        schedule = new System.Random(seed ^ 0x6624);
+        schedule = fixedArena ? new System.Random(seed ^ 0x6624) : null;
         overlay?.Dispose();
         overlay = SpatialMode ? new SpawnOverlay(arena.Spatial) : null;
         if (adopt) arena.AdoptSceneActors(enemyTypes);
+        if (SpatialMode)
+            arena.Director = new EncounterDirector(arena, playerHealth, enemyTypes, seed,
+                baseSpawnTime, minimumSpawnTime, spawnTimeReduction);
         opportunity = false;
         lastPublished = -1;
         PublishCount();
@@ -319,7 +323,21 @@ public class EnemyManager : Singleton<EnemyManager>
         return arena.Spatial.Surface.Area > 0;
     }
 
-    void OnGUI() => overlay?.Draw();
+    void OnGUI()
+    {
+        overlay?.Draw(arena);
+        if (arena?.Director?.Policy is not NumberedWaves waves || arena.Population.Finished) return;
+        var phase = arena.Director.Current.Phase;
+        string state = phase switch
+        {
+            Phase.Intermission => "complete",
+            Phase.Clearing => "clear the remaining toys",
+            Phase.Blocked => "waiting for space",
+            _ => $"{waves.Remaining} reinforcement points"
+        };
+        var rect = new Rect(Screen.width / 2f - 116, Screen.height * .17f, 232, 25);
+        GUI.Box(rect, $"Wave {waves.Wave}   /   {state}");
+    }
 
     // Coalesce timer callbacks, process deaths and reserve offspring first.
     void LateUpdate()
@@ -328,7 +346,7 @@ public class EnemyManager : Singleton<EnemyManager>
         if (arena == null || !spawningEnabled || Time.timeScale <= 0 || playerHealth == null ||
             playerHealth.isDead || arena.Population.Finished) return;
         arena.Tick(Time.deltaTime);
-        if (opportunity)
+        if (!SpatialMode && opportunity)
         {
             opportunity = false;
             SpawnGroup();
@@ -413,6 +431,7 @@ public class EnemyManager : Singleton<EnemyManager>
         spawningEnabled = true;
         if (IsInvoking(nameof(SpawnEnemy)))
             CancelInvoke(nameof(SpawnEnemy));
+        if (SpatialMode) return; // Active-time director owns all ordinary Level1 admissions.
         // If game start timestamp not set (no GameStarted event), treat this as start
         if (gameStartTimestamp < 0f)
         {
@@ -486,7 +505,7 @@ public class EnemyManager : Singleton<EnemyManager>
             }
         }
             
-        int spawned = SpatialMode ? SpawnSpatial(enemyData) : SpawnAtAnchors(enemyData);
+        int spawned = SpawnAtAnchors(enemyData);
         if (spawned == 0) return;
         // Schedule next available time for this enemy type using its min/max spawn time
         float minT = Mathf.Max(0f, enemyData.minSpawnTime);
@@ -506,18 +525,6 @@ public class EnemyManager : Singleton<EnemyManager>
         if (!row.canSpawnInGroups) return 1;
         return schedule == null ? Random.Range(row.groupSizeMin, row.groupSizeMax + 1)
             : schedule.Next(row.groupSizeMin, row.groupSizeMax + 1);
-    }
-
-    int SpawnSpatial(EnemySpawnData row)
-    {
-        int count = GroupSize(row);
-        Vector3? center = null;
-        for (int i = 0; i < count; i++)
-        {
-            if (!arena.AdmitSpatial(row.enemyPrefab, center, out var position)) return i;
-            if (!center.HasValue) center = position;
-        }
-        return count;
     }
 
     int SpawnAtAnchors(EnemySpawnData row)

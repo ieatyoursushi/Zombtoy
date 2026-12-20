@@ -5,7 +5,7 @@ using Object = UnityEngine.Object;
 
 namespace Zombtoy.Arena
 {
-    // Level1 adapter. Spawn timing and cooldowns remain owned by EnemyManager.
+    // Level1 adapter. The director plans ordinary entries after child work.
     internal sealed class ArenaRoster
     {
         internal sealed class Spawn
@@ -28,6 +28,8 @@ namespace Zombtoy.Arena
         readonly HashSet<int> childTypes = new HashSet<int>();
         internal readonly PopulationLedger<Spawn> Population;
         double elapsed;
+        internal int Kills { get; private set; }
+        internal EncounterDirector Director { get; set; }
 
         public ArenaRoster(Transform player, EnemyManager.EnemySpawnData[] rows, int limit, int seed)
         {
@@ -42,8 +44,7 @@ namespace Zombtoy.Arena
                 if (row?.enemyPrefab == null) continue;
                 var prefab = row.enemyPrefab;
                 var sites = prefab.GetComponentsInChildren<SpawnClown>(true);
-                // Provisional weights. The comparison run has no pressure target.
-                Population.Define(prefab.GetInstanceID(), row.maxConcurrent, sites.Length > 0 ? 4 : 1);
+                Population.Define(prefab.GetInstanceID(), row.maxConcurrent, row.threatCost);
                 foreach (var site in sites)
                 {
                     int type = site.MiniClown.GetInstanceID();
@@ -54,8 +55,7 @@ namespace Zombtoy.Arena
             staging.SetActive(false);
         }
 
-        // Scene Awake runs before the manager subscribes. Level1 has two
-        // authored enemies, resolved by exact authored name only on load.
+        // Optional fixtures are adopted by exact prefab name before the first decision.
         public void AdoptSceneActors(EnemyManager.EnemySpawnData[] rows)
         {
             foreach (var health in Object.FindObjectsByType<EnemyHealth>(FindObjectsSortMode.InstanceID))
@@ -118,7 +118,7 @@ namespace Zombtoy.Arena
         {
             if (sites.Length == 0)
             {
-                Population.QueueDeath(id);
+                if (Population.QueueDeath(id)) Kills++;
                 return;
             }
             var children = new List<(int, Spawn)>();
@@ -134,7 +134,7 @@ namespace Zombtoy.Arena
                     }));
                 }
             }
-            Population.QueueDeath(id, children);
+            if (Population.QueueDeath(id, children)) Kills++;
         }
 
         public void Tick(float delta)
@@ -143,9 +143,11 @@ namespace Zombtoy.Arena
             elapsed += delta;
             if (elapsed < DecisionPeriod) return;
             Population.Step(elapsed, TryPlaceChild, ready);
+            double step = elapsed;
             elapsed = 0;
             foreach (var request in ready)
                 if (!Population.Finished) Publish(request);
+            if (!Population.Finished) Director?.Step(step);
         }
 
         bool TryPlaceChild(PopulationLedger<Spawn>.Entry request)
@@ -159,6 +161,7 @@ namespace Zombtoy.Arena
 
         public void Finish(string reason, bool destroyInstances)
         {
+            Director?.Finish();
             Population.Finish(reason);
             if (!destroyInstances) return;
             foreach (var actor in instances.Values)

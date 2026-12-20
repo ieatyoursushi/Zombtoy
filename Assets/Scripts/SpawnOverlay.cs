@@ -60,15 +60,15 @@ namespace Zombtoy.Arena
             return texture;
         }
 
-        public void Draw()
+        public void Draw(ArenaRoster roster)
         {
             if (!visible || Event.current.type != EventType.Repaint) return;
             if (ground == null) ground = DrawGround();
             if (text == null) text = new GUIStyle(GUI.skin.label) { fontSize = 13, fontStyle = FontStyle.Bold };
             var color = GUI.color;
             var matrix = GUI.matrix;
-            float scale = Mathf.Min(Screen.height/650f, Screen.width/1120f);
-            GUI.matrix = Matrix4x4.TRS(new Vector3(Screen.width-306*scale, (Screen.height-404*scale)*.5f,0),
+            float scale = Mathf.Min(Screen.height / 700f, Screen.width / 1120f);
+            GUI.matrix = Matrix4x4.TRS(new Vector3(Screen.width - 306 * scale, (Screen.height - 454 * scale) * .5f, 0),
                 Quaternion.identity, Vector3.one*scale);
             void Box(Rect r, Color ink)
             {
@@ -87,7 +87,7 @@ namespace Zombtoy.Arena
                 Box(new Rect(16+p.x*252-size/2, 40+(1-p.y)*252-size/2, size, size), ink);
             }
 
-            Box(new Rect(0,0,284,404),new Color(.035f,.05f,.09f,.95f));
+            Box(new Rect(0, 0, 284, 454), new Color(.035f, .05f, .09f, .95f));
             Box(new Rect(0,0,284,3),Mint);
             Label(14,10,"SPAWN MAP     /     F6 to hide",Mint);
             GUI.color = Color.white;
@@ -115,6 +115,18 @@ namespace Zombtoy.Arena
             Label(14,325,d.type == null ? "Waiting for the first draw" : $"{d.type}   /   {result}",White);
             Label(14,347,$"{eligible} in pool    {d.queries} {(d.queries == 1 ? "path" : "paths")}    {d.Samples.Count} draws",White);
             Label(14,370,$"{source.Accepted} placed    {source.Deferred} deferred",Mint);
+            var director = roster.Director;
+            if (director != null)
+            {
+                var pop = roster.Population;
+                var phase = director.Current.Phase;
+                string mode = director.Policy is NumberedWaves wave
+                    ? $"Wave {wave.Wave}    {(phase == Phase.Wave ? $"{wave.Remaining}/{wave.Allocation} to deploy" : phase.ToString())}"
+                    : $"{director.Mode}    {phase}";
+                Label(14, 395, mode, Mint);
+                string feedback = director.Policy is Adaptive a ? $"    Signal {a.Smoothed:F2}" : "";
+                Label(14, 417, $"Threat {pop.Threat}/{pop.Target}    +{pop.Overflow} excess{feedback}", White);
+            }
             GUI.color = color;
             GUI.matrix = matrix;
         }
