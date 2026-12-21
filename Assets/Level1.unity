@@ -9354,6 +9354,17 @@ MonoBehaviour:
     groupSizeMin: 1
     groupSizeMax: 1
     startBufferTime: 15
+  - enemyPrefab: {fileID: 2544743426947268576, guid: f5d9e1d7417e14e8585ac974badf795b,
+      type: 3}
+    spawnWeight: 12
+    threatCost: 2
+    minSpawnTime: 7
+    maxSpawnTime: 11
+    maxConcurrent: 4
+    canSpawnInGroups: 0
+    groupSizeMin: 1
+    groupSizeMax: 1
+    startBufferTime: 12
   spawnPoints:
   - {fileID: 1243616115}
   - {fileID: 383328061}

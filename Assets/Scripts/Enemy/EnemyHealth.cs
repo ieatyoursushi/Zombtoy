@@ -217,7 +217,9 @@ public class EnemyHealth : MonoBehaviour
         this.HPSlider.SetActive(false);
         capsuleCollider.isTrigger = true;
         TornadoLaunch.SetCoolDown(TornadoLaunch.timer + coolDownReducer);
-        anim.SetTrigger("Dead");
+        // Procedural toys have no animation event to finish their death.
+        if (anim != null) anim.SetTrigger("Dead");
+        else Invoke(nameof(StartSinking), .3f);
 
         enemyAudio.clip = deathClip;
         enemyAudio.Play();

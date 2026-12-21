@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace Zombtoy.Arena
 {
-    // Runs after activation, on the toy's own skinned renderer. No lights,
+    // Runs after activation, on the toy's own renderer. No lights,
     // physics changes, random draws, or modifications to the shared asset.
     internal sealed class EntranceGlow : MonoBehaviour
     {
@@ -18,7 +18,12 @@ namespace Zombtoy.Arena
         internal static void ShowIfVisible(GameObject actor, RunRecord record)
         {
             var lens = Camera.main;
-            var mesh = actor.GetComponentInChildren<SkinnedMeshRenderer>();
+            Renderer mesh = actor.GetComponentInChildren<SkinnedMeshRenderer>();
+            if (!mesh || !mesh.enabled)
+            {
+                var jack = actor.GetComponentInChildren<Zombtoy.Jack.JackMechanism>();
+                if (jack) mesh = jack.chest.GetComponent<MeshRenderer>();
+            }
             if (!lens || !mesh || !mesh.enabled || !mesh.sharedMaterial ||
                 !mesh.sharedMaterial.HasProperty(Emission) ||
                 !GeometryUtility.TestPlanesAABB(GeometryUtility.CalculateFrustumPlanes(lens), mesh.bounds)) return;
@@ -32,7 +37,8 @@ namespace Zombtoy.Arena
             owner = record;
             original = mesh.sharedMaterial;
             baseline = original.GetColor(Emission);
-            if (!original.IsKeywordEnabled("_EMISSION") || !original.GetTexture("_EmissionMap"))
+            if (original.HasProperty("_EmissionMap") &&
+                (!original.IsKeywordEnabled("_EMISSION") || !original.GetTexture("_EmissionMap")))
             {
                 // Unmarked toys use a brief tint of their own diffuse texture.
                 fallback = new Material(original);

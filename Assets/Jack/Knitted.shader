@@ -1,5 +1,5 @@
 Shader "Jack/Knitted" {
- Properties { _Color ("Wool", Color)=(1,1,1,1) _Patch("Seams",Float)=0 }
+ Properties { _EmissionColor ("Entrance", Color)=(0,0,0,0)  _Color ("Wool", Color)=(1,1,1,1) _Patch("Seams",Float)=0 }
  SubShader {
  Pass {
  CGPROGRAM
@@ -7,7 +7,7 @@ Shader "Jack/Knitted" {
  #pragma fragment frag
  #pragma target 3.0
  #include "UnityCG.cginc"
- float4 _Color;
+ float4 _Color, _EmissionColor;
  float _Patch,_JackNeutral;
  struct V {float4 pos:SV_POSITION; float3 n:TEXCOORD0; float3 wp:TEXCOORD1; float3 p:TEXCOORD2; float3 local:TEXCOORD3;};
  V vert(appdata_base v){
@@ -56,7 +56,7 @@ Shader "Jack/Knitted" {
    c+=pow(saturate(dot(n,normalize(float3(-1,.54,-.52)))),3)*float3(.05,.17,.21);
    c+=float3(.01,.15,.085)*saturate(-n.y)*saturate(1-abs(p.y-1.66)*2);
    c*=stitch*(.93+.14*grain);
-   return float4(c,1);
+   return float4(c + _EmissionColor.rgb,1);
  }
  ENDCG
  }

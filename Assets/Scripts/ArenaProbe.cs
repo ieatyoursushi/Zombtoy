@@ -168,10 +168,88 @@ public sealed class ArenaProbe : MonoBehaviour
         Application.Quit(0);
     }
 
+    IEnumerator JackTrial()
+    {
+        var manager = EnemyManager.Instance;
+        var roster = manager.Roster;
+        var rows = SpatialTrial.Rows(manager);
+        var row = rows.Single(x => x.enemyPrefab.GetComponent<Zombtoy.Jack.JackTackle>());
+        Require(row.spawnWeight > 0 && row.maxConcurrent > 0, "Jack eligible");
+        foreach (var other in rows) if (other != row) other.spawnWeight = 0;
+        player.currentHealth = player.startingHealth = 10000;
+        yield return new WaitForSeconds(row.startBufferTime + 1);
+        var jack = FindFirstObjectByType<Zombtoy.Jack.JackTackle>();
+        Require(jack && roster.Population.Live == 1, "director admitted Jack");
+        roster.Director.Finish();
+        roster.Director = null;
+        var health = jack.GetComponent<EnemyHealth>();
+        Require(health.currentHealth == health.startingHealth, "Jack HP");
+        var agent = jack.GetComponent<NavMeshAgent>();
+        var toy = jack.GetComponentInChildren<Zombtoy.Jack.JackMechanism>();
+        Require(agent.isOnNavMesh && toy && !jack.GetComponent<EnemyAttack>(), "Jack components");
+        float deadline = Time.time + 25;
+        while (player.currentHealth == 10000 && Time.time < deadline) yield return null;
+        Require(player.currentHealth == 10000 - jack.damage, "one contact hit at " + jack.transform.position);
+        yield return new WaitForSeconds(.5f);
+        Require(player.currentHealth == 10000 - jack.damage, "recovery");
+        // Recreate the same attack lane with a light toy followed by a giant.
+        var filter = Zombtoy.Arena.ArenaSurface.Walkable;
+        Require(NavMesh.SamplePosition(player.transform.position, out var origin, 2, filter), "player projection");
+        Vector3 lane = Vector3.zero;
+        for (int i = 0; i < 16; i++)
+        {
+            var axis = Quaternion.Euler(0, 22.5f * i, 0) * Vector3.forward;
+            var elbow = origin.position + axis * 3.5f;
+            var side = Vector3.Cross(Vector3.up, axis) * 2;
+            if (NavMesh.Raycast(origin.position, origin.position + axis * 5.5f, out _, filter) ||
+                NavMesh.Raycast(elbow, elbow + side, out _, filter) ||
+                NavMesh.Raycast(elbow, elbow - side, out _, filter)) continue;
+            lane = axis;
+            break;
+        }
+        Require(lane != Vector3.zero && agent.Warp(origin.position + lane * 5.5f), "clear tackle lane");
+        EnemyHealth Stand(string type, float separation)
+        {
+            var prefab = rows.Single(x => x.enemyPrefab.name == type).enemyPrefab;
+            var actor = Instantiate(prefab, origin.position + lane * separation, Quaternion.identity);
+            actor.GetComponent<EnemyMovement>().enabled = false;
+            actor.GetComponent<EnemyAttack>().enabled = false;
+            return actor.GetComponent<EnemyHealth>();
+        }
+        var light = Stand("Zombunny", 3.5f);
+        var heavy = Stand("Giant Zombunny", 1.5f);
+        var initial = light.transform.position;
+        int before = player.currentHealth;
+        yield return new WaitForSeconds(jack.recovery - .5f + .12f + jack.windUp + jack.flight + .1f);
+        float displacement = Mathf.Abs(Vector3.Dot(light.transform.position - initial, Vector3.Cross(Vector3.up, lane)));
+        Require(displacement > .5f && light.currentHealth == light.startingHealth, "light knockback " + displacement);
+        Require(heavy.currentHealth == heavy.startingHealth && player.currentHealth == before &&
+            Vector3.Dot(jack.transform.position - origin.position, lane) > 2, "heavy blocks Jack");
+        Destroy(light.gameObject);
+        Destroy(heavy.gameObject);
+        int rewards = 0;
+        void Reward(int points, Vector3 position) { if (points == health.scoreValue) rewards++; }
+        GameEvents.OnEnemyKilled += Reward;
+        health.TakeDamage(1, jack.transform.position, this);
+        Require(health.HPSlider.activeSelf && health.currentHealth == health.startingHealth-1,"damage UI");
+        health.TakeDamage(10000, jack.transform.position, this);
+        health.TakeDamage(10000, jack.transform.position, this);
+        yield return new WaitForSeconds(3);
+        GameEvents.OnEnemyKilled -= Reward;
+        Require(rewards == 1 && !jack && roster.Population.Clear, "one Jack death and release");
+        File.WriteAllText(Output, "PASS Jack director, approach, tackle, recovery, light knockback, heavy block, HP, death, reward");
+        Application.Quit(0);
+    }
+
     IEnumerator Start()
     {
         yield return null;
         player = FindFirstObjectByType<PlayerHealth>();
+        if (Environment.GetEnvironmentVariable("ARENA_JACK") == "1")
+        {
+            yield return JackTrial();
+            yield break;
+        }
         data.layout = FindFirstObjectByType<Zombtoy.Arena.ArenaLayout>().Active.ToString();
         if (Environment.GetEnvironmentVariable("ARENA_TRAVERSAL") == "1")
         {
