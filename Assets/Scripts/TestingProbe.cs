@@ -156,11 +156,14 @@ internal sealed class TestingProbe : MonoBehaviour
         Check(!ArenaRun.Testing, "invalid seed");
         input.text = "623";
         var summaries = new List<string>();
-        int trials = Application.isBatchMode ? 8 : 2;
+        // A single fresh opening isolates the entrance from prior scene reloads.
+        string pair = Environment.GetEnvironmentVariable("TESTING_PAIR");
+        int first = pair == null ? 0 : int.Parse(pair);
+        int trials = pair != null ? 1 : Application.isBatchMode ? 8 : 2;
         bool glowSeries = Environment.GetEnvironmentVariable("TESTING_GLOW") == "1";
         for (int trial = 0; trial < trials; ++trial)
         {
-            int i = Application.isBatchMode ? 2 * trial + (glowSeries ? 1 : 0) : trial;
+            int i = Application.isBatchMode ? 2 * (first + trial) + (glowSeries ? 1 : 0) : trial;
             int mode = i / 4, room = i / 2 % 2;
             bool glow = i % 2 == 1;
             if (i != 0)
@@ -169,6 +172,7 @@ internal sealed class TestingProbe : MonoBehaviour
                 Click(Rooms[room]);
                 Click(glow ? "Glow" : "Instant");
             }
+            UnityEngine.Random.InitState(623);
             Click("Start Test");
             yield return SceneReady("Level1");
             var s = ArenaRun.Settings;
@@ -206,6 +210,16 @@ internal sealed class TestingProbe : MonoBehaviour
             Debug.Log($"[Pair] {i} {string.Join("|", arrivals)}");
             Check(r.firstAttackSeconds >= 3 && r.firstDamageSeconds >= r.firstAttackSeconds &&
                 r.peakLiveThreat > 0 && (r.effects > 0) == glow, "metrics");
+            if (pair != null)
+            {
+                FindFirstObjectByType<Pause>().exit();
+                yield return SceneReady("Menu 1");
+                Check(ArenaRun.Saved && r.reason == "pause exit", "pair finish");
+                Intact();
+                File.WriteAllText(Path.Combine(Output, "report.jsonl"), JsonUtility.ToJson(r));
+                Application.Quit(0);
+                yield break;
+            }
             GameEvents.EnemyKilled(900, Vector3.zero);
             Check(ScoreManager.GetHighScore() == 400 && r.score == 900 && r.kills == 1, "test reward");
             if (trial == 0)
