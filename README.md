@@ -64,6 +64,7 @@ From the project root, run `./zt help` or `bash zt help`. The scripts use their 
 ./zt assets                  # Check scenes and prefabs
 ./zt checks                  # Fast population, geometry and progression checks
 ./zt arena quick             # Smoke-test the default room and policy
+./zt arena jack              # Verify Jack's leap and strike in both rooms
 ./zt arena policies          # Exercise all four progression modes
 ./zt arena full              # Add layout, split and fixed-spawn regressions
 ./zt build                   # Build a local macOS development player
@@ -75,6 +76,8 @@ From the project root, run `./zt help` or `bash zt help`. The scripts use their 
 ```
 
 Close this checkout's Editor for batch validation or building. Use `./zt arena quick --reuse` for the last compiled probe. Fresh probes require Python 3 for policy and full reports. Logs and builds are under `Builds/Arena` and `Builds/Validation`. Override the Editor executable with `UNITY_EDITOR_PATH` or the smoke build directory with `ZOMBTOY_VALIDATION_DIR`.
+
+The [phase one benchmark](docs/architecture/PHASE_ONE.md) covers Night Knit Jack, measured Arena behavior and remaining limits. Run `JACK_CAPTURE=1 ./zt arena jack` for a four-frame capture of his attack.
 
 Choose **Play → Game Testing** to compare [all four policies](docs/architecture/ARENA_M66.md), both layouts and Instant or Glow. [Game Testing and records](docs/architecture/ARENA_M67.md) explains the selectors and the separate local log. Plain Isometric remains Hybrid, Mostly Open and Instant.
 

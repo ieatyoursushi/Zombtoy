@@ -9,6 +9,7 @@ Current navigation and historical audit records. Start with EXECUTION_LOG for st
 |---|---|
 | [`architecture/ZOMBTOY_PRINCIPAL_ENGINEER_PLAN.md`](architecture/ZOMBTOY_PRINCIPAL_ENGINEER_PLAN.md) | The architecture decision document (2026-07-12): product identity, keep/delete verdicts, pattern rulings, governance rules. **Supersedes NEXT_MILESTONES M3** (now "The Cull"). |
 | [`architecture/EXECUTION_LOG.md`](architecture/EXECUTION_LOG.md) | **Live execution checklist** for that plan — milestone checkboxes, owner gates, branch strategy, and where execution currently stands. Read this to resume work. |
+| [Phase one benchmark](architecture/PHASE_ONE.md) | Arena through M6.7, Night Knit Jack, measured behavior and test limits. |
 | [`architecture/ARENA_M67.md`](architecture/ARENA_M67.md) | Game Testing, visual entrances, score isolation and local server commands. |
 | [`architecture/ARENA_M66.md`](architecture/ARENA_M66.md) | Level1 policy controls, pacing equations and validation traces. |
 | [`CODE_MAP.md`](CODE_MAP.md) | Every C# script: what it does and whether it actually runs (active vs dormant vs legacy). |
@@ -17,8 +18,8 @@ Current navigation and historical audit records. Start with EXECUTION_LOG for st
 
 Current decisions: [ADR-001…008](architecture/adr/). Agent/editor checks: [Unity validation](architecture/UNITY_VALIDATION.md).
 M1–M5 are complete ([M5 PR #34](https://github.com/ieatyoursushi/Zombtoy/pull/34)), including tooling,
-asset/build checks and the owner-assisted gameplay check. [M5.5 Unity 6 migration](architecture/UNITY_6_MIGRATION.md)
-is isolated for owner review. M6 tooling and gameplay work remain separate.
+asset/build checks and the owner-assisted gameplay check. The [Unity 6 migration](architecture/UNITY_6_MIGRATION.md)
+and M6 Arena work through Game Testing and Night Knit Jack form the [phase one baseline](architecture/PHASE_ONE.md).
 
 ## Historical audits
 

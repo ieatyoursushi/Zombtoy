@@ -315,3 +315,7 @@ worktree. Keep M6 tooling, Codex integration and the revamp separate pending acc
 ## M6.5 · Level1 layout review
 
 From `48a5f2d6`, the isolated `codex/m65-arena-expansion` branch now has two matched rooms and the original comparison option. See [measurements and reproduction](ARENA_M65.md) and the [overhead comparison](ARENA_M65.html). Measured connected areas were 3704.474 and 3704.506. Both expanded rooms passed the large-body pursuits, physical circuits, pickup and spatial regressions. The universal player and launchers are local under `Builds/M65`. The rendered checks used the separate probe. Hands-on review of both layouts remains open.
+
+## Phase one · Arena and Night Knit Jack
+
+The [benchmark and reproduction guide](PHASE_ONE.md) covers M6.5, M6.6, M6.7 and Jack in Level1. This supersedes the earlier Arena review checkpoints. Further numbered milestones are on hold. Preserve the phase one measurements when comparing changes to the roster.

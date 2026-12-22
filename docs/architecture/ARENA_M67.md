@@ -2,6 +2,8 @@
 
 [Design plan](page://page_fa806943e7c88191ab2ce514bdff027c) · [Mathematical specification](page://page_7dd2a43d35a48191a579e057302ea9a1) · [M6.6 policies](ARENA_M66.md)
 
+The measurements below describe M6.7 before Jack joined the roster. See the [phase one benchmark](PHASE_ONE.md) for the new parameter revision, fresh-process comparison and updated results.
+
 ## Play
 
 From the repository root on macOS, build once with `./zt build`. Run `./zt play`, choose Play and then choose **Game Testing** below the two existing game modes. The panel starts with Hybrid, Mostly Open, Instant and seed 623. It accepts any signed 32-bit integer. **Start Test** loads the same Level1 scene. A TEST badge remains visible during play. Death or Exit on the pause menu opens Test Results. Replay keeps the settings and seed with a fresh ID. Change Test reopens the selectors. Main Menu leaves testing. Open Records opens the local experiment folder.
@@ -51,4 +53,4 @@ Use a closed checkout when building probes. The seven-scene player starts from M
 - A synthetic kill scores 900 against a stored high of 400. Five preference keys survive reset, death, pause exit, replay, menu return and a fresh player launch. Test builds fail on an attempted score POST. Each series verifies exactly nine distinct records including replay. A subsequent standard run saves 550 in the disposable preference store. The probes never need the production server.
 - The existing eight M6.6 progression/layout runs, 12,626 policy checks, 22 population assertions, 250,000 sampler draws and 33 asset checks passed. There are still 57 legacy lighting warnings. The development build passed local signature verification.
 
-The checks cover functional isolation and controlled entrance comparisons. Human assessment of shot readability, pickups, crowd pressure, escape routes and balance belongs to the next playtest. M6.8 remains open.
+The checks cover functional isolation and controlled entrance comparisons. Human assessment of shot readability, pickups, crowd pressure, escape routes and balance belongs to the next playtest. M6.8 and later milestones are on hold.
