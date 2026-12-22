@@ -61,7 +61,7 @@ PrefabInstance:
     - target: {fileID: 6442375712727610791, guid: f7635fcb5fda24a48a7d719e07c43b72,
         type: 3}
       propertyPath: motion
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 7342456467183827294, guid: f7635fcb5fda24a48a7d719e07c43b72,
         type: 3}
@@ -218,13 +218,16 @@ MonoBehaviour:
   m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::Zombtoy.Jack.JackTackle
   damage: 15
-  range: 6
-  overshoot: 1.25
+  range: 11
   windUp: 0.65
-  flight: 0.43
+  flight: 1.25
   recovery: 0.95
-  arcHeight: 0.38
+  arcHeight: 6
+  blastRadius: 2.35
+  cooldown: 3.5
+  shockWave: {fileID: 1714681308540598, guid: 5cbc537826220e04592d5a41a0dd985f, type: 3}
+  warningMaterial: {fileID: 2100000, guid: fe26cd452f6534322ae1ae6cbe98cfb7, type: 2}
   hopLength: 2.6
-  hopTime: 0.36
-  shove: 1.6
-  heavyRadius: 0.75
+  hopTime: 0.66
+  strikeDamage: 8
+  reach: 1.65

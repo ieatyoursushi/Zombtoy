@@ -1,72 +1,72 @@
-using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.AI;
 using Zombtoy.Arena;
 
 namespace Zombtoy.Jack
 {
-    // The agent owns the ground position. Only the nested knitted toy follows the arc.
     [RequireComponent(typeof(EnemyHealth), typeof(NavMeshAgent), typeof(CapsuleCollider))]
     public sealed class JackTackle : MonoBehaviour
     {
-        [Header("Tackle")]
+        [Header("Leap")]
         [Min(1)] public int damage = 15;
-        [Min(1)] public float range = 6f;
-        [Min(0)] public float overshoot = 1.25f;
-        [Min(.1f)] public float windUp = .65f;
-        [Min(.1f)] public float flight = .43f;
-        [Min(.1f)] public float recovery = .95f;
-        [Min(0)] public float arcHeight = .38f;
-        [Header("Approach")]
-        [Min(.1f)] public float hopLength = 2.6f;
-        [Min(.1f)] public float hopTime = .36f;
-        [Header("Crowd")]
-        [Min(0)] public float shove = 1.6f;
-        [Tooltip("World-space capsule radius. Larger toys stop the tackle.")]
-        [Min(.1f)] public float heavyRadius = .75f;
+        [Min(3)] public float range = 11;
+        [Min(.1f)] public float windUp = .65f, flight = 1.25f, recovery = .95f;
+        [Min(1)] public float arcHeight = 6;
+        [Min(1)] public float blastRadius = 2.35f;
+        [Min(0)] public float cooldown = 3.5f;
+        public GameObject shockWave;
+        public Material warningMaterial;
+        [Header("Ground")]
+        [Min(.1f)] public float hopLength = 2.6f, hopTime = .66f;
+        [Min(1)] public int strikeDamage = 8;
+        [Min(.5f)] public float reach = 1.65f;
 
-        enum Phase { Waiting, Hop, Winding, Tackle, Recover }
-        Phase phase;
-        float elapsed, distance, travelled;
-        Vector3 direction;
+        internal enum Phase { Waiting, Hop, Strike, Winding, Leap, Recover }
+        internal Phase State { get; private set; }
+        internal Vector3 Landing { get; private set; }
+        float elapsed, idle, nextLeap, hopDistance;
+        Vector3 start, direction;
         NavMeshAgent agent;
+        Rigidbody rigid;
         EnemyHealth health;
         PlayerHealth player;
         JackMechanism toy;
         Transform model;
         CapsuleCollider body;
+        LineRenderer ring;
         NavMeshPath path;
-        readonly Vector3[] corners = new Vector3[32];
-        readonly HashSet<EnemyHealth> pushed = new HashSet<EnemyHealth>();
-        readonly Collider[] contacts = new Collider[32];
-        int shootable;
-        bool interrupted;
+        readonly Vector3[] corners = new Vector3[64];
+        readonly Collider[] overlaps = new Collider[32];
+        readonly RaycastHit[] hits = new RaycastHit[32];
+        bool interrupted, kinematic;
+        const float StrikeTime = .32f;
 
-        void Start()
+        void Awake()
         {
-            path = new NavMeshPath();
             agent = GetComponent<NavMeshAgent>();
+            rigid = GetComponent<Rigidbody>();
             body = GetComponent<CapsuleCollider>();
             health = GetComponent<EnemyHealth>();
-            player = GameObject.FindGameObjectWithTag("Player").GetComponent<PlayerHealth>();
             toy = GetComponentInChildren<JackMechanism>();
             model = toy.transform.parent;
             toy.enabled = false;
+            toy.motion = JackMechanism.Motion.Loop;
+            toy.Sample(5);
             agent.updateRotation = false;
-            shootable = LayerMask.GetMask("Shootable");
-            SetPhase(Phase.Waiting);
+            path = new NavMeshPath();
         }
 
-        void SetPhase(Phase next)
+        void Start()
         {
-            phase = next;
+            player = GameObject.FindGameObjectWithTag("Player").GetComponent<PlayerHealth>();
+        }
+
+        void Enter(Phase phase)
+        {
+            State = phase;
             elapsed = 0;
-            travelled = 0;
-            if (next == Phase.Waiting || next == Phase.Recover)
-            {
-                model.localPosition = Vector3.zero;
-                toy.Sample(next == Phase.Waiting ? 0 : 5);
-            }
+            model.localPosition = Vector3.zero;
+            if (phase == Phase.Recover || phase == Phase.Waiting) toy.Sample(5);
         }
 
         void Update()
@@ -74,123 +74,269 @@ namespace Zombtoy.Jack
             if (Time.deltaTime <= 0) return;
             if (health.isDead || !player || player.isDead)
             {
-                model.localPosition = Vector3.zero;
-                toy.Sample(0);
+                Cancel();
+                if (health.isDead) toy.Sample(0);
                 enabled = false;
                 return;
             }
-            // Tornado temporarily owns the body. Discard any previous launch.
             if (!agent.enabled || !agent.isOnNavMesh)
             {
+                if (!interrupted) Cancel();
                 interrupted = true;
                 return;
             }
             if (interrupted)
             {
+                Enter(Phase.Recover);
                 interrupted = false;
-                SetPhase(Phase.Recover);
             }
+            idle += Time.deltaTime;
+            if (State != Phase.Winding && State != Phase.Leap)
+                toy.Sample(5 + Mathf.PingPong(idle, 2.9f));
             if (!health.CanAttack) return;
-            // Respect the existing ice slow while winding or travelling.
             float pace = health.NavAgent_Speed > 0 ? agent.speed / health.NavAgent_Speed : 1;
-            elapsed += Time.deltaTime * (phase == Phase.Recover ? 1 : pace);
-            switch (phase)
+            elapsed += Time.deltaTime * (State == Phase.Recover ? 1 : pace);
+            switch (State)
             {
                 case Phase.Waiting:
-                    if (elapsed >= .12f) Aim();
+                    if (elapsed >= .1f) Aim();
                     break;
                 case Phase.Hop:
-                    Fly(hopTime, .2f);
+                    float t = Mathf.Clamp01(elapsed / hopTime);
+                    model.localPosition = Vector3.up * (.88f * t * (1 - t));
+                    float step = Mathf.Min(hopDistance, hopLength * Time.deltaTime * pace / hopTime);
+                    agent.Move(direction * step);
+                    hopDistance -= step;
+                    if (t >= 1 || hopDistance < .001f) Enter(Phase.Waiting);
                     break;
-                case Phase.Winding:
-                    toy.Sample(1 + 2 * Mathf.Clamp01(elapsed / windUp));
-                    if (elapsed >= windUp)
+                case Phase.Strike:
+                    float swing = Mathf.Clamp01(elapsed / StrikeTime);
+                    model.localPosition = Vector3.forward * (.26f * Mathf.Sin(Mathf.PI * swing));
+                    if (swing >= 1)
                     {
-                        pushed.Clear();
-                        ArenaRun.Attack();
-                        SetPhase(Phase.Tackle);
+                        if (InReach(transform.position, reach) &&
+                            Vector3.Dot(direction, Flat(player.transform.position - transform.position)) >= 0)
+                            player.TakeDamage(strikeDamage, gameObject);
+                        Enter(Phase.Recover);
                     }
                     break;
-                case Phase.Tackle:
-                    toy.Sample(3 + Mathf.Clamp01(elapsed / flight));
-                    Fly(flight, arcHeight);
+                case Phase.Winding:
+                    float close = Mathf.Clamp01(elapsed / windUp);
+                    toy.Sample(close < .7f ? 8 + close / .7f : 1 + 2 * (close - .7f) / .3f);
+                    if (close >= 1) Launch();
+                    break;
+                case Phase.Leap:
+                    float u = Mathf.Clamp01(elapsed / flight);
+                    toy.Sample(3 + 2 * u);
+                    transform.position = Arc(u);
+                    if (u >= 1) Land();
                     break;
                 case Phase.Recover:
-                    toy.Sample(8 + Mathf.Clamp01(elapsed / recovery));
-                    if (elapsed >= recovery) SetPhase(Phase.Waiting);
+                    if (elapsed >= recovery) Enter(Phase.Waiting);
                     break;
             }
         }
+
+        static Vector3 Flat(Vector3 v) => new Vector3(v.x, 0, v.z);
 
         void Aim()
         {
             elapsed = 0;
             if (!NavMesh.SamplePosition(player.transform.position, out var target, 2, ArenaSurface.Walkable)) return;
-            Vector3 delta = Vector3.ProjectOnPlane(target.position - transform.position, Vector3.up);
-            bool attack = delta.magnitude <= range && !agent.Raycast(target.position, out _);
-            if (!attack)
-            {
-                if (!agent.CalculatePath(target.position, path) || path.GetCornersNonAlloc(corners) < 2) return;
-                delta = Vector3.ProjectOnPlane(corners[1] - transform.position, Vector3.up);
-            }
+            var delta = Flat(target.position - transform.position);
             direction = delta.sqrMagnitude < .0001f ? transform.forward : delta.normalized;
-            transform.rotation = Quaternion.LookRotation(direction);
-            distance = attack ? delta.magnitude + overshoot : Mathf.Min(hopLength, delta.magnitude);
-            SetPhase(attack ? Phase.Winding : Phase.Hop);
-        }
-
-        void Fly(float duration, float height)
-        {
-            float t = Mathf.Clamp01(elapsed / duration);
-            model.localPosition = Vector3.up * (4 * height * t * (1 - t));
-            bool attack = phase == Phase.Tackle;
-            // Limit each contact interval even on a long frame. Never slide around a corner.
-            float remaining = distance * t - travelled;
-            while (remaining > .0001f)
+            if (InReach(transform.position, reach))
             {
-                float step = Mathf.Min(.2f, remaining);
-                Vector3 next = agent.nextPosition + direction * step;
-                if (agent.Raycast(next, out _) || (attack && Contact(next)))
-                {
-                    SetPhase(attack ? Phase.Recover : Phase.Waiting);
-                    return;
-                }
-                agent.Move(direction * step);
-                travelled += step;
-                remaining -= step;
+                transform.rotation = Quaternion.LookRotation(direction);
+                ArenaRun.Attack();
+                Enter(Phase.Strike);
+                return;
             }
-            if (t >= 1) SetPhase(attack ? Phase.Recover : Phase.Waiting);
+
+            if (Time.time >= nextLeap && delta.magnitude <= range && Plan(target.position))
+            {
+                transform.rotation = Quaternion.LookRotation(Flat(Landing - start));
+                Enter(Phase.Winding);
+                MarkLanding();
+                return;
+            }
+            if (!agent.CalculatePath(target.position, path)) return;
+            int count = path.GetCornersNonAlloc(corners);
+            if (count < 2) return;
+            delta = Flat(corners[1] - transform.position);
+            if (delta.sqrMagnitude < .0001f) return;
+            direction = delta.normalized;
+            transform.rotation = Quaternion.LookRotation(direction);
+            float stop = count == 2 && path.status == NavMeshPathStatus.PathComplete ? 1.2f : 0;
+            hopDistance = Mathf.Clamp(delta.magnitude - stop, 0, hopLength);
+            Enter(Phase.Hop);
         }
 
-        bool Contact(Vector3 point)
+        // Try the near side first, then flank or jump beyond a crowded player.
+        static readonly int[] Angles = { 0, 60, -60, 120, -120, 180 };
+        bool Plan(Vector3 target)
         {
-            int count = Physics.OverlapSphereNonAlloc(point + Vector3.up * .7f, body.radius,
-                contacts, shootable, QueryTriggerInteraction.Ignore);
-            for (int i = 0; i < count; i++)
+            start = transform.position;
+            foreach (int angle in Angles)
             {
-                var other = contacts[i];
-                if (other.gameObject == gameObject) continue;
-                if (other.gameObject == player.gameObject)
-                {
-                    player.TakeDamage(damage, gameObject);
-                    return true;
-                }
-                if (!other.TryGetComponent(out EnemyHealth enemy)) return true;
-                if (enemy.isDead || !pushed.Add(enemy)) continue;
-                if (other is CapsuleCollider capsule &&
-                    capsule.radius * Mathf.Max(other.transform.lossyScale.x, other.transform.lossyScale.z) >= heavyRadius)
-                    return true;
-                if (other.TryGetComponent(out NavMeshAgent victim) && victim.enabled && victim.isOnNavMesh)
-                {
-                    Vector3 side = transform.right;
-                    if (Vector3.Dot(side, other.transform.position - point) < 0) side = -side;
-                    Vector3 offset = side * shove;
-                    if (victim.Raycast(victim.nextPosition + offset, out var wall))
-                        offset = side * Mathf.Max(0, wall.distance - .05f);
-                    victim.Move(offset);
-                }
+                var point = target - Quaternion.Euler(0, angle, 0) * direction * 1.28f;
+                if (!NavMesh.SamplePosition(point, out var hit, .35f, ArenaSurface.Walkable)) continue;
+                float span = Flat(hit.position - start).magnitude;
+                if (span < 2 || span > range || !Vacant(hit.position) ||
+                    !agent.CalculatePath(hit.position, path) || path.status != NavMeshPathStatus.PathComplete) continue;
+                Landing = hit.position;
+                if (ClearArc()) return true;
             }
             return false;
+        }
+
+        Vector3 Arc(float u) => Vector3.Lerp(start, Landing, u) + Vector3.up * (4 * arcHeight * u * (1 - u));
+
+        bool Vacant(Vector3 p)
+        {
+            int count = Physics.OverlapCapsuleNonAlloc(p + Vector3.up * .53f, p + Vector3.up * 1.05f,
+                body.radius, overlaps, ~0, QueryTriggerInteraction.Ignore);
+            if (count == overlaps.Length) return false;
+            for (int i = 0; i < count; ++i)
+                if (!overlaps[i].transform.IsChildOf(transform)) return false;
+            return true;
+        }
+
+        // Each chord stays within H / n² of the parabola. Inflate by that
+        // amount so low props can be vaulted, but the toy cannot cross walls.
+        bool ClearArc()
+        {
+            const int n = 16;
+            Vector3 a = start;
+            for (int i = 1; i <= n; ++i)
+            {
+                var b = Arc((float)i / n);
+                var d = b - a;
+                int count = Physics.CapsuleCastNonAlloc(a + Vector3.up * .53f, a + Vector3.up * 1.05f,
+                    body.radius + arcHeight / (n * n), d.normalized, hits, d.magnitude, ~0, QueryTriggerInteraction.Ignore);
+                if (Blocked(count)) return false;
+                a = b;
+            }
+            return true;
+        }
+
+        bool Blocked(int count)
+        {
+            if (count == hits.Length) return true;
+            for (int i = 0; i < count; ++i)
+            {
+                var c = hits[i].collider;
+                if (!c.GetComponentInParent<EnemyHealth>() && !c.GetComponentInParent<PlayerHealth>()) return true;
+            }
+            return false;
+        }
+
+        bool InReach(Vector3 center, float radius)
+        {
+            var delta = Flat(player.transform.position - center);
+            if (delta.sqrMagnitude > radius * radius) return false;
+            return !Blocked(Physics.RaycastNonAlloc(center + Vector3.up * .55f, delta.normalized,
+                hits, delta.magnitude, ~0, QueryTriggerInteraction.Ignore));
+        }
+
+        void Launch()
+        {
+            start = transform.position;
+            nextLeap = Time.time + flight + recovery + cooldown;
+            if (!Touchdown(out _) || !ClearArc()) { Cancel(); return; }
+            ArenaRun.Attack();
+            // Park the agent on its last valid polygon. The actual shootable
+            // capsule travels with the model and cannot bulldoze a crowd.
+            agent.updatePosition = false;
+            kinematic = rigid.isKinematic;
+            rigid.isKinematic = true;
+            body.isTrigger = true;
+            Enter(Phase.Leap);
+        }
+
+        void Ground(Vector3 point)
+        {
+            if (agent.enabled && agent.isOnNavMesh)
+            {
+                if (!agent.Warp(point)) agent.Warp(start);
+            }
+            else transform.position = point;
+            agent.updatePosition = true;
+            body.isTrigger = health.isDead;
+            rigid.isKinematic = kinematic;
+        }
+
+        void Cancel()
+        {
+            if (State == Phase.Leap) Ground(start);
+            if (ring) ring.gameObject.SetActive(false);
+            Enter(Phase.Recover);
+        }
+
+        void OnDisable()
+        {
+            if (State != Phase.Recover && toy && agent && body && rigid && health) Cancel();
+        }
+
+        void OnDestroy()
+        {
+            if (ring) Destroy(ring.gameObject);
+        }
+
+        // The marker stays fixed even when a character enters the landing
+        // point. Only the box's resting position may move to make room.
+        bool Touchdown(out Vector3 point)
+        {
+            point = Landing;
+            if (Vacant(point)) return true;
+            for (int i = 0; i < 12; ++i)
+            {
+                var offset = Quaternion.Euler(0, 30 * i, 0) * direction * 1.25f;
+                if (!NavMesh.SamplePosition(Landing + offset, out var hit, .25f, ArenaSurface.Walkable) ||
+                    NavMesh.Raycast(Landing, hit.position, out _, ArenaSurface.Walkable) || !Vacant(hit.position)) continue;
+                point = hit.position;
+                return true;
+            }
+            return false;
+        }
+
+        void Land()
+        {
+            if (!Touchdown(out var point)) { Cancel(); return; }
+            Ground(point);
+            ring.gameObject.SetActive(false);
+            Enter(Phase.Recover);
+            if (Flat(transform.position - point).sqrMagnitude > .04f) return;
+            if (shockWave)
+            {
+                var pulse = Instantiate(shockWave, Landing + Vector3.up * .13f, Quaternion.identity);
+                var particles = pulse.GetComponentInChildren<ParticleSystem>();
+                var main = particles.main;
+                main.loop = false;
+                main.startSize = blastRadius * 2;
+                Destroy(pulse, 1.6f);
+            }
+            if (InReach(Landing, blastRadius)) player.TakeDamage(damage, gameObject);
+        }
+
+        void MarkLanding()
+        {
+            if (!ring)
+            {
+                ring = new GameObject("Jack landing").AddComponent<LineRenderer>();
+                ring.sharedMaterial = warningMaterial;
+                ring.loop = true;
+                ring.widthMultiplier = .085f;
+                ring.startColor = ring.endColor = new Color(1, .19f, .35f);
+                ring.positionCount = 64;
+                ring.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            }
+            ring.gameObject.SetActive(true);
+            for (int i = 0; i < ring.positionCount; ++i)
+            {
+                float a = 2 * Mathf.PI * i / ring.positionCount;
+                ring.SetPosition(i, Landing + new Vector3(Mathf.Cos(a) * blastRadius, .12f, Mathf.Sin(a) * blastRadius));
+            }
         }
     }
 }

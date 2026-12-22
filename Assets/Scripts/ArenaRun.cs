@@ -38,7 +38,7 @@ namespace Zombtoy.Arena
     {
         public string id, build, utc, mode, layout, entrance, reason;
         public string buildGuid;
-        public string kind = "Experiment", mapRevision = "M6.5", parameters = "M6.6-v1";
+        public string kind = "Experiment", mapRevision = "M6.5", parameters = "M6.7-jack-v1";
         public int seed, score, kills, peakLive, peakLiveThreat, peakCommittedThreat, arrivals, children,
             cancelledChildren, expiredChildren, deferred, wave, effects, peakEffects, frames;
         public double activeSeconds, firstAttackSeconds = -1, firstDamageSeconds = -1, meanFrameMs, maxFrameMs;
