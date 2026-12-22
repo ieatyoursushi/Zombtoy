@@ -6,6 +6,7 @@ using System.IO;
 using System.Linq;
 using UnityEngine;
 using UnityEngine.AI;
+using Phase = Zombtoy.Jack.JackTackle.Phase;
 
 // Compiled only in the isolated probe player. No hooks in ordinary builds.
 public sealed class ArenaProbe : MonoBehaviour
@@ -177,7 +178,7 @@ public sealed class ArenaProbe : MonoBehaviour
         Require(row.spawnWeight > 0 && row.maxConcurrent > 0, "Jack eligible");
         foreach (var other in rows) if (other != row) other.spawnWeight = 0;
         player.currentHealth = player.startingHealth = 10000;
-        yield return new WaitForSeconds(row.startBufferTime + 1);
+        yield return new WaitForSeconds(row.startBufferTime + .25f);
         var jack = FindFirstObjectByType<Zombtoy.Jack.JackTackle>();
         Require(jack && roster.Population.Live == 1, "director admitted Jack");
         roster.Director.Finish();
@@ -187,12 +188,6 @@ public sealed class ArenaProbe : MonoBehaviour
         var agent = jack.GetComponent<NavMeshAgent>();
         var toy = jack.GetComponentInChildren<Zombtoy.Jack.JackMechanism>();
         Require(agent.isOnNavMesh && toy && !jack.GetComponent<EnemyAttack>(), "Jack components");
-        float deadline = Time.time + 25;
-        while (player.currentHealth == 10000 && Time.time < deadline) yield return null;
-        Require(player.currentHealth == 10000 - jack.damage, "one contact hit at " + jack.transform.position);
-        yield return new WaitForSeconds(.5f);
-        Require(player.currentHealth == 10000 - jack.damage, "recovery");
-        // Recreate the same attack lane with a light toy followed by a giant.
         var filter = Zombtoy.Arena.ArenaSurface.Walkable;
         Require(NavMesh.SamplePosition(player.transform.position, out var origin, 2, filter), "player projection");
         Vector3 lane = Vector3.zero;
@@ -201,13 +196,13 @@ public sealed class ArenaProbe : MonoBehaviour
             var axis = Quaternion.Euler(0, 22.5f * i, 0) * Vector3.forward;
             var elbow = origin.position + axis * 3.5f;
             var side = Vector3.Cross(Vector3.up, axis) * 2;
-            if (NavMesh.Raycast(origin.position, origin.position + axis * 5.5f, out _, filter) ||
+            if (NavMesh.Raycast(origin.position, origin.position + axis * 8.5f, out _, filter) ||
                 NavMesh.Raycast(elbow, elbow + side, out _, filter) ||
                 NavMesh.Raycast(elbow, elbow - side, out _, filter)) continue;
             lane = axis;
             break;
         }
-        Require(lane != Vector3.zero && agent.Warp(origin.position + lane * 5.5f), "clear tackle lane");
+        Require(lane != Vector3.zero && agent.Warp(origin.position + lane * 8.5f), "clear leap lane");
         EnemyHealth Stand(string type, float separation)
         {
             var prefab = rows.Single(x => x.enemyPrefab.name == type).enemyPrefab;
@@ -216,17 +211,116 @@ public sealed class ArenaProbe : MonoBehaviour
             actor.GetComponent<EnemyAttack>().enabled = false;
             return actor.GetComponent<EnemyHealth>();
         }
-        var light = Stand("Zombunny", 3.5f);
-        var heavy = Stand("Giant Zombunny", 1.5f);
+        var light = Stand("Zombunny", 6.6f);
+        var heavy = Stand("Giant Zombunny", 4.4f);
         var initial = light.transform.position;
         int before = player.currentHealth;
-        yield return new WaitForSeconds(jack.recovery - .5f + .12f + jack.windUp + jack.flight + .1f);
-        float displacement = Mathf.Abs(Vector3.Dot(light.transform.position - initial, Vector3.Cross(Vector3.up, lane)));
-        Require(displacement > .5f && light.currentHealth == light.startingHealth, "light knockback " + displacement);
-        Require(heavy.currentHealth == heavy.startingHealth && player.currentHealth == before &&
-            Vector3.Dot(jack.transform.position - origin.position, lane) > 2, "heavy blocks Jack");
+        jack.cooldown = 0;
+        var capsule = jack.GetComponent<CapsuleCollider>();
+        IEnumerator Await(Phase target, float seconds = 3)
+        {
+            float deadline = Time.time + seconds;
+            while (jack.State != target && Time.time < deadline) yield return null;
+            Require(jack.State == target, $"wanted {target}, got {jack.State} at {jack.transform.position}");
+        }
+
+        // Capture the actual player framebuffer when explicitly requested.
+        IEnumerator Shot(string label)
+        {
+            if (Application.isBatchMode) yield break;
+            yield return new WaitForEndOfFrame();
+            var frame = ScreenCapture.CaptureScreenshotAsTexture();
+            File.WriteAllBytes(Output + "-" + label + ".png", frame.EncodeToPNG());
+            Destroy(frame);
+        }
+        if (!Application.isBatchMode)
+        {
+            FindFirstObjectByType<CamerPOV>().enabled = false;
+            FindFirstObjectByType<CamerFollow>().enabled = false;
+            foreach (var canvas in FindObjectsByType<Canvas>(FindObjectsSortMode.None))
+                if (canvas.renderMode != RenderMode.WorldSpace) canvas.enabled = false;
+            var lens = Camera.main;
+            lens.orthographic = true;
+            lens.orthographicSize = 5.4f;
+            var focus = origin.position + lane * 4 + Vector3.up * 3.2f;
+            lens.transform.position = focus + (Vector3.Cross(lane, Vector3.up) - lane * .65f + Vector3.up * .65f) * 17;
+            lens.transform.LookAt(focus);
+        }
+        yield return null;
+        Require(toy.mask.gameObject.activeInHierarchy && !health.CanAttack, "open during grace");
+        yield return Shot("idle");
+        yield return Await(Phase.Winding);
+        var marked = jack.Landing;
+        yield return new WaitForSeconds(jack.windUp * .85f);
+        Require(!toy.mask.gameObject.activeSelf, "boxed windup");
+        yield return Shot("windup");
+        yield return Await(Phase.Leap);
+        yield return new WaitForSeconds(jack.flight * .48f);
+        float height = jack.transform.position.y - origin.position.y;
+        Require(height > jack.arcHeight * .94f && toy.mask.gameObject.activeSelf &&
+            capsule.bounds.center.y > height && !agent.updatePosition, "airborne body and spring " + height);
+        yield return Shot("leap");
+        Time.timeScale = 0;
+        Vector3 frozen = jack.transform.position;
+        for (int i = 0; i < 10; ++i) yield return null;
+        Require(frozen == jack.transform.position && player.currentHealth == before, "pause and no swept damage");
+        Time.timeScale = 1;
+        yield return Await(Phase.Recover);
+        Require(agent.isOnNavMesh && agent.updatePosition && !capsule.isTrigger &&
+            Vector3.Distance(marked, jack.transform.position) < .25f, "grounded");
+        Require(player.currentHealth == before - jack.damage, "single landing hit " + player.currentHealth);
+        Require(light.currentHealth == light.startingHealth && heavy.currentHealth == heavy.startingHealth &&
+            Vector3.Distance(initial, light.transform.position) < .3f, "bypass crowd");
+        yield return new WaitForSeconds(.16f);
+        yield return Shot("impact");
         Destroy(light.gameObject);
         Destroy(heavy.gameObject);
+        yield return Await(Phase.Strike);
+        yield return Await(Phase.Recover);
+        Require(player.currentHealth == before - jack.damage - jack.strikeDamage, "close strike");
+        before = player.currentHealth;
+        Vector3 launch = origin.position + lane * 8.5f;
+        Require(agent.Warp(launch), "reset lane");
+        yield return Await(Phase.Winding);
+        marked = jack.Landing;
+        player.GetComponent<PlayerMovement>().enabled = false;
+        var home = player.transform.position;
+        player.transform.position = home + lane * 5;
+        Physics.SyncTransforms();
+        yield return Await(Phase.Recover);
+        Require(marked == jack.Landing && player.currentHealth == before &&
+            Vector3.Distance(marked, jack.transform.position) < .25f, $"dodge locked target {marked} actual {jack.Landing} toy {jack.transform.position} hero {player.transform.position} hp {player.currentHealth}/{before}");
+        player.transform.position = home;
+        Physics.SyncTransforms();
+        Require(agent.Warp(launch), "reset for cover");
+        var wall = new GameObject("Jack test barrier").AddComponent<BoxCollider>();
+        wall.transform.rotation = Quaternion.LookRotation(lane);
+        wall.transform.position = origin.position + lane * 4 + Vector3.up * 5;
+        wall.size = new Vector3(10, 10, .25f);
+        Physics.SyncTransforms();
+        yield return Await(Phase.Hop);
+        Require(player.currentHealth == before, "high barrier prevents launch");
+        wall.enabled = false;
+        yield return Await(Phase.Leap, 5);
+        wall.transform.position = (jack.Landing + home) * .5f + Vector3.up * .45f;
+        wall.size = new Vector3(4, .9f, .08f);
+        wall.enabled = true;
+        Physics.SyncTransforms();
+        yield return Await(Phase.Recover);
+        Require(player.currentHealth == before && Vector3.Distance(jack.transform.position, jack.Landing) < .25f,
+            "cover blocks shockwave");
+        Destroy(wall.gameObject);
+        Require(agent.Warp(launch), "reset for interruption");
+        yield return Await(Phase.Leap);
+        yield return new WaitForSeconds(.3f);
+        agent.enabled = false;
+        yield return null;
+        yield return null;
+        Require(jack.State == Phase.Recover && !capsule.isTrigger && agent.updatePosition, "interrupt");
+        agent.enabled = true;
+        // The interrupted leap still consumes its cooldown and recovery.
+        yield return Await(Phase.Leap, 6);
+        yield return new WaitForSeconds(.35f);
         int rewards = 0;
         void Reward(int points, Vector3 position) { if (points == health.scoreValue) rewards++; }
         GameEvents.OnEnemyKilled += Reward;
@@ -236,8 +330,8 @@ public sealed class ArenaProbe : MonoBehaviour
         health.TakeDamage(10000, jack.transform.position, this);
         yield return new WaitForSeconds(3);
         GameEvents.OnEnemyKilled -= Reward;
-        Require(rewards == 1 && !jack && roster.Population.Clear, "one Jack death and release");
-        File.WriteAllText(Output, "PASS Jack director, approach, tackle, recovery, light knockback, heavy block, HP, death, reward");
+        Require(rewards == 1 && !jack && roster.Population.Clear && player.currentHealth == before, "one Jack death and release");
+        File.WriteAllText(Output, $"PASS Jack rise={height:F2} crowd bypass, strike, dodge, cover, pause, interruption, death, reward");
         Application.Quit(0);
     }
 

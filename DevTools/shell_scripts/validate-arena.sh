@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/unity-batch.sh"
-usage() { echo 'Usage: validate-arena.sh [checks|quick|policies|full] [--reuse]'; }
+usage() { echo 'Usage: validate-arena.sh [checks|quick|jack|policies|full] [--reuse]'; }
 suite=full
 case "${1:-}" in
   -h|--help) usage; exit 0 ;;
-  checks|quick|policies|full) suite=$1; shift ;;
+  checks|quick|jack|policies|full) suite=$1; shift ;;
 esac
 reuse=false
 if [[ ${1:-} == --reuse && $suite != checks ]]; then reuse=true; shift; fi
@@ -29,7 +29,7 @@ if ! "$reuse"; then
   trap - EXIT
 fi
 if [ ! -x "$probe" ]; then echo 'Missing probe. Run again without --reuse.' >&2; exit 1; fi
-unset ARENA_SPLIT ARENA_TRACE ARENA_SCREEN ARENA_POLICY ARENA_TRAVERSAL ARENA_SEED
+unset ARENA_JACK ARENA_SPLIT ARENA_TRACE ARENA_SCREEN ARENA_POLICY ARENA_TRAVERSAL ARENA_SEED
 run_probe() {
   local report=$1 log=${1%.*}.log
   shift
@@ -44,6 +44,19 @@ run_probe() {
   if [[ $report == *.txt ]]; then cat "$report"; echo; fi
 }
 
+if [[ $suite == jack || $suite == full ]]; then
+  ARENA_JACK=1 ARENA_SEED=623 run_probe "$out/jack-open.txt"
+  ARENA_JACK=1 ARENA_SEED=623 run_probe "$out/jack-cover.txt" -coverArena
+  if [[ ${JACK_CAPTURE:-0} == 1 ]]; then
+    mkdir -p "$out/views"
+    echo "Capturing Jack in $out/views"
+    ARENA_JACK=1 ARENA_SEED=623 ARENA_OUTPUT="$out/views/jack" "$probe" \
+      -logFile "$out/views/jack.log" -screen-fullscreen 0 -screen-width 1280 -screen-height 720 >/dev/null
+    grep -F 'PASS Jack' "$out/views/jack"
+    echo
+  fi
+  if [ "$suite" = jack ]; then exit 0; fi
+fi
 if [ "$suite" = quick ]; then
   ARENA_SEED=623 run_probe "$out/quick.json"
   exit 0

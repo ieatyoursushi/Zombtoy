@@ -14,7 +14,7 @@ Zombtoy · run ./zt COMMAND or bash zt COMMAND
   lint                  Verify formatting without rewriting files
   assets                Inspect scenes, prefabs and project settings
   checks                Run fast population, sampler and progression checks
-  arena [suite]         Run quick, policies or full (default)
+  arena [suite]         Run quick, jack, policies or full (default)
   build                 Build the playable macOS development player
   play [mode] [room] [effect]   Launch with local scoring (quit to stop)
   server                        Run the score server separately for Editor play
