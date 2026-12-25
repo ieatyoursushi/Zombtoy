@@ -21,3 +21,20 @@ ArmoryChecks passed all four 360-degree drag sweeps, preview bounds, uniqueness 
 ## M7.5 · Mana and Tornado
 
 ManaChecks passed in Game Testing, Hybrid, seed 623. All 10 enabled mana points in Mostly Open and 9 in Distributed Cover had complete NavMesh paths. Both layouts retained 10 health and 14 ammo positions. The blue bottle uses the local RPG Pack Bottle_Mana prefab with its original particle systems under a centered trigger. Full mana leaves a bottle in place. Mana starts at zero, regenerates at 1/s, adds 25 on collection and defaults to 3 per enemy. A duplicate lethal hit paid once with and without Tornado. Replay reset mana and timers. Spending 60 on Tornado and refilling to 100 left its independent 10 s timer locked. Pausing froze the clock. Scene loading time is excluded.
+
+## M7.6 · Spell loadouts
+
+In Menu → Armory → Spells, choose a spell and assign it to any of the three slots. The slot keeps its binding. Select Bind and press a supported key or mouse button. Reserved controls are rejected. Picking another spell slot's input swaps the two bindings. Save loadout commits both tabs. Empty spell slots are valid, including all three at once.
+
+| Default control | Spell | Mana | Cooldown | Effect |
+|---|---|---:|---:|---|
+| Right click | Tornado | 60 | 10 s | Pulls lighter enemies into a moving vortex |
+| Q | Chain Lightning | 35 | 3 s | Starts at 80 damage and retains 75% per jump, up to five targets |
+| E | Fire Shield | 40 | 12 s | Halves incoming damage for six seconds and burns nearby enemies |
+| Equip in Armory | Arcane Dash | 15 | 2 s | Moves up to six metres toward the cursor, through enemies and up to cover |
+
+Tune the individual assets under `Assets/Guns/Arena/Magic`. Each left-hand tank tracks one cooldown. The player also needs enough shared mana to pay for a cast. Setting a cooldown to zero permits repeat casts while mana lasts.
+
+SpellChecks passed all four full combinations in Game Testing across both layouts. It exercised binding swaps and reserved keys, independent cooldowns, unchanged weapon selection, 80/60/45 chain hits, shield mitigation and damage, and Replay. A first Dash test with movement disabled missed a regression that snapped the player back on the next physics step. The revised test keeps movement enabled and checks the landing after multiple physics steps. PlayerMovement now uses the current Rigidbody position. OverrideChecks passed a 0.94 s draw override and overlapping zero-cooldown Tornado casts. The first vortex to expire no longer releases a target still held by another. SpellCapture checked a lethal Chain Lightning hit and the full mana reward.
+
+For manual review, try a sparse loadout and restart the player. Check the three cast inputs while moving and switching guns, listen for reload and fire cues, and compare mana income in a full wave. The scripted checks exercise game code and callbacks. Physical input, sound and balance still need hands-on review.

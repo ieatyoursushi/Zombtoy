@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ce13576410cb2473296ea63b3aefc585, type: 3}
+  m_Name: Fire Shield
+  m_EditorClassIdentifier: Assembly-CSharp::SpellDefinition
+  id: shield
+  displayName: Fire Shield
+  description: Take half damage for six seconds. Flames burn nearby enemies for 16
+    damage every third of a second.
+  prefab: {fileID: 1727626132299242, guid: b0bc1b6b391734647b9bb142bafc0819, type: 3}
+  icon: {fileID: 21300000, guid: 57ec594ab23674e57b78d65b212f438b, type: 3}
+  cost: 40
+  cooldown: 12
+  effect: 2
+  arcMaterial: {fileID: 2100000, guid: 4ccf63db955aa4629bdf48b1ebe9ce4b, type: 2}
+  visualScale: 1.24
+  range: 1.1
+  damage: 16
+  targets: 5
+  jumpRange: 4
+  retention: 0.75
+  duration: 6
+  reduction: 0.5

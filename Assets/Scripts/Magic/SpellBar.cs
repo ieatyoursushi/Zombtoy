@@ -59,7 +59,7 @@ public sealed class SpellBar : MonoBehaviour
         target.anchoredPosition = new Vector2(-809, y);
     }
 
-    public static string Key(KeyCode key) => key == KeyCode.Mouse1 ? "RMB" : key.ToString();
+    public static string Key(KeyCode key) => key == KeyCode.Mouse1 ? "RMB" : key.ToString().Replace("Alpha", "");
 
     void LateUpdate()
     {

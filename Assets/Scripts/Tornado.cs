@@ -57,29 +57,12 @@ public class Tornado : MonoBehaviour {
             inZone = true;
         }
         
-        // Handle enemy entering tornado pull range
-        if (pullEnemies)
+        // Only the body counts. A separate proximity trigger can enter and leave first.
+        if (pullEnemies && col is CapsuleCollider && col.TryGetComponent<EnemyHealth>(out var health)
+            && !health.isDead && health.startingHealth <= 200 && pulledEnemies.Add(col.gameObject))
         {
-            EnemyHealth enemyHealth = col.GetComponent<EnemyHealth>();
-            if (enemyHealth != null && enemyHealth.startingHealth <= 200) // Non-boss enemies only
-            {
-                GameObject enemy = col.gameObject;
-                if (pulledEnemies.Add(enemy)) // Only process if not already tracked
-                {
-                    // Disable NavMeshAgent to allow physics control
-                    UnityEngine.AI.NavMeshAgent agent = enemy.GetComponent<UnityEngine.AI.NavMeshAgent>();
-                    if (agent != null && agent.enabled && agent.isOnNavMesh)
-                    {
-                        agent.enabled = false;
-                    }
-                       // Remove Y position and X/Z rotation constraints
-                       Rigidbody rb = enemy.GetComponent<Rigidbody>();
-                       if (rb != null)
-                       {
-                           rb.constraints &= ~(RigidbodyConstraints.FreezePositionY | RigidbodyConstraints.FreezeRotationX | RigidbodyConstraints.FreezeRotationZ);
-                       }
-                }
-            }
+            if (!col.TryGetComponent<TornadoPull>(out var pull)) pull = col.gameObject.AddComponent<TornadoPull>();
+            pull.Enter();
         }
     }
     private void OnTriggerExit(Collider col)
@@ -94,30 +77,8 @@ public class Tornado : MonoBehaviour {
             inZone = false;
         }
 
-        // Handle enemy leaving tornado pull range
-        if (pullEnemies)
-        {
-            EnemyHealth enemyHealth = col.GetComponent<EnemyHealth>();
-            if (enemyHealth != null && enemyHealth.startingHealth <= 200)
-            {
-                GameObject enemy = col.gameObject;
-                if (pulledEnemies.Remove(enemy)) // Only process if was being tracked
-                {
-                    // Re-enable NavMeshAgent
-                    UnityEngine.AI.NavMeshAgent agent = enemy.GetComponent<UnityEngine.AI.NavMeshAgent>();
-                    if (agent != null && !agent.enabled)
-                    {
-                        agent.enabled = true;
-                    }
-                       // Restore Y position and X/Z rotation constraints
-                       Rigidbody rb = enemy.GetComponent<Rigidbody>();
-                       if (rb != null)
-                       {
-                           rb.constraints |= RigidbodyConstraints.FreezePositionY | RigidbodyConstraints.FreezeRotationX | RigidbodyConstraints.FreezeRotationZ;
-                       }
-                }
-            }
-        }
+        if (col is CapsuleCollider && pulledEnemies.Remove(col.gameObject) &&
+            col.TryGetComponent<TornadoPull>(out var pull)) pull.Exit();
     }
     void Twist()
     {
@@ -175,29 +136,10 @@ public class Tornado : MonoBehaviour {
         }
     }
     
-    // Re-enable NavMeshAgent on all tracked enemies when tornado is destroyed
-    private void OnDestroy()
+    void OnDestroy()
     {
-        if (!pullEnemies) return;
-        
-        foreach (GameObject enemy in pulledEnemies)
-        {
-            if (enemy != null)
-            {
-                UnityEngine.AI.NavMeshAgent agent = enemy.GetComponent<UnityEngine.AI.NavMeshAgent>();
-                if (agent != null && !agent.enabled)
-                {
-                    agent.enabled = true;
-                }
-                   // Restore Y position and X/Z rotation constraints
-                   Rigidbody rb = enemy.GetComponent<Rigidbody>();
-                   if (rb != null)
-                   {
-                       rb.constraints |= RigidbodyConstraints.FreezePositionY | RigidbodyConstraints.FreezeRotationX | RigidbodyConstraints.FreezeRotationZ;
-                   }
-            }
-        }
-        
+        foreach (var enemy in pulledEnemies)
+            if (enemy && enemy.TryGetComponent<TornadoPull>(out var pull)) pull.Exit();
         pulledEnemies.Clear();
     }
 }

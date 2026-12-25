@@ -16,7 +16,7 @@ these labels see [`docs/reexploration/CURRENT_STATE.md`](reexploration/CURRENT_S
 > Individual activity labels below retain their original wiring evidence; source presence alone does not prove execution. Deleted code lives in git history (see ADR-003); rebuild triggers are
 > in the plan's §10. Script count: 73 → 56.
 
-Level1 uses the [M7.1 inventory](architecture/ARENA_M71.md) on the player. Level3 still uses its legacy weapon setup.
+Level1 uses the [arena equipment system](architecture/ARENA_M7.md) on the player. Level3 still uses its legacy weapon setup.
 Both use the existing player health, game events and scoring systems.
 
 ---
@@ -53,7 +53,7 @@ feature next touches it; never as a parallel rewrite (ADR-002).*
 | `AmmoItem.cs` | 🟢 | Refills the player's inventory on contact and returns the spawn point to its manager. |
 | `HealthPotion.cs` | 🟢 | Health pickup. |
 | `Pistol.cs`, `RocketLauncher.cs`, `reloadCheck.cs` | ⚪ | Legacy shooters and reload flags. |
-| `TornadoLaunch.cs`, `IceBullet.cs`, `flashlight.cs` | 🟢 | Tornado, Cryo projectile and flashlight. |
+| `TornadoLaunch.cs`, `IceBullet.cs`, `flashlight.cs` | 🟢 | Legacy Tornado input, Cryo projectile and flashlight. |
 | `Rocket.cs` (226 l) | 🟢⚪ | Player rocket projectile (implements `IBlast`): spherecast collision, inner/outer blast radii, `blast_immunity` handling. Watch-out: speed is applied twice in `FixedUpdate` (quadratic in the inspector value) — same quirk in `EnemyProjectile`. |
 | `Tornado.cs` (207 l) | 🟢⚪ | Tornado spell projectile (pull + damage). |
 | `EnemyProjectile.cs` (134 l) | 🟢 | Boss/clown projectile (`EnemyProjectile.prefab`, `EnemyRocket Variant.prefab`). Straight-line flight, no homing — it never touches player rotation. |
@@ -94,16 +94,29 @@ feature next touches it; never as a parallel rewrite (ADR-002).*
 | `WeaponInventory.cs` | 🟢 | Validates four positions, spawns occupied slots and owns input, draw, reload, fire timing and death handling. |
 | `WeaponDefinition.cs` | 🟢 | One asset per weapon in `Assets/Guns/Arena`. Defines the firing interface used by the prefabs. |
 | `HitscanFire.cs`, `ProjectileFire.cs` | 🟢 | Resolve a single paid shot through traces or a spawned projectile. |
+| `PelletFire.cs`, `Pellet.cs` | 🟢 | Launch the shotgun spread and track travel, cover and unique hits per pellet. |
+| `WeaponMotion.cs` | 🟢 | Draw and animate the equipped gun. |
+| `EquipmentCatalog.cs` | 🟢 | Resolve, validate and save weapon IDs, spell IDs and spell inputs for the Armory and arena. |
 | `Interfaces/IBlast.cs` | 🟢 | Earned interface — implemented by `Rocket` and `SelfDestruct`, consumed by `EnemyHealth.TakeDamage`. |
 | `Interfaces/IProjectile.cs` | 🟢 | Earned interface (landed with PR #25) — implemented by `Rocket` and `IceBullet`. |
 
 *Culled 2026-07-12: `WeaponSystem.cs`, `WeaponManager.cs`, `RaycastWeapon.cs`, `ProjectileWeapon.cs`,
 `IFirearm.cs`, `IPlayerWeapon.cs`, `ISpell.cs`. M7.1 introduced `WeaponDefinition` for the four configurable Level1 guns.*
 
+## Assets/Scripts/Magic
+
+| File | Status | What it is |
+|---|---|---|
+| `SpellDefinition.cs`, `SpellSlots.cs` | 🟢 | Spell assets and keyboard or mouse binding rules. |
+| `SpellBook.cs`, `ManaItem.cs` | 🟢 | Per-run mana, kill rewards, bottle pickups, cast input and cooldowns. |
+| `SpellActions.cs`, `TornadoPull.cs` | 🟢 | Spell effects and shared ownership of targets held by overlapping vortices. |
+| `SpellBar.cs` | 🟢 | Shared mana and slot cooldown indicators. |
+
 ## Assets/Scripts/UI
 
 | File | Status | What it is |
 |---|---|---|
+| `Armory.cs` | 🟢 | Menu draft, rotating 3D preview, spell selection, binding and save controls. |
 | `WeaponBar.cs` | 🟢 | Level1 slot icons, bindings, active weapon, reserve and draw or reload progress. |
 | `MusicManager.cs` (450 l) | 🟢 | `Singleton<MusicManager>`, persistent, inspector-driven alternating background/lobby music (Sep 2025 rework). |
 | `ScoreTextBinder.cs` (38 l), `ZombieCountBinder.cs` (31 l) | 🟢 | Event-driven UI binders (the "new way" — subscribe to `GameEvents`, update text). |

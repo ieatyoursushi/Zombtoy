@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ce13576410cb2473296ea63b3aefc585, type: 3}
+  m_Name: Arcane Dash
+  m_EditorClassIdentifier: Assembly-CSharp::SpellDefinition
+  id: dash
+  displayName: Arcane Dash
+  description: Blink up to six metres toward the cursor. Pass through enemies and
+    stop at solid cover.
+  prefab: {fileID: 100006, guid: 60bc526f4be1e044ab9e46340b82ffb3, type: 3}
+  icon: {fileID: 21300000, guid: 0eaaa2b276bc64a8c9c7bc0477d5ee0b, type: 3}
+  cost: 15
+  cooldown: 2
+  effect: 3
+  arcMaterial: {fileID: 2100000, guid: a37f0ce52f68a4c0fa06ee34a11bbbbb, type: 2}
+  visualScale: 0.91
+  range: 6
+  damage: 0
+  targets: 5
+  jumpRange: 4
+  retention: 0.75
+  duration: 6
+  reduction: 0.5

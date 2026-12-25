@@ -8,6 +8,8 @@ public sealed class SpellBook : MonoBehaviour
     readonly SpellDefinition[] slots = new SpellDefinition[3];
     readonly KeyCode[] keys = { KeyCode.Mouse1, KeyCode.Q, KeyCode.E };
     PlayerHealth player;
+    PlayerMovement movement;
+    SpellActions actions;
     EquipmentCatalog catalog;
     float lastTick = -1;
     public float Mana { get; private set; }
@@ -20,9 +22,14 @@ public sealed class SpellBook : MonoBehaviour
     {
         catalog = source;
         player = GetComponent<PlayerHealth>();
+        movement = GetComponent<PlayerMovement>();
+        actions = gameObject.AddComponent<SpellActions>();
         var saved = source.Read();
         for (int i = 0; i < slots.Length; i++)
+        {
             slots[i] = source.FindSpell(saved.spells[i]);
+            keys[i] = (KeyCode)saved.bindings[i];
+        }
         tank.transform.parent.gameObject.AddComponent<SpellBar>().Bind(this, tank);
         player.OnPlayerDeath += EndRun;
     }
@@ -33,7 +40,11 @@ public sealed class SpellBook : MonoBehaviour
     {
         if (player) player.OnPlayerDeath -= EndRun;
     }
-    void EndRun() => enabled = false;
+    void EndRun()
+    {
+        actions.enabled = false;
+        enabled = false;
+    }
     void Award(EnemyHealth target) => Restore(target.manaReward);
 
     public void Restore(float amount)
@@ -49,7 +60,7 @@ public sealed class SpellBook : MonoBehaviour
         if (lastTick >= 0) Restore(catalog.manaPerSecond * (now - lastTick));
         lastTick = now;
         for (int i = 0; i < slots.Length; i++)
-            if (Input.GetKeyDown(keys[i])) TryCast(i, transform.forward);
+            if (Input.GetKeyDown(keys[i])) TryCast(i, movement ? movement.CursorDirection() : transform.forward);
     }
 
     public bool TryCast(int i, Vector3 aim)
@@ -61,7 +72,12 @@ public sealed class SpellBook : MonoBehaviour
         if (aim.sqrMagnitude < .001f) aim = transform.forward;
         Mana -= spell.cost;
         readyAt[i] = Time.time + spell.cooldown;
-        Instantiate(spell.prefab, transform.position, Quaternion.LookRotation(aim));
+        if (!actions.Cast(spell, aim.normalized))
+        {
+            Restore(spell.cost);
+            readyAt[i] = 0;
+            return false;
+        }
         return true;
     }
 }

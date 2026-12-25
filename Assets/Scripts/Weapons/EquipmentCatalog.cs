@@ -19,7 +19,8 @@ public sealed class EquipmentCatalog : ScriptableObject
     public sealed class Loadout
     {
         public string[] guns = new string[4];
-        public string[] spells = new string[3];
+        public string[] spells;
+        public int version;
         public int[] bindings;
     }
 
@@ -60,22 +61,40 @@ public sealed class EquipmentCatalog : ScriptableObject
             Debug.LogWarning("Cannot read equipment. Using defaults. " + e.Message);
         }
         var resolved = Resolve(stored);
-        if (!WeaponInventory.ValidLoadout(resolved)) resolved = weapons.Take(4).ToArray();
+        if (!WeaponInventory.ValidLoadout(resolved))
+        {
+            resolved = new WeaponDefinition[WeaponInventory.SlotCount];
+            var valid = weapons.Where(w => w && w.IsValid).GroupBy(w => w.id).Select(g => g.First());
+            int i = 0;
+            foreach (var w in valid.Take(resolved.Length)) resolved[i++] = w;
+        }
         var result = stored ?? new Loadout();
         result.guns = Array.ConvertAll(resolved, w => w ? w.id : "");
-        if (result.spells == null || result.spells.Length != 3 || result.spells.All(s => s == null))
-            result.spells = new[] { "tornado", "", "" };
+        if (result.spells == null || result.spells.Length != 3 || result.version == 0)
+        {
+            result.spells = new string[3];
+            int i = 0;
+            foreach (var spell in spells.Where(s => s && s.prefab).Take(3)) result.spells[i++] = spell.id;
+        }
+        var seen = new System.Collections.Generic.HashSet<string>();
+        for (int i = 0; i < result.spells.Length; i++)
+            if (!FindSpell(result.spells[i]) || !seen.Add(result.spells[i])) result.spells[i] = "";
+        result.version = 1;
+        result.bindings = SpellSlots.Resolve(result.bindings);
         return result;
     }
 
     public bool Save(Loadout data)
     {
         if (UnityEngine.SceneManagement.SceneManager.GetActiveScene().name != "Menu" ||
-            !WeaponInventory.ValidLoadout(Resolve(data)) ||
-            data.guns.Where(x => !string.IsNullOrEmpty(x)).GroupBy(x => x).Any(g => g.Count() > 1))
+            data == null || !WeaponInventory.ValidLoadout(Resolve(data)) ||
+            data.spells == null || data.spells.Length != 3 ||
+            data.spells.Where(x => !string.IsNullOrEmpty(x)).GroupBy(x => x).Any(g => g.Count() > 1 || !FindSpell(g.Key)) ||
+            data.guns.Where(x => !string.IsNullOrEmpty(x)).GroupBy(x => x).Any(g => g.Count() > 1 || !FindGun(g.Key)))
             return false;
         try
         {
+            data.version = 1;
             string path = SavePath;
             Directory.CreateDirectory(Path.GetDirectoryName(path));
             File.WriteAllText(path + ".tmp", JsonUtility.ToJson(data));

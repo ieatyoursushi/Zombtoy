@@ -158,7 +158,7 @@ The game includes a .NET Minimal API for score tracking and multiplayer preparat
 - **PlayerHealth**: Health and stamina management with event integration (legacy version is what runs; refactored split exists but is not yet wired in)
 - **EnemyManager**: Centralized enemy spawning and lifecycle management
 - **ScoreManager**: Score tracking and high score persistence
-- **[Arena inventory](docs/architecture/ARENA_M71.md)** uses four configurable weapon slots on the Level1 player. Level3 retains its legacy Inventory.
+- **[Arena equipment](docs/architecture/ARENA_M7.md)** lets you rotate weapon models and save one to four unique guns and up to three spells in the main menu Armory. Level3 retains its legacy Inventory.
 - **ItemManager**: Centralized item spawn-management in the game scene.
 
 > 📌 For the honest per-file breakdown of what is active vs dormant, see [`docs/CODE_MAP.md`](docs/CODE_MAP.md).
@@ -187,7 +187,8 @@ See [`docs/README.md`](docs/README.md) for the documentation index: [`docs/CODE_
 - **Space** - Jump (first-person mode)
 - **F** - Flashlight toggle
 - **1–4** - Select an occupied weapon slot in Level1
-! Inventory and Keying system needs refactoring asap !
+- **Right click, Q, E** - Cast Tornado, Chain Lightning and Fire Shield by default in Level1. Use Armory → Spells before a run to equip Arcane Dash or change bindings.
+- **Mana** starts at 0/100. Active play, kills and blue bottles refill it. Each spell also has a separate cooldown.
 
 ### Menu Navigation
 - **Mouse** - Navigate menus

@@ -23,19 +23,40 @@ public sealed class Armory : MonoBehaviour
     Text heading, details, info, status;
     Button remove;
     WeaponDefinition selected;
+    WeaponDefinition[] guns;
+    SpellDefinition[] spells;
     Button[] slots, choices;
     int start;
     CanvasGroup menu;
+    Text keyLegend;
+    string originalLegend;
+
+    void ShowKeys(EquipmentCatalog.Loadout layout)
+    {
+        if (!keyLegend) return;
+        var keys = string.Join(" ", layout.bindings.Select(k => SpellBar.Key((KeyCode)k)));
+        keyLegend.text = originalLegend.Replace("Tornado: Right Click",
+            keys.Length <= 11 ? "Spells: " + keys : "Spells: Armory");
+    }
 
     public static void Mount(Canvas canvas)
     {
         var armory = canvas.gameObject.AddComponent<Armory>();
         armory.catalog = EquipmentCatalog.Current;
         if (!armory.catalog) return;
+        armory.guns = armory.catalog.weapons.Where(w => w && w.model && w.IsValid).ToArray();
+        armory.spells = armory.catalog.spells.Where(s => s && s.prefab).ToArray();
+        if (armory.guns.Length == 0) return;
         armory.display = canvas.GetComponentInChildren<Text>().font;
         armory.body = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
         armory.menu = canvas.GetComponent<CanvasGroup>();
         if (!armory.menu) armory.menu = canvas.gameObject.AddComponent<CanvasGroup>();
+        armory.keyLegend = canvas.GetComponentsInChildren<Text>().FirstOrDefault(t => t.text.Contains("Tornado: Right Click"));
+        if (armory.keyLegend)
+        {
+            armory.originalLegend = armory.keyLegend.text;
+            armory.ShowKeys(armory.catalog.Read());
+        }
         armory.ButtonAt(canvas.transform, "Armory", 0, -287, 508, 94, armory.Open, true);
     }
 
@@ -108,7 +129,9 @@ public sealed class Armory : MonoBehaviour
         bg.anchorMin = Vector2.zero;
         bg.anchorMax = Vector2.one;
         Label(bg, "Armory", -596, 432, 510, 84, Color.white, true);
-        ButtonAt(bg, "Weapons", -237, 438, 247, 75, Guns, true);
+        weaponTab = ButtonAt(bg, "Weapons", -237, 438, 247, 75, Guns, true);
+        spellTab = ButtonAt(bg, "Spells", 28, 438, 247, 75, Spells);
+        spellTab.interactable = spells.Length > 0;
         ButtonAt(bg, "Cancel", 419, 438, 217, 75, Close);
         ButtonAt(bg, "Save loadout", 706, 438, 287, 75, Save, true);
         status = Label(bg, "", 0, -474, 1620, 28, Gold, false, true);
@@ -125,6 +148,9 @@ public sealed class Armory : MonoBehaviour
     void Guns()
     {
         NewPage();
+        listening = -1;
+        Style(weaponTab, true);
+        Style(spellTab, false);
         var surface = Rect(page, "Rotate model", 0, 83, 816, 480);
         surface.gameObject.AddComponent<RawImage>();
         preview = surface.gameObject.AddComponent<WeaponPreview>();
@@ -149,7 +175,7 @@ public sealed class Armory : MonoBehaviour
         {
             int row = i;
             choices[i] = ButtonAt(page, "Choose weapon " + (i + 1), -660, 231 - 112 * i, 382, 94,
-                () => Inspect(catalog.weapons[start + row]));
+                () => Inspect(guns[start + row]));
             var label = choices[i].GetComponentInChildren<Text>().rectTransform;
             label.sizeDelta = new Vector2(232, 84);
             label.anchoredPosition = new Vector2(62, -2);
@@ -157,13 +183,13 @@ public sealed class Armory : MonoBehaviour
             icon.preserveAspect = true;
             icon.raycastTarget = false;
         }
-        if (catalog.weapons.Length > choices.Length)
+        if (guns.Length > choices.Length)
             ButtonAt(page, "Next page", -660, -201, 382, 60, () =>
             {
-                start = start + 4 >= catalog.weapons.Length ? 0 : start + 4;
-                Inspect(catalog.weapons[start]);
+                start = start + 4 >= guns.Length ? 0 : start + 4;
+                Inspect(guns[start]);
             });
-        Inspect(catalog.weapons[0]);
+        Inspect(guns[0]);
     }
 
     void Inspect(WeaponDefinition weapon)
@@ -197,10 +223,10 @@ public sealed class Armory : MonoBehaviour
         }
         for (int i = 0; i < choices.Length; i++)
         {
-            bool show = i + start < catalog.weapons.Length;
+            bool show = i + start < guns.Length;
             choices[i].gameObject.SetActive(show);
             if (!show) continue;
-            var item = catalog.weapons[start + i];
+            var item = guns[start + i];
             choices[i].GetComponentInChildren<Text>().text = item.displayName;
             choices[i].transform.Find("Icon").GetComponent<Image>().sprite = item.icon;
             Style(choices[i], selected == item);
@@ -221,9 +247,106 @@ public sealed class Armory : MonoBehaviour
         Refresh();
     }
 
+    Button[] spellChoices, spellSlots, bindingButtons;
+    Button weaponTab, spellTab;
+    SpellDefinition chosen;
+    Image portrait;
+    int listening = -1, captureFrame;
+
+    void Spells()
+    {
+        NewPage();
+        Style(weaponTab, false);
+        Style(spellTab, true);
+        Label(page, "SPELLBOOK", -653, 322, 393, 25, Mint);
+        Label(page, "CHOOSE A SLOT", -645, -224, 410, 25, Mint);
+        spellChoices = new Button[spells.Length];
+        for (int i = 0; i < spellChoices.Length; ++i)
+        {
+            var spell = spells[i];
+            var button = spellChoices[i] = ButtonAt(page, spell.displayName, -634, 230 - i * 112, 432, 92,
+                () => SelectSpell(spell));
+            var icon = Box(button.transform, "Symbol", -165, 0, 65, 65, Color.white);
+            icon.sprite = spell.icon;
+            icon.preserveAspect = true;
+            icon.raycastTarget = false;
+            var text = button.GetComponentInChildren<Text>().rectTransform;
+            text.sizeDelta = new Vector2(316, 81);
+            text.anchoredPosition = new Vector2(43, -2);
+        }
+        Box(page, "Spell panel", 239, 93, 1220, 470, new Color32(23,30,52,255));
+        portrait = Box(page, "Symbol", -122, 98, 279, 279, Color.white);
+        portrait.preserveAspect = true;
+        heading = Label(page, "", 453, 225, 690, 62, Color.white, true);
+        info = Label(page, "", 453, 145, 690, 33, Mint);
+        details = Label(page, "", 453, 40, 690, 34, Dim, false, false, 140);
+        remove = ButtonAt(page, "Remove spell", 293, -82, 371, 68, RemoveSpell);
+        spellSlots = new Button[3];
+        bindingButtons = new Button[3];
+        for (int i = 0; i < 3; i++)
+        {
+            int slot = i;
+            float x = -580 + i * 580;
+            spellSlots[i] = ButtonAt(page, "Spell slot " + (i + 1), x, -306, 540, 83, () =>
+            {
+                Assign(draft.spells, chosen.id, slot);
+                SelectSpell(chosen);
+            });
+            bindingButtons[i] = ButtonAt(page, "Bind " + (i + 1), x, -392, 540, 63, () =>
+            {
+                listening = slot;
+                captureFrame = Time.frameCount;
+                status.text = $"Press a key or mouse button for spell {slot + 1}. Escape cancels.";
+            });
+        }
+        SelectSpell(spells[0]);
+    }
+
+    void SelectSpell(SpellDefinition spell)
+    {
+        chosen = spell;
+        listening = -1;
+        portrait.sprite = spell.icon;
+        heading.text = spell.displayName;
+        info.text = $"{spell.cost} MANA      /      {spell.cooldown:0.##} S COOLDOWN";
+        details.text = spell.description;
+        remove.interactable = Array.IndexOf(draft.spells, spell.id) >= 0;
+        for (int i = 0; i < spellChoices.Length; i++) Style(spellChoices[i], spells[i] == spell);
+        for (int i = 0; i < spellSlots.Length; ++i)
+        {
+            var equipped = catalog.FindSpell(draft.spells[i]);
+            spellSlots[i].GetComponentInChildren<Text>().text = equipped ? equipped.displayName : "Empty";
+            bindingButtons[i].GetComponentInChildren<Text>().text = "Bind    /    " + SpellBar.Key((KeyCode)draft.bindings[i]);
+            Style(spellSlots[i], equipped == spell);
+        }
+        status.text = "Select a spell and choose its slot. Each slot keeps its binding.";
+    }
+
+    void RemoveSpell()
+    {
+        int index = Array.IndexOf(draft.spells, chosen.id);
+        if (index >= 0) draft.spells[index] = "";
+        SelectSpell(chosen);
+    }
+
+    public bool CaptureBinding(KeyCode key)
+    {
+        if (!panel || listening < 0) return false;
+        if (!SpellSlots.Available(key))
+        {
+            status.text = "That key is already in use or unavailable. Choose another.";
+            return false;
+        }
+        int other = Array.IndexOf(draft.bindings, (int)key);
+        if (other >= 0) draft.bindings[other] = draft.bindings[listening];
+        draft.bindings[listening] = (int)key;
+        SelectSpell(chosen);
+        return true;
+    }
+
     void Save()
     {
-        if (catalog.Save(draft)) Close();
+        if (catalog.Save(draft)) { ShowKeys(draft); Close(); }
         else status.text = "Could not save. Check your loadout and try again.";
     }
 
@@ -237,6 +360,15 @@ public sealed class Armory : MonoBehaviour
 
     void Update()
     {
-        if (panel && Input.GetKeyDown(KeyCode.Escape)) Close();
+        if (!panel) return;
+        if (listening < 0)
+        {
+            if (Input.GetKeyDown(KeyCode.Escape)) Close();
+            return;
+        }
+        if (Input.GetKeyDown(KeyCode.Escape)) { SelectSpell(chosen); return; }
+        if (Time.frameCount == captureFrame) return;
+        foreach (var key in SpellSlots.Options)
+            if (Input.GetKeyDown(key)) { CaptureBinding(key); break; }
     }
 }

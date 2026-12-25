@@ -1,5 +1,7 @@
 using UnityEngine;
 
+public enum SpellEffect { Vortex, Chain, Shield, Dash }
+
 [CreateAssetMenu(menuName = "Zombtoy/Spell")]
 public sealed class SpellDefinition : ScriptableObject
 {
@@ -9,5 +11,16 @@ public sealed class SpellDefinition : ScriptableObject
     public Sprite icon;
     [Range(0,100)] public int cost;
     [Min(0)] public float cooldown;
-    public Color color = Color.cyan;
+    public SpellEffect effect;
+    public Material arcMaterial;
+    [Min(.01f)] public float visualScale = 1;
+    [Min(0)] public float range;
+    [Min(0)] public int damage;
+    [Header("Chain Lightning")]
+    [Min(1)] public int targets = 5;
+    [Min(.1f)] public float jumpRange = 4;
+    [Range(0, 1)] public float retention = .75f;
+    [Header("Fire Shield")]
+    [Min(0)] public float duration = 6;
+    [Range(0,1)] public float reduction = .5f;
 }

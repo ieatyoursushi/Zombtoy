@@ -180,6 +180,9 @@ public class PlayerHealth : MonoBehaviour
         if (isDead || amount <= 0)
             return;
             
+        if (TryGetComponent<SpellActions>(out var spells)) amount = spells.AfterShield(amount);
+        amount = Mathf.Min(amount, currentHealth);
+        if (amount <= 0) return;
         damaged = true;
         currentHealth -= amount;
         currentHealth = Mathf.Max(0, currentHealth);

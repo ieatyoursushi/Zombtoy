@@ -31,25 +31,26 @@ public class PlayerMovement : MonoBehaviour
         Animating(h, v);
 	}
     
-    void Turning(){
-        Ray camRay = Camera.main.ScreenPointToRay(Input.mousePosition);
-        RaycastHit floorHit;
-        if (Physics.Raycast(camRay, out floorHit, camRayLength, floorMask))
+    public Vector3 CursorDirection()
+    {
+        var ray = Camera.main.ScreenPointToRay(Input.mousePosition);
+        if (Physics.Raycast(ray, out var hit, camRayLength, floorMask))
         {
-            Vector3 playerToMouse = floorHit.point - transform.position;
-            playerToMouse.y = 0f;
-
-            Quaternion newRotation = Quaternion.LookRotation(playerToMouse);
-            playerRigidbody.MoveRotation(newRotation);
-            Debug.DrawLine(floorHit.point, transform.position);            
+            var aim = hit.point - playerRigidbody.position;
+            aim.y = 0;
+            if (aim.sqrMagnitude > .0001f) return aim.normalized;
         }
-	}
+        return transform.forward;
+    }
+
+    void Turning() => playerRigidbody.MoveRotation(Quaternion.LookRotation(CursorDirection()));
 
     void Move(float h, float v){
 		movement.Set (h, 0f, v); //sets the movement vector
 		//normalize the diagonal vector so that it's length is not greater than the length of the vector in either direction (so they don't get a speed boost by goind diaganol)
 		movement = movement.normalized * speed * Time.deltaTime; //multiply by speed and time.delta time so it moves a distance every second not every fixed update (.02 of a second)
-		playerRigidbody.MovePosition(transform.position + movement); //moves player from current position to new postion
+		// A dash can move the body before the Transform catches up.
+        playerRigidbody.MovePosition(playerRigidbody.position + movement);
 	}
 
     //create an animate function

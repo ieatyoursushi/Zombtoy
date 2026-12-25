@@ -137,6 +137,36 @@ public static class ZombtoyValidation
         }
     }
 
+    static void InspectEquipment(CheckReport report)
+    {
+        var catalog = EquipmentCatalog.Current;
+        const string context = "ArenaEquipment";
+        Require(catalog, context, "missing Resources catalog", report);
+        if (!catalog) return;
+        Require(catalog.manaBottle && catalog.manaBottle.TryGetComponent<Collider>(out var trigger) && trigger.isTrigger,
+            context, "missing mana pickup trigger", report);
+        var ids = new HashSet<string>(StringComparer.Ordinal);
+        Require(catalog.weapons.Length > 0, context, "no weapons", report);
+        foreach (var gun in catalog.weapons)
+        {
+            Require(gun && gun.IsValid && ids.Add(gun.id), context, "invalid or repeated weapon", report);
+            if (!gun) continue;
+            Require(gun.model && gun.model.GetComponentInChildren<Renderer>(true) &&
+                !gun.model.GetComponentInChildren<Ammo>(true) && gun.icon, gun.name,
+                "need a visual-only preview and slot icon", report);
+            if (gun.prefab && gun.prefab.TryGetComponent<PelletFire>(out var scatter))
+                Require(scatter.pellet && scatter.shell && gun.pelletRange > 0 && gun.pelletSpeed > 0,
+                    gun.name, "invalid pellet or ejection configuration", report);
+        }
+        ids.Clear();
+        foreach (var spell in catalog.spells)
+        {
+            Require(spell && !string.IsNullOrEmpty(spell.id) && ids.Add(spell.id) && spell.prefab &&
+                spell.icon && spell.cost >= 0 && spell.cost <= 100 && spell.cooldown >= 0 &&
+                (spell.effect == SpellEffect.Vortex || spell.arcMaterial), context, "invalid or repeated spell", report);
+        }
+    }
+
     [MenuItem("Tools/Zombtoy/Validate Project")]
     public static void ValidateProject()
     {
@@ -148,6 +178,7 @@ public static class ZombtoyValidation
             var report = new CheckReport { utc = DateTime.UtcNow.ToString("o"), project = Directory.GetCurrentDirectory() };
             try
             {
+                InspectEquipment(report);
                 Require(LayerMask.NameToLayer("Floor") == 8, "TagManager", "Floor layer must be index 8", report);
                 var scenes = EditorBuildSettings.scenes.Where(s => s.enabled).Select(s => s.path).ToArray();
                 // Scene, Index3Scene, Pause and PlayerHealth load these by numeric index.
