@@ -15,6 +15,7 @@ public sealed class WeaponInventory : MonoBehaviour
         public Ammo ammo;
         public IWeaponFire action;
         public AudioSource audio;
+        public WeaponMotion motion;
         public float nextShot;
     }
 
@@ -47,14 +48,23 @@ public sealed class WeaponInventory : MonoBehaviour
             ammo.name = definition.displayName;
             ammo.Initialize(definition);
             ammo.gameObject.SetActive(false);
+            WeaponMotion motion = null;
+            if (definition.model)
+            {
+                motion = ammo.gameObject.AddComponent<WeaponMotion>();
+                motion.Initialize(definition, ammo);
+            }
             slots[i] = new Slot
             {
-                definition = definition, ammo = ammo,
+                definition = definition, ammo = ammo, motion = motion,
                 action = ammo.GetComponent<IWeaponFire>(), audio = ammo.GetComponent<AudioSource>()
             };
             if (ActiveIndex < 0) ActiveIndex = i;
         }
         slots[ActiveIndex].ammo.gameObject.SetActive(true);
+        var original = transform.Find("Gun");
+        if (original && original.TryGetComponent<Renderer>(out var mesh))
+            mesh.enabled = !DefinitionAt(ActiveIndex).model;
         if (bar) bar.Bind(this);
     }
 
@@ -99,7 +109,11 @@ public sealed class WeaponInventory : MonoBehaviour
         ActiveIndex = index;
         var slot = slots[index];
         slot.ammo.gameObject.SetActive(true);
+        var original = transform.Find("Gun");
+        if (original && original.TryGetComponent<Renderer>(out var mesh))
+            mesh.enabled = !slot.definition.model;
         readyAt = Time.time + slot.definition.DrawDuration;
+        if (slot.motion) slot.motion.Draw();
         if (slot.audio && slot.definition.drawSound)
             slot.audio.PlayOneShot(slot.definition.drawSound, slot.definition.drawVolume);
         return true;
@@ -111,11 +125,19 @@ public sealed class WeaponInventory : MonoBehaviour
         var slot = slots[ActiveIndex];
         if (Time.time < slot.nextShot || !slot.ammo.TryShoot()) return false;
         slot.nextShot = Time.time + slot.definition.shotInterval;
-        slot.action.Fire();
+        slot.action.Fire(slot.definition);
+        if (slot.motion) slot.motion.Kick();
         return true;
     }
 
-    public bool TryReload() => CanAct && !Drawing && AmmoAt(ActiveIndex).BeginReload();
+    public bool TryReload()
+    {
+        if (!CanAct || Drawing) return false;
+        var slot = slots[ActiveIndex];
+        // A dry tube needs the pump cycle and the next insertion before firing again.
+        if (slot.ammo.SingleRound && slot.ammo.ammo == 0 && Time.time < slot.nextShot) return false;
+        return slot.ammo.BeginReload();
+    }
 
     public void Refill()
     {

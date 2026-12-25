@@ -1,6 +1,5 @@
 using UnityEngine;
 
-// The original fixed shotgun pattern stays here until M7.2 replaces it with pellets.
 [RequireComponent(typeof(AudioSource), typeof(LineRenderer), typeof(ParticleSystem))]
 public sealed class HitscanFire : MonoBehaviour, IWeaponFire
 {
@@ -35,7 +34,7 @@ public sealed class HitscanFire : MonoBehaviour, IWeaponFire
         HideFlash();
     }
 
-    public void Fire()
+    public void Fire(WeaponDefinition weapon)
     {
         sound.Play();
         particles.Stop();

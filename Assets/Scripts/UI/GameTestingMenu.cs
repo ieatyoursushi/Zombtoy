@@ -51,7 +51,8 @@ namespace Zombtoy.Arena
         {
             title = canvas.GetComponentInChildren<Text>().font;
             body = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            underlying = canvas.GetComponent<CanvasGroup>() ?? canvas.gameObject.AddComponent<CanvasGroup>();
+            underlying = canvas.GetComponent<CanvasGroup>();
+            if (!underlying) underlying = canvas.gameObject.AddComponent<CanvasGroup>();
         }
 
         static RectTransform Rect(Transform parent, string name, float x, float y, float width, float height)

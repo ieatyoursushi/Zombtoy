@@ -9,8 +9,24 @@ public sealed class WeaponDefinition : ScriptableObject
     public string archetype;
     public Sprite icon;
     public Ammo prefab;
+    [Tooltip("Visual-only model shared with the Armory, with its origin at the grip.")]
+    public GameObject model;
+    public Vector3 muzzleOffset;
+    [Min(0)] public float recoil = .06f;
+    public Color flashColor = Color.yellow;
+
+    [Header("Pellet pattern")]
+    [Min(1)] public int pelletCount = 9;
+    [Min(1)] public int pelletDamage = 20;
+    [Min(.1f)] public float pelletSpeed = 19;
+    [Range(0, 90)] public float spreadDegrees = 34;
+    [Min(.1f)] public float pelletRange = 8;
+    [Range(1, 3)] public int penetration = 3;
+    [Range(0, 1)] public float damageRetention = .5f;
+
 
     [Header("Magazine")]
+    public bool singleRoundReload;
     [Min(1)] public int magazine = 1;
     [Min(0)] public int startingReserve;
     [Min(0)] public int maxReserve;
@@ -43,5 +59,5 @@ public sealed class WeaponDefinition : ScriptableObject
 public interface IWeaponFire
 {
     bool IsConfigured { get; }
-    void Fire();
+    void Fire(WeaponDefinition weapon);
 }

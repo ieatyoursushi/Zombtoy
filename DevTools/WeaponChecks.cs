@@ -88,7 +88,7 @@ try
     await Wait.Until(() => !player.Drawing);
     var shell = player.AmmoAt(1);
     Check(player.TryFire() && shell.ammo == defs[1].magazine - 1 &&
-          shell.GetComponentsInChildren<LineRenderer>().Count(line => line.enabled) == 6, "one shell, six rays");
+          Object.FindObjectsByType<Pellet>(FindObjectsSortMode.None).Length == defs[1].pelletCount, "one shell, one fan");
     Check(player.TryReload() && !player.TryFire(), "reload locks fire");
     var pause = Object.FindFirstObjectByType<Pause>();
     pause.pause();

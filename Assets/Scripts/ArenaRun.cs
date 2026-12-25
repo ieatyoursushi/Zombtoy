@@ -51,7 +51,17 @@ namespace Zombtoy.Arena
         internal static bool Testing => Settings != null;
         internal static bool Finished => Record?.reason != null;
         internal static bool Saved { get; private set; }
-        internal static string FilePath => Path.Combine(Application.persistentDataPath, "GameTesting", "runs.jsonl");
+        internal static string FilePath
+        {
+            get
+            {
+#if UNITY_EDITOR
+                if (UnityEditor.SessionState.GetBool("ZombtoyValidation.SmokeSession", false))
+                    return Path.Combine(Application.temporaryCachePath, "ZombtoySmoke", "runs.jsonl");
+#endif
+                return Path.Combine(Application.persistentDataPath, "GameTesting", "runs.jsonl");
+            }
+        }
         static int activeEffects;
         static double totalMs;
         static PlayerHealth player;

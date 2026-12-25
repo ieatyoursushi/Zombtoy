@@ -127,7 +127,7 @@ public sealed class WeaponBar : MonoBehaviour
         }
 
         bool drawing = inventory.Drawing;
-        action.text = drawing ? "Drawing" : ammo.IsReloading ? "Reloading" : ammo.ammo == 0 ? "Out of ammo" : "";
+        action.text = drawing ? "Drawing" : ammo.IsReloading ? "Reloading" : ammo.ammo > 0 ? "" : ammo.Capacity > 0 ? "Cycling" : "Out of ammo";
         var progress = cells[index].progress;
         progress.enabled = drawing || ammo.IsReloading;
         if (progress.enabled)
