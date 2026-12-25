@@ -33,6 +33,10 @@ public sealed class WeaponInventory : MonoBehaviour
     void Awake()
     {
         health = GetComponent<PlayerHealth>();
+        // Only the arena player loads saved equipment. Inspector-only test rigs keep their slots.
+        var catalog = EquipmentCatalog.Current;
+        if (catalog && GetComponent<PlayerMovement>() && System.IO.File.Exists(EquipmentCatalog.SavePath))
+            loadout = catalog.Resolve(catalog.Read());
         if (!ValidLoadout(loadout))
         {
             Debug.LogError("Expected one to four unique, configured weapons.", this);

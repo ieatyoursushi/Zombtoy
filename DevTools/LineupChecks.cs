@@ -41,8 +41,8 @@ try
     var lamp = inv.GetComponentInChildren<flashlight>(true).GetComponent<Light>();
     lamp.enabled = true;
     var gun = inv.transform.Find("Gun").GetComponent<SkinnedMeshRenderer>();
-    var original = inv.AmmoAt(0).GetComponentInChildren<SkinnedMeshRenderer>();
-    Check(!gun.enabled && original.sharedMesh == gun.sharedMesh && original.sharedMaterial == gun.sharedMaterial,
+    var original = inv.AmmoAt(0).GetComponentInChildren<MeshFilter>();
+    Check(!gun.enabled && original.sharedMesh.vertexCount == gun.sharedMesh.vertexCount && original.GetComponent<Renderer>().sharedMaterial == gun.sharedMaterial,
           "original machine gun");
     var launcher = inv.AmmoAt(2);
     inv.Equip(2);
