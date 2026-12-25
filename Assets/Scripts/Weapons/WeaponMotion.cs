@@ -8,6 +8,7 @@ public sealed class WeaponMotion : MonoBehaviour
     Transform grip, view, pump, power;
     PelletFire ejector;
     Light flash;
+    GameObject burst;
     bool eject;
     float drawnAt = -100, firedAt = -100;
     public Transform Model => view;
@@ -25,6 +26,14 @@ public sealed class WeaponMotion : MonoBehaviour
         ejector = GetComponent<PelletFire>();
         flash = new GameObject("Muzzle light").AddComponent<Light>();
         flash.transform.SetParent(transform, false);
+        if (weapon.flashPrefab)
+        {
+            burst = Instantiate(weapon.flashPrefab, transform, false);
+            burst.transform.localScale = Vector3.one * .46f;
+            burst.transform.localRotation = Quaternion.Euler(0, 180, 0);
+            burst.transform.localPosition = new Vector3(0, -.74f, .015f);
+            burst.SetActive(false);
+        }
         flash.color = weapon.flashColor;
         flash.range = 2.6f;
         flash.intensity = 3;
@@ -41,6 +50,7 @@ public sealed class WeaponMotion : MonoBehaviour
     {
         firedAt = Time.time;
         flash.enabled = true;
+        if (burst) burst.SetActive(true);
         eject = ejector;
     }
 
@@ -56,9 +66,17 @@ public sealed class WeaponMotion : MonoBehaviour
         float draw = definition.DrawDuration;
         float t = draw > 0 ? Mathf.Clamp01((Time.time - drawnAt) / draw) : 1;
         var clip = definition.drawClip;
-        if (clip) clip.SampleAnimation(grip.gameObject, clip.length * t);
+        if (clip)
+        {
+            clip.SampleAnimation(grip.gameObject, clip.length * t);
+            // Unity samples missing position channels as zero. Keep the grip at barrel height.
+            var offset = -definition.muzzleOffset;
+            offset.z = grip.localPosition.z;
+            grip.localPosition = offset;
+        }
         float age = Time.time - firedAt;
         flash.enabled = age < .072f;
+        if (burst && age > .055f && burst.activeSelf) burst.SetActive(false);
         float kick = Mathf.Clamp01(1 - age / .19f);
         float load = Mathf.Sin(ammo.ReloadProgress * Mathf.PI);
         view.localPosition = Vector3.back * (kick * definition.recoil + load * .07f);

@@ -62,9 +62,10 @@ public sealed class WeaponInventory : MonoBehaviour
             if (ActiveIndex < 0) ActiveIndex = i;
         }
         slots[ActiveIndex].ammo.gameObject.SetActive(true);
+        // Keep the scene-mounted flashlight and hide only the old fixed mesh.
         var original = transform.Find("Gun");
         if (original && original.TryGetComponent<Renderer>(out var mesh))
-            mesh.enabled = !DefinitionAt(ActiveIndex).model;
+            mesh.enabled = false;
         if (bar) bar.Bind(this);
     }
 
@@ -109,9 +110,6 @@ public sealed class WeaponInventory : MonoBehaviour
         ActiveIndex = index;
         var slot = slots[index];
         slot.ammo.gameObject.SetActive(true);
-        var original = transform.Find("Gun");
-        if (original && original.TryGetComponent<Renderer>(out var mesh))
-            mesh.enabled = !slot.definition.model;
         readyAt = Time.time + slot.definition.DrawDuration;
         if (slot.motion) slot.motion.Draw();
         if (slot.audio && slot.definition.drawSound)

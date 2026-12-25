@@ -8,7 +8,9 @@ public sealed class ProjectileFire : MonoBehaviour, IWeaponFire
 
     public void Fire(WeaponDefinition weapon)
     {
-        Instantiate(projectile, transform.position, transform.rotation);
+        var shot = Instantiate(projectile, transform.position, transform.rotation);
+        if (shot.TryGetComponent<Rocket>(out var rocket)) rocket.directHitDMG = weapon.directDamage;
+        if (shot.TryGetComponent<IceBullet>(out var ice)) ice.DamagePerShot = weapon.directDamage;
         GetComponent<AudioSource>().Play();
     }
 }

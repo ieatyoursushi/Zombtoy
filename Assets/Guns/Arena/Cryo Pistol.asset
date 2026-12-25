@@ -17,12 +17,26 @@ MonoBehaviour:
   archetype: Slow
   icon: {fileID: 21300000, guid: 3e8791efb86dd4b798d1abb1c3505f0f, type: 3}
   prefab: {fileID: 8452394038275669699, guid: cdc0eeef4160e4daab32e46b68fc26e5, type: 3}
+  model: {fileID: 1316389428128995401, guid: e5e5f8d5fee6a4361badf3e97c4ad42d, type: 3}
+  muzzleOffset: {x: 0, y: 0.078, z: 0.585}
+  recoil: 0.082
+  flashPrefab: {fileID: 0}
+  directDamage: 20
+  flashColor: {r: 0.23, g: 0.92, b: 1, a: 1}
+  pelletCount: 9
+  pelletDamage: 20
+  pelletSpeed: 19
+  spreadDegrees: 34
+  pelletRange: 8
+  penetration: 3
+  damageRetention: 0.5
+  singleRoundReload: 0
   magazine: 24
   startingReserve: 48
   maxReserve: 144
   reloadSeconds: 2
   shotInterval: 0.25
-  drawClip: {fileID: 0}
+  drawClip: {fileID: 7400000, guid: d2b8bd9cc178247b2b15557c1c4fe5ff, type: 2}
   overrideDrawTime: 0
   drawSeconds: 0.15
   drawSound: {fileID: 8300000, guid: 2c8b493a8307e27459100b30eafeef49, type: 3}

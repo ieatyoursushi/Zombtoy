@@ -13,6 +13,8 @@ public sealed class WeaponDefinition : ScriptableObject
     public GameObject model;
     public Vector3 muzzleOffset;
     [Min(0)] public float recoil = .06f;
+    public GameObject flashPrefab;
+    [Min(0)] public int directDamage;
     public Color flashColor = Color.yellow;
 
     [Header("Pellet pattern")]

@@ -50,7 +50,7 @@ public sealed class HitscanFire : MonoBehaviour, IWeaponFire
             {
                 end = hit.point;
                 var enemy = hit.collider.GetComponentInParent<EnemyHealth>();
-                if (enemy) enemy.TakeDamage(trace.damage, end, this);
+                if (enemy) enemy.TakeDamage(weapon.directDamage > 0 ? weapon.directDamage : trace.damage, end, this);
             }
             trace.line.SetPosition(0, origin);
             trace.line.SetPosition(1, end);
