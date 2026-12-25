@@ -388,15 +388,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d1ae8e3b6709d6b4e99b8ccbfdfbbbaf, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  playerHealth: {fileID: 0}
-  AmmoMagazineMultiplyer: 0
   ammoPickup: {fileID: 0}
   itemManager: {fileID: 0}
-  machineGunAmmo: {fileID: 0}
-  shotgunAmmo: {fileID: 0}
-  barrels: []
-  pistolAmmo: {fileID: 0}
-  rocketLauncherAmmo: {fileID: 0}
+  gameObjectSpawnPoint: {fileID: 0}
 --- !u!135 &135353195218653340
 SphereCollider:
   m_ObjectHideFlags: 1

@@ -23,39 +23,23 @@ public class ItemManager : MonoBehaviour
         InvokeRepeating("Spawn", 10, RealSpawnTime);
         item.SetActive(true);
     }
-    private void FixedUpdate()
-    {
-
-    }
     void Spawn()
     {
-        
-        if (playerHealth.currentHealth <= 0f)
-        {
+        if (playerHealth.currentHealth <= 0 || ItemAmount >= MaximumItemNumber || SpawnPointsList.Count == 0)
             return;
-        }
 
-        int spawnPointIndex = Random.Range(0, SpawnPointsList.Count);
-        
- 
-        if(ItemAmount < MaximumItemNumber)
+        int index = Random.Range(0, SpawnPointsList.Count);
+        var point = SpawnPointsList[index];
+        var spawned = Instantiate(item, point.position, point.rotation);
+        if (spawned.TryGetComponent<AmmoItem>(out var pickup))
         {
-            if (SpawnPointsList.Count > 0)
-            {
-                this.ItemAmount++;
-                GameObject NewItem = Instantiate(item, SpawnPointsList[spawnPointIndex].position, SpawnPointsList[spawnPointIndex].rotation) as GameObject;
-                if (NewItem.GetComponent<HealthPotion>() == null)
-                {
-                    NewItem.GetComponent<AmmoItem>().gameObjectSpawnPoint = SpawnPointsList[spawnPointIndex];
-                }
-                if (NewItem.GetComponent<AmmoItem>() == null)
-                {
-                    NewItem.GetComponent<HealthPotion>().gameObjectSpawnPoint = SpawnPointsList[spawnPointIndex];
-                }
+            pickup.itemManager = this;
+            pickup.gameObjectSpawnPoint = point;
+        }
+        else if (spawned.TryGetComponent<HealthPotion>(out var potion))
+            potion.gameObjectSpawnPoint = point;
 
-                SpawnPointsList.RemoveAt(spawnPointIndex);
-            }
-        } 
+        ItemAmount++;
+        SpawnPointsList.RemoveAt(index);
     }
- 
 }

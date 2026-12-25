@@ -1,0 +1,145 @@
+using System;
+using UnityEngine;
+
+[RequireComponent(typeof(PlayerHealth))]
+public sealed class WeaponInventory : MonoBehaviour
+{
+    public const int SlotCount = 4;
+    [Tooltip("Four positions. Leave unused slots empty. Each weapon ID can appear once.")]
+    [SerializeField] WeaponDefinition[] loadout = new WeaponDefinition[SlotCount];
+    [SerializeField] WeaponBar bar;
+
+    sealed class Slot
+    {
+        public WeaponDefinition definition;
+        public Ammo ammo;
+        public IWeaponFire action;
+        public AudioSource audio;
+        public float nextShot;
+    }
+
+    readonly Slot[] slots = new Slot[SlotCount];
+    PlayerHealth health;
+    float readyAt;
+    public int ActiveIndex { get; private set; } = -1;
+    public bool IsConfigured => bar && bar.IsConfigured && ValidLoadout(loadout);
+    public bool Drawing => Time.time < readyAt;
+    public float DrawProgress => Drawing ? 1 - (readyAt - Time.time) / DefinitionAt(ActiveIndex).DrawDuration : 1;
+    public WeaponDefinition DefinitionAt(int index) => slots[index]?.definition;
+    public Ammo AmmoAt(int index) => slots[index]?.ammo;
+    bool CanAct => isActiveAndEnabled && health && !health.isDead && Time.timeScale > 0;
+
+    void Awake()
+    {
+        health = GetComponent<PlayerHealth>();
+        if (!ValidLoadout(loadout))
+        {
+            Debug.LogError("Expected one to four unique, configured weapons.", this);
+            enabled = false;
+            return;
+        }
+
+        for (int i = 0; i < SlotCount; i++)
+        {
+            var definition = loadout[i];
+            if (!definition) continue;
+            var ammo = Instantiate(definition.prefab, transform, false);
+            ammo.name = definition.displayName;
+            ammo.Initialize(definition);
+            ammo.gameObject.SetActive(false);
+            slots[i] = new Slot
+            {
+                definition = definition, ammo = ammo,
+                action = ammo.GetComponent<IWeaponFire>(), audio = ammo.GetComponent<AudioSource>()
+            };
+            if (ActiveIndex < 0) ActiveIndex = i;
+        }
+        slots[ActiveIndex].ammo.gameObject.SetActive(true);
+        if (bar) bar.Bind(this);
+    }
+
+    public static bool ValidLoadout(WeaponDefinition[] entries)
+    {
+        if (entries == null || entries.Length != SlotCount) return false;
+        var ids = new System.Collections.Generic.HashSet<string>(StringComparer.Ordinal);
+        foreach (var entry in entries)
+        {
+            if (!entry) continue;
+            if (!entry.IsValid || !ids.Add(entry.id)) return false;
+        }
+        return ids.Count > 0;
+    }
+
+    void OnEnable()
+    {
+        if (health) health.OnPlayerDeath += OnDeath;
+    }
+
+    void OnDisable()
+    {
+        if (health) health.OnPlayerDeath -= OnDeath;
+        if (ActiveIndex >= 0 && AmmoAt(ActiveIndex)) AmmoAt(ActiveIndex).CancelReload();
+    }
+
+    void OnDeath()
+    {
+        if (ActiveIndex >= 0) AmmoAt(ActiveIndex).gameObject.SetActive(false);
+        if (bar) bar.gameObject.SetActive(false);
+        enabled = false;
+    }
+
+    public bool Equip(int index)
+    {
+        if (!CanAct || index < 0 || index >= SlotCount || index == ActiveIndex || slots[index] == null)
+            return false;
+
+        // Deactivation cancels reload and clears the outgoing shot effects.
+        var previous = AmmoAt(ActiveIndex);
+        previous.gameObject.SetActive(false);
+        ActiveIndex = index;
+        var slot = slots[index];
+        slot.ammo.gameObject.SetActive(true);
+        readyAt = Time.time + slot.definition.DrawDuration;
+        if (slot.audio && slot.definition.drawSound)
+            slot.audio.PlayOneShot(slot.definition.drawSound, slot.definition.drawVolume);
+        return true;
+    }
+
+    public bool TryFire()
+    {
+        if (!CanAct || Drawing) return false;
+        var slot = slots[ActiveIndex];
+        if (Time.time < slot.nextShot || !slot.ammo.TryShoot()) return false;
+        slot.nextShot = Time.time + slot.definition.shotInterval;
+        slot.action.Fire();
+        return true;
+    }
+
+    public bool TryReload() => CanAct && !Drawing && AmmoAt(ActiveIndex).BeginReload();
+
+    public void Refill()
+    {
+        foreach (var slot in slots) slot?.ammo.Refill();
+    }
+
+    public static string Binding(int index) => index switch
+    {
+        0 => Keybinds.slot1Bind,
+        1 => Keybinds.slot2Bind,
+        2 => Keybinds.slot3Bind,
+        3 => Keybinds.slot4Bind,
+        _ => throw new ArgumentOutOfRangeException(nameof(index))
+    };
+
+    void Update()
+    {
+        if (!CanAct) return;
+        AmmoAt(ActiveIndex).AdvanceReload();
+        for (int i = 0; i < SlotCount; i++)
+            if (Input.GetKeyDown(Binding(i))) Equip(i);
+        if (Drawing) return;
+        if (Input.GetKeyDown(Keybinds.reloadBind)) TryReload();
+        if (Input.GetButton("Fire1")) TryFire();
+        if (AmmoAt(ActiveIndex).ammo == 0) TryReload();
+    }
+}

@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2cb061eaeaea4484e9ed62699590392b, type: 3}
+  m_Name: Machine Gun
+  m_EditorClassIdentifier: Assembly-CSharp::WeaponDefinition
+  id: machine-gun
+  displayName: Machine Gun
+  archetype: Automatic
+  icon: {fileID: 21300000, guid: ba09608b719c4455691475a2c8605ba1, type: 3}
+  prefab: {fileID: 5604799039680201913, guid: d6a54bc34aade498b8b4fb02e9439988, type: 3}
+  magazine: 90
+  startingReserve: 180
+  maxReserve: 540
+  reloadSeconds: 2.2
+  shotInterval: 0.1
+  drawClip: {fileID: 0}
+  overrideDrawTime: 0
+  drawSeconds: 0.2
+  drawSound: {fileID: 8300000, guid: 7c589562c3c25964fb2d651a0272f0e3, type: 3}
+  drawVolume: 0.6

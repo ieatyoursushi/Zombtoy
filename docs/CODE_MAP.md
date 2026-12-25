@@ -16,9 +16,8 @@ these labels see [`docs/reexploration/CURRENT_STATE.md`](reexploration/CURRENT_S
 > Individual activity labels below retain their original wiring evidence; source presence alone does not prove execution. Deleted code lives in git history (see ADR-003); rebuild triggers are
 > in the plan's §10. Script count: 73 → 56.
 
-The big picture: gameplay runs on the legacy player/weapon stack, which publishes into the `GameEvents`
-hub; three scene-placed singleton managers own global state. That *is* the architecture now — one live
-path per concern, no parallel versions.
+Level1 uses the [M7.1 inventory](architecture/ARENA_M71.md) on the player. Level3 still uses its legacy weapon setup.
+Both use the existing player health, game events and scoring systems.
 
 ---
 
@@ -49,11 +48,12 @@ feature next touches it; never as a parallel rewrite (ADR-002).*
 
 | File | Status | What it is |
 |---|---|---|
-| `Inventory.cs` (135 l) | 🟢⚪ | Weapon switching on the Player. **Refactored in place** (Sep 2025, issue #1): data-driven `WeaponEntry` list with legacy-field fallback. PR #25 landed the existing Ammo API and IProjectile; the unwired AmmoSystem was dropped. |
-| `Ammo.cs` (~115 l) | 🟢 | Per-weapon ammo counter + UI (9 instances per level scene). **Owns the shoot rules** via `CanShoot()` / `TryShoot(int)` / `CanReload()` (PR #25) — weapon scripts call these instead of manipulating `ammo` directly. |
-| `AmmoItem.cs` (104 l) | 🟢 | Ammo pickup; notifies `ItemManager`, probes both health systems. |
-| `HealthPotion.cs` (90 l) | 🟢 | Heal pickup; same dual-health-system probing pattern. |
-| `Pistol.cs` (29 l), `RocketLauncher.cs` (41 l), `TornadoLaunch.cs` (53 l), `IceBullet.cs` (131 l), `flashlight.cs` (36 l), `reloadCheck.cs` (17 l) | 🟢⚪ | The legacy per-weapon scripts the `Weapons/` framework was meant to replace. Wired in Level1 + gun prefabs; still the real weapon system. |
+| `Inventory.cs` | ⚪ | Legacy weapon switching in Level3. |
+| `Ammo.cs` | 🟢 | One magazine, reserve and reload timer per arena weapon. The legacy rig still uses local input and text. |
+| `AmmoItem.cs` | 🟢 | Refills the player's inventory on contact and returns the spawn point to its manager. |
+| `HealthPotion.cs` | 🟢 | Health pickup. |
+| `Pistol.cs`, `RocketLauncher.cs`, `reloadCheck.cs` | ⚪ | Legacy shooters and reload flags. |
+| `TornadoLaunch.cs`, `IceBullet.cs`, `flashlight.cs` | 🟢 | Tornado, Cryo projectile and flashlight. |
 | `Rocket.cs` (226 l) | 🟢⚪ | Player rocket projectile (implements `IBlast`): spherecast collision, inner/outer blast radii, `blast_immunity` handling. Watch-out: speed is applied twice in `FixedUpdate` (quadratic in the inspector value) — same quirk in `EnemyProjectile`. |
 | `Tornado.cs` (207 l) | 🟢⚪ | Tornado spell projectile (pull + damage). |
 | `EnemyProjectile.cs` (134 l) | 🟢 | Boss/clown projectile (`EnemyProjectile.prefab`, `EnemyRocket Variant.prefab`). Straight-line flight, no homing — it never touches player rotation. |
@@ -87,21 +87,24 @@ feature next touches it; never as a parallel rewrite (ADR-002).*
 | `EnemyMovement.cs` (54 l) | 🟢⚪ | NavMesh chase-the-player (with `GameObject.Find`). |
 | `EnemyAttack.cs` (91 l) | 🟢⚪ | Contact damage on the player. |
 
-## Assets/Scripts/Weapons — dormant refactor framework
+## Assets/Scripts/Weapons — Level1 inventory and firing
 
 | File | Status | What it is |
 |---|---|---|
+| `WeaponInventory.cs` | 🟢 | Validates four positions, spawns occupied slots and owns input, draw, reload, fire timing and death handling. |
+| `WeaponDefinition.cs` | 🟢 | One asset per weapon in `Assets/Guns/Arena`. Defines the firing interface used by the prefabs. |
+| `HitscanFire.cs`, `ProjectileFire.cs` | 🟢 | Resolve a single paid shot through traces or a spawned projectile. |
 | `Interfaces/IBlast.cs` | 🟢 | Earned interface — implemented by `Rocket` and `SelfDestruct`, consumed by `EnemyHealth.TakeDamage`. |
 | `Interfaces/IProjectile.cs` | 🟢 | Earned interface (landed with PR #25) — implemented by `Rocket` and `IceBullet`. |
 
 *Culled 2026-07-12: `WeaponSystem.cs`, `WeaponManager.cs`, `RaycastWeapon.cs`, `ProjectileWeapon.cs`,
-`IFirearm.cs`, `IPlayerWeapon.cs`, `ISpell.cs`. Weapons stay **concrete components**; a `WeaponConfig`
-ScriptableObject arrives only at the rule-of-three / first-balancing-pass trigger (ADR-006).*
+`IFirearm.cs`, `IPlayerWeapon.cs`, `ISpell.cs`. M7.1 introduced `WeaponDefinition` for the four configurable Level1 guns.*
 
 ## Assets/Scripts/UI
 
 | File | Status | What it is |
 |---|---|---|
+| `WeaponBar.cs` | 🟢 | Level1 slot icons, bindings, active weapon, reserve and draw or reload progress. |
 | `MusicManager.cs` (450 l) | 🟢 | `Singleton<MusicManager>`, persistent, inspector-driven alternating background/lobby music (Sep 2025 rework). |
 | `ScoreTextBinder.cs` (38 l), `ZombieCountBinder.cs` (31 l) | 🟢 | Event-driven UI binders (the "new way" — subscribe to `GameEvents`, update text). |
 | `Result.cs` (78 l), `ResultStandalone.cs` (148 l), `ResultsButton.cs` (68 l) | 🟢 | Results/score screens; `ResultStandalone` exists specifically to work when the ScoreManager singleton isn't present. |

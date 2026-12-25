@@ -163,6 +163,14 @@ public static class ZombtoyValidation
                 {
                     var scene = EditorSceneManager.OpenScene(path, OpenSceneMode.Single);
                     foreach (GameObject root in scene.GetRootGameObjects()) Inspect(root, path, report);
+                    if (path == "Assets/Level1.unity")
+                    {
+                        var inventories = scene.GetRootGameObjects()
+                            .SelectMany(root => root.GetComponentsInChildren<WeaponInventory>(true)).ToArray();
+                        Require(inventories.Length == 1 && inventories[0].isActiveAndEnabled &&
+                            inventories[0].IsConfigured, path,
+                            "Expected one active inventory with unique weapons, firing actions and HUD", report);
+                    }
                     report.inspected.Add(path);
                 }
                 var prefabs = AssetDatabase.FindAssets("t:Prefab").Select(AssetDatabase.GUIDToAssetPath)
@@ -214,7 +222,7 @@ public static class ZombtoyValidation
             playerRockets = SceneObjects<Rocket>().Length, enemyProjectiles = SceneObjects<EnemyProjectile>().Length,
             ammo = SceneObjects<Ammo>().OrderBy(x => ObjectPath(x.transform)).Select(x => new AmmoState {
                 path = ObjectPath(x.transform), active = x.gameObject.activeInHierarchy,
-                magazine = x.ammo, reserve = x.Capacity, reloading = x.ReloadCheck != null && x.ReloadCheck.reload }).ToArray(),
+                magazine = x.ammo, reserve = x.Capacity, reloading = x.IsReloading }).ToArray(),
             bosses = SceneObjects<EnemyTargetShooting>().Select(x => new BossState {
                 name = x.name, position = x.transform.position, inRange = x.Range != null && x.Range.inRange,
                 markerActive = x.groundTarget != null && x.groundTarget.activeInHierarchy,

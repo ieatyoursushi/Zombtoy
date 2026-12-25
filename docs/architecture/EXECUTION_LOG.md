@@ -319,3 +319,11 @@ From `48a5f2d6`, the isolated `codex/m65-arena-expansion` branch now has two mat
 ## Phase one · Arena and Night Knit Jack
 
 The [benchmark and reproduction guide](PHASE_ONE.md) covers M6.5, M6.6, M6.7 and Jack in Level1. This supersedes the earlier Arena review checkpoints. Further numbered milestones are on hold. Preserve the phase one measurements when comparing changes to the roster.
+
+## M7.1 · Inventory and working weapon bar
+
+The approved [M7 roadmap](https://chatgpt.com/space/page_f2e8816be1e88191857dbee01175d4ca) resumes numbered work after phase one. [Setup and reproduction](ARENA_M71.md) covers the Level1 migration from `72a0ead2` and the temporary draw values.
+
+- Unity 6000.3.30f1 compiled successfully. Validate Project passed all 37 scenes and prefabs with zero errors and the 57 known lighting warnings.
+- The Menu → Play → Isometric script passed default and sparse loadouts, a temporary variant, pickups before first draw, projectile launches, shotgun ammo and traces, draw interruption, pause, reload cancellation, death and a direct Level1 reload. Persistent MusicManager, EnemyManager and ScoreManager warned about discarding duplicate instances on reload. No manager lifecycle changes were made.
+- Local evidence in `Builds/M71` includes the validation report and default and sparse HUD captures. Physical input, listening, full results navigation and a standalone player remain unverified. Level3 received asset validation only.

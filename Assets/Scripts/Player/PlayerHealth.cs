@@ -18,7 +18,6 @@ public class PlayerHealth : MonoBehaviour
     public float flashSpeed;
     public Color flashColour = new Color(1f, 0f, 0f, 0.1f);
     public Color healFlashColor = new Color(0f, 1f, 0f, 0.1f);
-    public GameObject Shotgun;
     public float Stamina = 1f;
     Animator anim;
     AudioSource playerAudio;
@@ -198,7 +197,6 @@ public class PlayerHealth : MonoBehaviour
         }
     }
 
-    public Inventory inventory;
     void Death ()
     {
         isDead = true;
@@ -207,7 +205,13 @@ public class PlayerHealth : MonoBehaviour
         OnPlayerDeath?.Invoke();
         GameEvents.PlayerDeath();
 
-        playerShooting.DisableEffects ();
+        // Level1 stops the whole inventory through OnPlayerDeath. Level3 still
+        // uses the original player shooter.
+        if (playerShooting)
+        {
+            playerShooting.DisableEffects();
+            playerShooting.enabled = false;
+        }
         anim.SetTrigger ("Die");
         playerAudio.clip = deathClip;
         playerAudio.Play ();
@@ -220,11 +224,7 @@ public class PlayerHealth : MonoBehaviour
             GetComponent<CameraMovement>().enabled = false;
         }
         
-        playerShooting.enabled = false;
         GameObject.Find("Fill").GetComponent<Image>().color = Color.white;
-        //Destroy(Shotgun); 
-        //GameObject.Find("RocketLauncher").GetComponent<RocketLauncher>().enabled = false;
-        //GameObject.Find("Pistol").GetComponent<Pistol>().enabled = false;
     }
 
     public void RestartLevel ()

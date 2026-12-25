@@ -7,7 +7,6 @@ using UnityEngine.Purchasing;
 /// base player shooting fireArm interface-implementation script to choose from out of playershooting and projectile-launcher (dev name)
 /// </summary>
 public class IceBullet : MonoBehaviour, IProjectile {
-    public GameObject pistolTransform;
     public float speed;
     public int DamagePerShot;
     RaycastHit shot;
@@ -25,7 +24,6 @@ public class IceBullet : MonoBehaviour, IProjectile {
     // Use this for initialization
     void Start()
     {
-        pistolTransform = GameObject.Find("Pistol");
         firstperson = GameObject.Find("FirstPerson");
         this.target = null;
         collided = false;

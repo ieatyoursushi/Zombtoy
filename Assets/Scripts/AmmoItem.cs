@@ -1,86 +1,42 @@
-﻿using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 
-public class AmmoItem : MonoBehaviour {
-    public PlayerHealth playerHealth;
-    public int AmmoMagazineMultiplyer;
+public class AmmoItem : MonoBehaviour
+{
     public AudioSource ammoPickup;
     public ItemManager itemManager;
-    public Ammo machineGunAmmo;
-    public Ammo shotgunAmmo;
-    public Ammo[] barrels;
-    public Ammo pistolAmmo;
-    public Ammo rocketLauncherAmmo;
     public Transform gameObjectSpawnPoint;
-    // Use this for initialization
-    void Start () {
-        var playerGO = GameObject.Find("Player");
-        if (playerGO != null)
-        {
-            playerHealth = playerGO.GetComponent<PlayerHealth>();
-        }
+    bool collected;
 
-        var im1 = GameObject.Find("ItemManager (1)");
-        if (im1 != null) itemManager = im1.GetComponent<ItemManager>();
-        var ammoSnd = GameObject.Find("AmmoSound");
-        if (ammoSnd != null) ammoPickup = ammoSnd.GetComponent<AudioSource>();
-	}
-    private void OnTriggerEnter(Collider col)
+    void Start()
     {
-        if(col.gameObject.CompareTag("Player"))
-        {
-            if(machineGunAmmo != null)
-            {
-                machineGunAmmo.Capacity += machineGunAmmo.maxAmmo;
- 
-            }
-            if (shotgunAmmo != null)
-            {
-                shotgunAmmo.Capacity += shotgunAmmo.maxAmmo;
-                foreach(Ammo Ammo in barrels)
-                {
-                    Ammo.Capacity += Ammo.maxAmmo;
-                }
-            }
-            if (pistolAmmo != null)
-            {
-                pistolAmmo.Capacity += pistolAmmo.maxAmmo;
-            }
-            if (rocketLauncherAmmo != null)
-            {
-                rocketLauncherAmmo.Capacity += rocketLauncherAmmo.maxAmmo * 1;
-            }
-
-            if (ammoPickup != null) ammoPickup.Play();
- 
-            ScoreManager.Instance.AddScore(1);
-            if (this.itemManager != null) this.itemManager.ItemAmount--;
-            StartCoroutine(DestroyAndAddSpawnPoint());
-            var col2 = gameObject.GetComponent<Collider>();
-            if (col2 != null) col2.enabled = false;
-             
-        }
+        if (!ammoPickup) ammoPickup = GameObject.Find("AmmoSound")?.GetComponent<AudioSource>();
     }
-    IEnumerator DestroyAndAddSpawnPoint()
+
+    void OnTriggerEnter(Collider other)
     {
-        yield return new WaitForSeconds(0f);
-    if (itemManager == null || itemManager.spawnPoints == null) { Destroy(gameObject); yield break; }
-    for(int i = 0; i < itemManager.spawnPoints.Length; i++)
+        if (collected || !other.CompareTag("Player")) return;
+        var player = other.GetComponentInParent<PlayerHealth>();
+        if (!player || player.isDead) return;
+        collected = true;
+
+        if (player.TryGetComponent<WeaponInventory>(out var inventory))
+            inventory.Refill();
+        else
         {
-            if(itemManager.spawnPoints[i] == gameObjectSpawnPoint)
-            {
-                itemManager.SpawnPointsList.Add(itemManager.spawnPoints[i]);
-            }
+            // The legacy first-person player carries inactive magazines under the rig.
+            foreach (var magazine in player.GetComponentsInChildren<Ammo>(true))
+                magazine.Refill();
+        }
+
+        if (ammoPickup) ammoPickup.Play();
+        ScoreManager.Instance.AddScore(1);
+        if (itemManager)
+        {
+            itemManager.ItemAmount--;
+            if (gameObjectSpawnPoint) itemManager.SpawnPointsList.Add(gameObjectSpawnPoint);
         }
         Destroy(gameObject);
     }
-    private void Update()
-    {
- 
-        transform.Rotate(0f,100f * Time.deltaTime, 0f, Space.Self);
- 
-        
-    }
 
+    void Update() => transform.Rotate(0f, 100f * Time.deltaTime, 0f, Space.Self);
 }

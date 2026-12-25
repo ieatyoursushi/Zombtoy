@@ -14,7 +14,7 @@ Zombtoy is a zombie survival game built in Unity featuring multiple game modes, 
 
 - **Multiple and or Dynamic/Scenic Camera Perspectives**: Switch between isometric and first-person views
 - **Diverse Enemy Types**: Fight zom-soldiers, giant/mutant zombtoys, bosses, zomtoys with varying spells / ranged attacks, ect.
-- **Weapon Arsenal**: Firearms, rocket launchers, flamethrowers with different ammunition types
+- **Arena weapons** include the Machine Gun, Shotgun, Rocket Launcher and Cryo Pistol.
 - **Health & Stamina System**: Player vitals management (live legacy implementation; refactored component-split version awaiting migration)
 - **Backend (current)**: Local and online high score tracking
 - **Backend (future)**: full implementation of a multiplayer / CO-OP system wth user-profiles and a basic anticheat.
@@ -32,7 +32,7 @@ Zombtoy/
 │   │   ├── Enemy/                  # Enemy health/movement/attack
 │   │   ├── Managers/               # Score/Enemy/Item managers (scene-placed singletons)
 │   │   ├── UI/                     # Music, menus, score/zombie-count binders
-│   │   ├── Weapons/                # New weapon framework (written, not yet wired) + interfaces
+│   │   ├── Weapons/                # Level1 inventory, definitions and firing actions
 │   │   ├── Server/                 # Leaderboard client (+ obsolete Node backend pending removal)
 │   │   └── (root .cs files)        # Legacy gameplay: per-weapon scripts, projectiles, camera, items
 │   ├── Prefabs/, Guns/, Materials/ # Reusable game objects, weapons, materials
@@ -158,7 +158,7 @@ The game includes a .NET Minimal API for score tracking and multiplayer preparat
 - **PlayerHealth**: Health and stamina management with event integration (legacy version is what runs; refactored split exists but is not yet wired in)
 - **EnemyManager**: Centralized enemy spawning and lifecycle management
 - **ScoreManager**: Score tracking and high score persistence
-- **WeaponSystem**: New weapon framework (WeaponManager/BaseWeapon/interfaces) — written but **dormant**; gameplay still uses the per-weapon legacy scripts + Inventory
+- **[Arena inventory](docs/architecture/ARENA_M71.md)** uses four configurable weapon slots on the Level1 player. Level3 retains its legacy Inventory.
 - **ItemManager**: Centralized item spawn-management in the game scene.
 
 > 📌 For the honest per-file breakdown of what is active vs dormant, see [`docs/CODE_MAP.md`](docs/CODE_MAP.md).
@@ -186,7 +186,7 @@ See [`docs/README.md`](docs/README.md) for the documentation index: [`docs/CODE_
 - **Shift** - Sprint
 - **Space** - Jump (first-person mode)
 - **F** - Flashlight toggle
-- **1-9** - Weapon selection
+- **1–4** - Select an occupied weapon slot in Level1
 ! Inventory and Keying system needs refactoring asap !
 
 ### Menu Navigation

@@ -4,6 +4,7 @@ using UnityEngine;
 using UnityEngine.Audio;
 using UnityEngine.UI;
 
+// Legacy Level3 scene adapter. Level1 uses WeaponInventory and WeaponDefinition.
 public class Inventory : MonoBehaviour {
     public GameObject MachineGunPrefab;
     public GameObject ShotgunPrefab;

@@ -10,7 +10,6 @@ public class Rocket : MonoBehaviour, IBlast, IProjectile {
     public float speed;
     public GameObject playerTransform;
     public GameObject Rockets;
-    public Transform rocketLauncher;
     public ParticleSystem explosion;
     public ParticleSystem Trail;
     public LayerMask shootable;
@@ -37,7 +36,6 @@ public class Rocket : MonoBehaviour, IBlast, IProjectile {
     // Use this for initialization
     void Start () {
         playerTransform = GameObject.Find("Player");
-        rocketLauncher = GameObject.Find("RocketLauncher").GetComponent<Transform>();
  
         explosion.Pause();
         ExplosionSound = GameObject.Find("ExplosionSound").GetComponent<AudioSource>();

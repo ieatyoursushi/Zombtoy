@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2cb061eaeaea4484e9ed62699590392b, type: 3}
+  m_Name: Cryo Pistol
+  m_EditorClassIdentifier: Assembly-CSharp::WeaponDefinition
+  id: cryo-pistol
+  displayName: Cryo Pistol
+  archetype: Slow
+  icon: {fileID: 21300000, guid: 3e8791efb86dd4b798d1abb1c3505f0f, type: 3}
+  prefab: {fileID: 8452394038275669699, guid: cdc0eeef4160e4daab32e46b68fc26e5, type: 3}
+  magazine: 24
+  startingReserve: 48
+  maxReserve: 144
+  reloadSeconds: 2
+  shotInterval: 0.25
+  drawClip: {fileID: 0}
+  overrideDrawTime: 0
+  drawSeconds: 0.15
+  drawSound: {fileID: 8300000, guid: 2c8b493a8307e27459100b30eafeef49, type: 3}
+  drawVolume: 0.484
