@@ -71,7 +71,8 @@ public class EnemyHealth : MonoBehaviour
     float size;
     public GameObject HPSlider;
     public zombieCount ZombieCount;
-    public TornadoLaunch TornadoLaunch;
+    public static event Action<EnemyHealth> Defeated;
+    [Min(0)] public int manaReward = 3;
     public float coolDownReducer;
 
     void Awake()
@@ -96,9 +97,6 @@ public class EnemyHealth : MonoBehaviour
         if (zombieCountGO != null)
             ZombieCount = zombieCountGO.GetComponent<zombieCount>();
 
-        var tornadoGO = GameObject.Find("TornadoLauncher");
-        if (tornadoGO != null)
-            TornadoLaunch = tornadoGO.GetComponent<TornadoLaunch>();
 
         // Register with EnemyManager
         GameEvents.EnemySpawned(gameObject);
@@ -216,7 +214,7 @@ public class EnemyHealth : MonoBehaviour
         arenaDeath?.Invoke();
         this.HPSlider.SetActive(false);
         capsuleCollider.isTrigger = true;
-        TornadoLaunch.SetCoolDown(TornadoLaunch.timer + coolDownReducer);
+        Defeated?.Invoke(this);
         // Procedural toys have no animation event to finish their death.
         if (anim != null) anim.SetTrigger("Dead");
         else Invoke(nameof(StartSinking), .3f);

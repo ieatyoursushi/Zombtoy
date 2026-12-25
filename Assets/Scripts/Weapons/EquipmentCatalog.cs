@@ -7,6 +7,12 @@ using UnityEngine;
 public sealed class EquipmentCatalog : ScriptableObject
 {
     public WeaponDefinition[] weapons;
+    public SpellDefinition[] spells;
+    public ManaItem manaBottle;
+    [Min(0)] public float manaPerSecond = 1;
+    public SpellDefinition FindSpell(string id) =>
+        Array.Find(spells, s => s && s.id == id && s.prefab);
+
     public static EquipmentCatalog Current => Resources.Load<EquipmentCatalog>("ArenaEquipment");
 
     [Serializable]
@@ -57,6 +63,8 @@ public sealed class EquipmentCatalog : ScriptableObject
         if (!WeaponInventory.ValidLoadout(resolved)) resolved = weapons.Take(4).ToArray();
         var result = stored ?? new Loadout();
         result.guns = Array.ConvertAll(resolved, w => w ? w.id : "");
+        if (result.spells == null || result.spells.Length != 3 || result.spells.All(s => s == null))
+            result.spells = new[] { "tornado", "", "" };
         return result;
     }
 

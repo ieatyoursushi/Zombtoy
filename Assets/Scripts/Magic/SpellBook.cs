@@ -1,0 +1,67 @@
+using UnityEngine;
+
+// Slot clocks and the shared pool are owned by a single player for one run.
+[RequireComponent(typeof(PlayerHealth))]
+public sealed class SpellBook : MonoBehaviour
+{
+    readonly float[] readyAt = new float[3];
+    readonly SpellDefinition[] slots = new SpellDefinition[3];
+    readonly KeyCode[] keys = { KeyCode.Mouse1, KeyCode.Q, KeyCode.E };
+    PlayerHealth player;
+    EquipmentCatalog catalog;
+    float lastTick = -1;
+    public float Mana { get; private set; }
+    public SpellDefinition At(int i) => slots[i];
+    public KeyCode Binding(int i) => keys[i];
+    public float Remaining(int i) => Mathf.Max(0, readyAt[i] - Time.time);
+    public bool Ready(int i) => slots[i] && Mana >= slots[i].cost && Remaining(i) == 0;
+
+    public void Initialize(EquipmentCatalog source, GameObject tank)
+    {
+        catalog = source;
+        player = GetComponent<PlayerHealth>();
+        var saved = source.Read();
+        for (int i = 0; i < slots.Length; i++)
+            slots[i] = source.FindSpell(saved.spells[i]);
+        tank.transform.parent.gameObject.AddComponent<SpellBar>().Bind(this, tank);
+        player.OnPlayerDeath += EndRun;
+    }
+
+    void OnEnable() => EnemyHealth.Defeated += Award;
+    void OnDisable() => EnemyHealth.Defeated -= Award;
+    void OnDestroy()
+    {
+        if (player) player.OnPlayerDeath -= EndRun;
+    }
+    void EndRun() => enabled = false;
+    void Award(EnemyHealth target) => Restore(target.manaReward);
+
+    public void Restore(float amount)
+    {
+        if (player && !player.isDead && amount > 0) Mana = Mathf.Min(100, Mana + amount);
+    }
+
+    void Update()
+    {
+        if (!player || player.isDead || Time.timeScale <= 0) return;
+        // A first frame can include time spent loading the previous scene.
+        float now = Time.timeSinceLevelLoad;
+        if (lastTick >= 0) Restore(catalog.manaPerSecond * (now - lastTick));
+        lastTick = now;
+        for (int i = 0; i < slots.Length; i++)
+            if (Input.GetKeyDown(keys[i])) TryCast(i, transform.forward);
+    }
+
+    public bool TryCast(int i, Vector3 aim)
+    {
+        if ((uint)i >= slots.Length || !isActiveAndEnabled || !player || player.isDead ||
+            Time.timeScale <= 0 || !Ready(i)) return false;
+        var spell = slots[i];
+        aim.y = 0;
+        if (aim.sqrMagnitude < .001f) aim = transform.forward;
+        Mana -= spell.cost;
+        readyAt[i] = Time.time + spell.cooldown;
+        Instantiate(spell.prefab, transform.position, Quaternion.LookRotation(aim));
+        return true;
+    }
+}

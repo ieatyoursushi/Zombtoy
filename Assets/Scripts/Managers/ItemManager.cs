@@ -21,7 +21,7 @@ public class ItemManager : MonoBehaviour
         }
         RealSpawnTime = Random.Range(spawnTime, spawnTime * 3);
         InvokeRepeating("Spawn", 10, RealSpawnTime);
-        item.SetActive(true);
+        if (item.scene.IsValid()) item.SetActive(true);
     }
     void Spawn()
     {
@@ -35,6 +35,11 @@ public class ItemManager : MonoBehaviour
         {
             pickup.itemManager = this;
             pickup.gameObjectSpawnPoint = point;
+        }
+        else if (spawned.TryGetComponent<ManaItem>(out var mana))
+        {
+            mana.owner = this;
+            mana.point = point;
         }
         else if (spawned.TryGetComponent<HealthPotion>(out var potion))
             potion.gameObjectSpawnPoint = point;

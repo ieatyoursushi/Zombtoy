@@ -12,8 +12,19 @@ public class TornadoLaunch : MonoBehaviour {
  
     private void Awake()
     {
-        playerHealth = GameObject.Find("Player").GetComponent<PlayerHealth>(); 
+        playerHealth = GameObject.Find("Player").GetComponent<PlayerHealth>();
+        if (playerHealth.TryGetComponent<WeaponInventory>(out _))
+        {
+            // Level1 migrates the existing scene tank and has just one spell input handler.
+            var book = playerHealth.gameObject.AddComponent<SpellBook>();
+            book.Initialize(EquipmentCatalog.Current, Slider);
+            enabled = false;
+        }
+        else EnemyHealth.Defeated += LegacyKill;
+
     }
+    void LegacyKill(EnemyHealth enemy) => SetCoolDown(timer + enemy.coolDownReducer);
+    void OnDestroy() => EnemyHealth.Defeated -= LegacyKill;
     public void SetCoolDown(float coolDownReducer)
     {
         this.timer = coolDownReducer;

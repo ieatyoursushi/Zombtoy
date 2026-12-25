@@ -54,6 +54,7 @@ namespace Zombtoy.Arena
             }
             installed = NavMesh.AddNavMeshData(Data(Active));
             if (!installed.valid) throw new InvalidOperationException("Missing navigation for " + Active);
+            AddManaSupplies();
             // Native components can register before any managed Awake, regardless of execution order.
             foreach (var agent in openingAgents)
             {
@@ -175,6 +176,34 @@ namespace Zombtoy.Arena
             var tint = new MaterialPropertyBlock();
             tint.SetColor("_EmissionColor", color);
             lamp.GetComponent<MeshRenderer>().SetPropertyBlock(tint, 2);
+        }
+
+        void AddManaSupplies()
+        {
+            var catalog = EquipmentCatalog.Current;
+            if (!catalog || !catalog.manaBottle) return;
+            var hero = GameObject.FindGameObjectWithTag("Player");
+            var points = new System.Collections.Generic.List<Transform>();
+            var path = new NavMeshPath();
+            // Separate anchors and manager keep both original supply budgets intact.
+            Vector2[] locations = { new(-6, 4), new(4, 7), new(-7,-9), new(12,-4),
+                new(0, 24), new(17, 10), new(-14, -15), new(13,-21), new(-25,9), new(26,-12) };
+            foreach (var v in locations)
+            {
+                if (!NavMesh.SamplePosition(new Vector3(v.x, 0, v.y), out var hit, 2, NavMesh.AllAreas) ||
+                    !NavMesh.CalculatePath(hero.transform.position, hit.position, NavMesh.AllAreas, path) ||
+                    path.status != NavMeshPathStatus.PathComplete) continue;
+                var anchor = new GameObject("Mana point").transform;
+                anchor.SetParent(transform);
+                anchor.position = hit.position + Vector3.up * .42f;
+                points.Add(anchor);
+            }
+            var manager = new GameObject("Mana supplies").AddComponent<ItemManager>();
+            manager.playerHealth = hero.GetComponent<PlayerHealth>();
+            manager.spawnPoints = points.ToArray();
+            manager.item = catalog.manaBottle.gameObject;
+            manager.spawnTime = 7;
+            manager.MaximumItemNumber = 3;
         }
 
         static void PlaceSupplies()
