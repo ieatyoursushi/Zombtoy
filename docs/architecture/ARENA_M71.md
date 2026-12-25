@@ -24,7 +24,7 @@ Keys 1 and 3 have no effect. Use the existing settings menu to change bindings.
 - **R** starts a magazine reload. An empty active gun also starts one automatically if it has reserve.
   Switching cancels a pending reload before any rounds move. A pickup adds one magazine to every occupied slot's reserve up to its cap, even before first use.
 - The bottom bar shows the current bindings, weapon silhouettes and draw or reload progress.
-  The large ammo readout shows the current magazine and reserve. The HUD styling is provisional.
+  Each occupied slot shows its own magazine and reserve beneath the icon. The HUD styling is provisional.
 
 ## Add a weapon variant
 

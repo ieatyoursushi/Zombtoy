@@ -76,6 +76,13 @@ try
         Check(player.AmmoAt(i).Capacity == Mathf.Min(d.startingReserve + d.magazine, d.maxReserve)
               && player.AmmoAt(i).ammo == d.magazine, "initial refill " + d.id);
     }
+    await Task.Yield();
+    Check(!GameObject.Find("AmmoText"), "standalone ammo hidden");
+    for (int i = 0; i < defs.Length; i++)
+    {
+        var counter = bar.transform.Find($"Slot {i + 1}/Panel/Ammo").GetComponent<Text>();
+        Check(counter.text == $"{player.AmmoAt(i).ammo} / {player.AmmoAt(i).Capacity}", "slot ammo");
+    }
     Check(player.TryFire() && !player.TryFire(), "machine gun interval");
     Check(player.Equip(2) && !player.TryFire() && player.Equip(1) && player.Drawing, "interrupt draw");
     await Wait.Until(() => !player.Drawing);

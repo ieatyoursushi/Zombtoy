@@ -17,12 +17,13 @@ public sealed class WeaponBar : MonoBehaviour
     sealed class Cell
     {
         public Image frame, key, icon, progress;
-        public Text binding, label;
+        public Text binding, label, ammo;
+        public int rounds = -1, reserve = -1;
     }
 
     readonly Cell[] cells = new Cell[WeaponInventory.SlotCount];
     WeaponInventory inventory;
-    int shown = -1, rounds = -1, reserve = -1;
+    int shown = -1;
     Text action;
 
     static Image Box(Transform parent, string name, float x, float y, float w, float h, Color color)
@@ -58,6 +59,7 @@ public sealed class WeaponBar : MonoBehaviour
     public void Bind(WeaponInventory source)
     {
         inventory = source;
+        ammoText.gameObject.SetActive(false);
         for (int i = 0; i < cells.Length; i++)
         {
             var def = source.DefinitionAt(i);
@@ -72,8 +74,10 @@ public sealed class WeaponBar : MonoBehaviour
             cell.icon.sprite = def ? def.icon : null;
             cell.icon.preserveAspect = true;
             cell.icon.enabled = cell.icon.sprite;
-            cell.label = Label(panel, "Name", 0, cell.icon.enabled ? -30 : -9, 198, 35, 25);
+            cell.label = Label(panel, "Name", 0, def ? 13 : -9, 198, 35, 25);
             cell.label.text = def ? def.displayName : "Empty";
+            cell.label.enabled = !cell.icon.enabled;
+            if (def) cell.ammo = Label(panel, "Ammo", 0, -29, 198, 36, 32);
             cell.progress = Box(panel, "Progress", 0, -50, 208, 8, Warm);
             cell.progress.rectTransform.pivot = new Vector2(0, .5f);
             cell.progress.rectTransform.anchoredPosition = new Vector2(-104, -50);
@@ -92,12 +96,6 @@ public sealed class WeaponBar : MonoBehaviour
     {
         int index = inventory.ActiveIndex;
         var ammo = inventory.AmmoAt(index);
-        if (rounds != ammo.ammo || reserve != ammo.Capacity)
-        {
-            rounds = ammo.ammo;
-            reserve = ammo.Capacity;
-            ammoText.text = rounds + " / " + reserve;
-        }
         if (shown != index)
         {
             shown = index;
@@ -114,10 +112,22 @@ public sealed class WeaponBar : MonoBehaviour
             }
         }
         for (int i = 0; i < cells.Length; i++)
-            cells[i].binding.text = WeaponInventory.Binding(i);
+        {
+            var cell = cells[i];
+            cell.binding.text = WeaponInventory.Binding(i);
+            var magazine = inventory.AmmoAt(i);
+            if (!magazine) continue;
+            if (cell.rounds != magazine.ammo || cell.reserve != magazine.Capacity)
+            {
+                cell.rounds = magazine.ammo;
+                cell.reserve = magazine.Capacity;
+                cell.ammo.text = cell.rounds + " / " + cell.reserve;
+            }
+            cell.ammo.color = cell.rounds == 0 ? Warm : i == index ? Mint : Color.white;
+        }
 
         bool drawing = inventory.Drawing;
-        action.text = drawing ? "Drawing" : ammo.IsReloading ? "Reloading" : rounds == 0 ? "Out of ammo" : "";
+        action.text = drawing ? "Drawing" : ammo.IsReloading ? "Reloading" : ammo.ammo == 0 ? "Out of ammo" : "";
         var progress = cells[index].progress;
         progress.enabled = drawing || ammo.IsReloading;
         if (progress.enabled)
