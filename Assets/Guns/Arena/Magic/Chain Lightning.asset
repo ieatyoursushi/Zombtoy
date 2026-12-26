@@ -14,7 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SpellDefinition
   id: chain
   displayName: Chain Lightning
-  description: Stun up to five enemies for 2.25 s. Strike for 80 damage within 16 m. Each jump reaches 6 m and loses 25% damage.
+  description: Stun up to five enemies for 2.25 s. Strike for 80 damage within 16
+    m. Each jump reaches 6 m and loses 25% damage.
   prefab: {fileID: 1628744458893394, guid: e243632bb3aff9549abdcfcc2ef0c4f0, type: 3}
   icon: {fileID: 21300000, guid: 1cbf35f14aad5435a90155db03a290af, type: 3}
   castSound: {fileID: 8300000, guid: 71a64c19d999d47f5b91b3590a32faf4, type: 3}
@@ -29,6 +30,10 @@ MonoBehaviour:
   targets: 5
   jumpRange: 6
   retention: 0.75
+  stunSeconds: 2.25
+  dome: {fileID: 0}
+  emberPrefab: {fileID: 0}
+  trailSeconds: 2.5
+  burnTick: 9
   duration: 6
   reduction: 0.5
-  stunSeconds: 2.25

@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::WeaponDefinition
   id: shotgun
   displayName: Shotgun
-  archetype: Close range
+  archetype: Primary
   icon: {fileID: 21300000, guid: da33f04cbcbef40bd9e3fbf89753a069, type: 3}
   prefab: {fileID: 7767884385418545424, guid: 316086db60eff488395e6583e1841cea, type: 3}
   model: {fileID: 1052402483176915199, guid: 338e4dad8682d4240818a6b8a30d2bc7, type: 3}

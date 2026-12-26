@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::WeaponDefinition
   id: flame
   displayName: Flamethrower
-  archetype: Special
+  archetype: Special | Burn
   icon: {fileID: 21300000, guid: 690916051c4ad458ba066417e235cd96, type: 3}
   prefab: {fileID: 2254872612207325900, guid: d2e95fc3a00b849758f43b816512da7b, type: 3}
   model: {fileID: 5291424659693725186, guid: f558e3609a69245ff8f0b4d277f093a7, type: 3}

@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::WeaponDefinition
   id: sniper
   displayName: Sniper Rifle
-  archetype: Precision
+  archetype: Sniper
   icon: {fileID: 21300000, guid: f1742f9d5c4154a178d095d88ce03648, type: 3}
   prefab: {fileID: 4429968865434966001, guid: d67533de08d064e408d63b3146638472, type: 3}
   model: {fileID: 1395897273296259721, guid: 7e76c93157f224f27bb72e860e96816f, type: 3}

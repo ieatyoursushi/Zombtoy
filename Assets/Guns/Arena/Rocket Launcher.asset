@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::WeaponDefinition
   id: rocket-launcher
   displayName: Rocket Launcher
-  archetype: Explosive
+  archetype: Heavy
   icon: {fileID: 21300000, guid: 93aabae678c8d4d0d8a9f9914da42162, type: 3}
   prefab: {fileID: 7516913380989913112, guid: 313937a611d7b4da9a0741df98e3ac70, type: 3}
   model: {fileID: 6991017832816254407, guid: 865b8e7e0e7844c3eacb6151042d06b3, type: 3}

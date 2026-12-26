@@ -20,7 +20,7 @@ MonoBehaviour:
   castSound: {fileID: 0}
   accent: {fileID: 0}
   cost: 700
-  cooldown: 45
+  cooldown: 15
   effect: 0
   arcMaterial: {fileID: 0}
   visualScale: 1
@@ -29,5 +29,10 @@ MonoBehaviour:
   targets: 5
   jumpRange: 4
   retention: 0.75
+  stunSeconds: 2.25
+  dome: {fileID: 0}
+  emberPrefab: {fileID: 0}
+  trailSeconds: 2.5
+  burnTick: 9
   duration: 6
   reduction: 0.5
