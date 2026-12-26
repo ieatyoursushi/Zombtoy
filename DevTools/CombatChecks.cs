@@ -69,6 +69,14 @@ try
     Check(row.Select(x=>x.currentHealth).SequenceEqual(new[]{74,78,81,99}),
         "cryo line " +string.Join(",",row.Select(x=>x.currentHealth)));
     Check(!ice,"third hit expiry");
+    foreach(var victim in row.Take(3))
+    {
+        victim.SetMoveSpeed(4);
+        var speed=victim.GetComponent<UnityEngine.AI.NavMeshAgent>().speed;
+        Check(Mathf.Abs(speed-2.4f)<.001f,"slow retained after pace change "+speed);
+    }
+    await Seconds(1.35f);
+    Check(Mathf.Abs(row[0].GetComponent<UnityEngine.AI.NavMeshAgent>().speed-4)<.001f,"recover new speed");
     foreach(var victim in row) Object.Destroy(victim.gameObject);
     var nav=Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Zombunny.prefab"),
         original+forward*2,Quaternion.identity).GetComponent<EnemyHealth>();

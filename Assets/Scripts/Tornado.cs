@@ -94,8 +94,7 @@ public class Tornado : MonoBehaviour {
             {
                 // Always deal damage to all enemies
                 enemyHealth.TakeDamage(damageDrain, col.transform.position, this);
-                enemyHealth.SlowEffect_Duration(0.3f);
-                enemyHealth.SlowEffect(0.2f);
+                enemyHealth.SlowEffect(.2f,.3f);
             }
         }
         

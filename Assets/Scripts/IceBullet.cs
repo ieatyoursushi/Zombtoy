@@ -39,7 +39,7 @@ public class IceBullet : MonoBehaviour, IProjectile
             if (!pierced.Add(victim)) continue;
             int damage = Mathf.Max(1, Mathf.RoundToInt(DamagePerShot * Mathf.Pow(retention,pierced.Count-1)));
             victim.TakeDamage(damage,hit.point,this);
-            if (!victim.isDead) { victim.SlowEffect_Duration(1.5f); victim.SlowEffect(.6f); }
+            victim.SlowEffect(.6f,1.5f);
             if (pierced.Count >= maxTargets) { Stop(); return; }
         }
         transform.position = origin + forward * travel;

@@ -49,7 +49,7 @@ public class EnemyShooting : MonoBehaviour {
         {
             if (navMeshAgent != null && navMeshAgent.enabled)
             {
-                navMeshAgent.speed = 4f;
+                enemyHealth.SetMoveSpeed(4f);
             }
         }
         else if(Range.inRange)
@@ -80,7 +80,7 @@ public class EnemyShooting : MonoBehaviour {
             Instantiate(Projectile, shootPoint.position, shootPoint.rotation);
             if (navMeshAgent != null && navMeshAgent.enabled)
             {
-                navMeshAgent.speed = 2f;
+                enemyHealth.SetMoveSpeed(2f);
             }
             FireballSound.Play();
             FireballSound2.Play();

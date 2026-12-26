@@ -49,7 +49,7 @@ public class EnemyHealth : MonoBehaviour
         arenaDestroy = destroyed;
         attackAfter = Time.time + grace;
     }
-    bool effected = false;
+    float slowMultiplier = 1;
     bool isSinking;
     public GameObject Camera;
     public ParticleSystem hitParticles;
@@ -69,8 +69,7 @@ public class EnemyHealth : MonoBehaviour
     public GameObject HealthImage;
     private NavMeshAgent navMeshAgent;
     public float NavAgent_Speed;
-    float effects_Duration = 1.5f;
-    float timer;
+    float slowUntil;
     float navSpeed;
     float size;
     public GameObject HPSlider;
@@ -94,6 +93,7 @@ public class EnemyHealth : MonoBehaviour
         }
         capsuleCollider = GetComponent<CapsuleCollider>();
         navMeshAgent = gameObject.GetComponent<UnityEngine.AI.NavMeshAgent>();
+        if (navMeshAgent) navSpeed = NavAgent_Speed = navMeshAgent.speed;
         currentHealth = startingHealth;
 
         // Use safer lookups with null checks
@@ -104,11 +104,6 @@ public class EnemyHealth : MonoBehaviour
 
         // Register with EnemyManager
         GameEvents.EnemySpawned(gameObject);
-    }
-    public float SlowEffect_Duration(float effectDuration)
-    {
-        effects_Duration = effectDuration;
-        return effectDuration;
     }
     private void Start()
     {
@@ -125,13 +120,6 @@ public class EnemyHealth : MonoBehaviour
         {
             EnemyBar.maxValue = currentHealth;
         }
-        UnityEngine.AI.NavMeshAgent navAgent = gameObject.GetComponent<NavMeshAgent>();
-        if (navAgent != null && navAgent.enabled)
-        {
-            NavAgent_Speed = navAgent.speed;
-            navSpeed = NavAgent_Speed;
-        }
-        timer = effects_Duration;
         this.HPSlider.SetActive(false);
  
     }
@@ -147,19 +135,10 @@ public class EnemyHealth : MonoBehaviour
             Vector3 FacingDirection = Camera.transform.eulerAngles;
             EnemyBar.transform.rotation = Quaternion.Euler(FacingDirection);
         }
-        if (effected)
+        if (slowMultiplier < 1 && Time.time >= slowUntil)
         {
-            effects_Duration -= Time.deltaTime;
-        }
-        if (effects_Duration <= 0 && gameObject != null)
-        {
-            UnityEngine.AI.NavMeshAgent navAgent = gameObject.GetComponent<NavMeshAgent>();
-            if (navAgent != null && navAgent.enabled)
-            {
-                navAgent.speed = navSpeed;
-            }
-            effects_Duration = timer;
-            effected = false;
+            slowMultiplier = 1;
+            SetMoveSpeed(navSpeed);
         }
         if (EnemyBar != null)
         {
@@ -202,16 +181,22 @@ public class EnemyHealth : MonoBehaviour
             gameObject.layer = LayerMask.GetMask("Default");
         }
     }
-    public void SlowEffect(float amplifier)
+    // Ranged enemies change their base speed when they start or stop shooting.
+    // Preserve the active slow across those changes, including after a vortex releases them.
+    public void SetMoveSpeed(float speed)
     {
-        effected = true; // starts the countdown
-        UnityEngine.AI.NavMeshAgent navAgent = gameObject.GetComponent<NavMeshAgent>();
-        if (navAgent != null && navAgent.enabled)
-        {
-            navAgent.speed = navSpeed * amplifier;
-        }
-        effects_Duration = timer;
+        navSpeed = speed;
+        if (navMeshAgent) navMeshAgent.speed = speed * slowMultiplier;
     }
+
+    public void SlowEffect(float multiplier, float seconds)
+    {
+        if (isDead || seconds <= 0) return;
+        slowMultiplier = Mathf.Clamp01(multiplier);
+        slowUntil = Time.time + seconds;
+        SetMoveSpeed(navSpeed);
+    }
+
     void Death()
     {
         isDead = true;
