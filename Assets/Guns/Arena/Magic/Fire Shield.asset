@@ -20,8 +20,8 @@ MonoBehaviour:
   icon: {fileID: 21300000, guid: 57ec594ab23674e57b78d65b212f438b, type: 3}
   castSound: {fileID: 8300000, guid: ca679721d8a1b6243acc9a7ce566789b, type: 3}
   accent: {fileID: 8300000, guid: da5aeec65dfce4d449024607b399a5ec, type: 3}
-  cost: 400
-  cooldown: 12
+  cost: 500
+  cooldown: 20
   effect: 2
   arcMaterial: {fileID: 2100000, guid: 4ccf63db955aa4629bdf48b1ebe9ce4b, type: 2}
   visualScale: 1.24
@@ -31,4 +31,4 @@ MonoBehaviour:
   jumpRange: 4
   retention: 0.75
   duration: 6
-  reduction: 0.5
+  reduction: 0.8

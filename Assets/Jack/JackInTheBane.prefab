@@ -192,6 +192,10 @@ PrefabInstance:
         type: 3}
       insertIndex: -1
       addedObject: {fileID: 2454782932654684119}
+    - targetCorrespondingSourceObject: {fileID: 1643718517274890, guid: e3e08d052c2c54946a1f893d554c3579,
+        type: 3}
+      insertIndex: -1
+      addedObject: {fileID: -5025516124059977633}
   m_SourcePrefab: {fileID: 100100000, guid: e3e08d052c2c54946a1f893d554c3579, type: 3}
 --- !u!4 &2541624843979096750 stripped
 Transform:
@@ -215,9 +219,9 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 96d0c2749b70f44faad0062a2ab8f1a0, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Zombtoy.Jack.JackTackle
-  damage: 15
+  damage: 75
   range: 11
   windUp: 0.65
   flight: 1.25
@@ -231,3 +235,20 @@ MonoBehaviour:
   hopTime: 0.66
   strikeDamage: 8
   reach: 1.65
+--- !u!114 &-5025516124059977633
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2544743426947268576}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e15099f5ee559584089d5851df572def, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::EnemyAttack
+  timeBetweenAttacks: 0.5
+  attackDamage: 10
+  enemyHealth: {fileID: 0}
+  player: {fileID: 0}
+  playerHealth: {fileID: 0}
