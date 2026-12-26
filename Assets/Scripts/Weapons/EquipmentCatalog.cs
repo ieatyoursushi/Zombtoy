@@ -14,6 +14,7 @@ public sealed class EquipmentCatalog : ScriptableObject
     public WeaponDefinition[] weapons;
     public SpellDefinition[] spells;
     public ManaItem manaBottle;
+    public GameObject[] guideModels;
     [Min(0)] public float manaPerSecond = 10;
     public SpellDefinition FindSpell(string id) =>
         Array.Find(spells, s => s && s.id == id && s.prefab);
@@ -96,7 +97,8 @@ public sealed class EquipmentCatalog : ScriptableObject
         {
             result.spells = new string[3];
             int i = 0;
-            foreach (var spell in spells.Where(s => s && s.prefab).Take(3)) result.spells[i++] = spell.id;
+            foreach (var id in new[] { "tornado", "chain", "dash" })
+                if (FindSpell(id)) result.spells[i++] = id;
         }
         var seen = new System.Collections.Generic.HashSet<string>();
         for (int i = 0; i < result.spells.Length; i++)

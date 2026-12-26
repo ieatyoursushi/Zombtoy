@@ -14,8 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SpellDefinition
   id: dash
   displayName: Arcane Dash
-  description: Blink up to six metres toward the cursor. Pass through enemies and
-    stop at solid cover.
+  description: Blink up to six metres in your aim direction. Pass through enemies and stop at solid cover.
   prefab: {fileID: 100006, guid: 60bc526f4be1e044ab9e46340b82ffb3, type: 3}
   icon: {fileID: 21300000, guid: 0eaaa2b276bc64a8c9c7bc0477d5ee0b, type: 3}
   castSound: {fileID: 8300000, guid: d4ce301201a334c379aab5965408c0e8, type: 3}

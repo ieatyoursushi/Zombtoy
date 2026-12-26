@@ -100,7 +100,7 @@ try
             player.OnDamageTaken += amount => actual += amount;
             int hp = player.currentHealth;
             player.TakeDamage(20);
-            Check(hp - player.currentHealth == 10 && actual == 10, "actual shield damage");
+            Check(hp - player.currentHealth == 4 && actual == 4, "actual shield damage");
             var contact = Target(start + Vector3.right * 1.3f);
             await Seconds(.18f);
             Check(contact.currentHealth == 83, "one contact burn " + contact.currentHealth);
@@ -109,12 +109,13 @@ try
             var line = new[] { Target(start + Vector3.forward * 2), Target(start + Vector3.forward * 4),
                                Target(start + Vector3.forward * 6) };
             Check(b.TryCast(1, Vector3.forward), "chain");
+            Check(line.All(e=>e.Stunned), "all links stunned");
             var hpLine = line.Select(e => e.currentHealth).ToArray();
             Check(hpLine.SequenceEqual(new[]{19,39,54}), "chain falloff " + string.Join(",",hpLine));
             Check(!b.TryCast(0, Vector3.forward), "not enough mana");
             b.Restore(1000);
             Check(!b.TryCast(1, Vector3.forward) && b.TryCast(0, Vector3.forward), "independent cooldowns");
-            Check(b.Remaining(0) > 9 && b.Remaining(1) > b.At(1).cooldown - .25f && b.Remaining(2) > 10, "simultaneous clocks");
+            Check(b.Remaining(0) > 44 && b.Remaining(1) > b.At(1).cooldown - .25f && b.Remaining(2) > 10, "simultaneous clocks");
             await Seconds(6.1f);
             Check(!b.GetComponent<SpellActions>().Protected && b.Remaining(1) == 0 && b.Remaining(2) > 0, "expiry");
         }

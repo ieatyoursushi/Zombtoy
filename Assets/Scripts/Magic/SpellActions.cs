@@ -6,6 +6,7 @@ public sealed class SpellActions : MonoBehaviour
 {
     SpellDefinition shield;
     GameObject flames;
+    Material domeMaterial;
     float expires, nextBurn;
     readonly HashSet<EnemyHealth> visited = new HashSet<EnemyHealth>();
     public bool Protected => shield && Time.time < expires;
@@ -35,7 +36,7 @@ public sealed class SpellActions : MonoBehaviour
 
     void Ignite(SpellDefinition spell)
     {
-        if (flames) Destroy(flames);
+        ClearShield();
         shield = spell;
         expires = Time.time + spell.duration;
         nextBurn = Time.time;
@@ -47,6 +48,22 @@ public sealed class SpellActions : MonoBehaviour
         effect.transform.localRotation = Quaternion.Euler(90, 0, 0);
         effect.transform.localScale = Vector3.one * spell.visualScale;
 
+        if (spell.dome)
+        {
+            var shell = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            shell.name = "Ember dome";
+            shell.GetComponent<Collider>().enabled = false;
+            shell.transform.SetParent(flames.transform, false);
+            shell.transform.localPosition = Vector3.down * .27f;
+            shell.transform.localScale = new Vector3(2*spell.range, 3.32f, 2*spell.range);
+            domeMaterial = new Material(spell.dome);
+            shell.GetComponent<Renderer>().sharedMaterial = domeMaterial;
+        }
+        if (spell.emberPrefab)
+        {
+            if (!TryGetComponent<FireTrail>(out var trail)) trail = gameObject.AddComponent<FireTrail>();
+            trail.Begin(spell, expires);
+        }
         var glow = flames.AddComponent<Light>();
         glow.range = 3.9f;
         glow.color = new Color(1, .38f, .06f);
@@ -73,7 +90,7 @@ public sealed class SpellActions : MonoBehaviour
     void Update()
     {
         if (!flames || Time.timeScale == 0) return;
-        if (!Protected) { Destroy(flames); return; }
+        if (!Protected) { ClearShield(); return; }
         flames.transform.Rotate(Vector3.up, 105 * Time.deltaTime);
         if (Time.time < nextBurn) return;
         nextBurn = Time.time + .33f;
@@ -87,8 +104,11 @@ public sealed class SpellActions : MonoBehaviour
         }
     }
 
-    void OnDisable()
+    void OnDisable() => ClearShield();
+
+    void ClearShield()
     {
+        if (domeMaterial) Destroy(domeMaterial);
         if (flames) Destroy(flames);
         expires = 0;
     }
@@ -140,6 +160,7 @@ public sealed class SpellActions : MonoBehaviour
             visited.Add(closest);
             Arc(spell, from, end);
             closest.TakeDamage(Mathf.Max(1, Mathf.RoundToInt(spell.damage * Mathf.Pow(spell.retention, i))), end, this);
+            if (!closest.isDead) ArcStun.Apply(closest, spell, i == 0);
             from = end;
         }
         return visited.Count > 0;

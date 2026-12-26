@@ -37,7 +37,11 @@ public class EnemyHealth : MonoBehaviour
     Action arenaDeath, arenaDestroy;
     float attackAfter;
     bool rewardSent;
-    internal bool CanAttack => !isDead && Time.time >= attackAfter;
+    [SerializeField] bool resistImpact;
+    public bool ResistImpact => resistImpact;
+    internal float stunnedUntil;
+    public bool Stunned => Time.time < stunnedUntil;
+    internal bool CanAttack => !isDead && !Stunned && Time.time >= attackAfter;
 
     internal void BindArena(Action death, Action destroyed, float grace)
     {
@@ -155,7 +159,7 @@ public class EnemyHealth : MonoBehaviour
                 navAgent.speed = navSpeed;
             }
             effects_Duration = timer;
-            effected = true;
+            effected = false;
         }
         if (EnemyBar != null)
         {

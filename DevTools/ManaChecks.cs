@@ -92,10 +92,10 @@ try
         if (tornado)
         {
             book.Restore(1000);
-            Check(book.Mana == 1000 && book.TryCast(0, Vector3.forward) && book.Mana == 400 &&
+            Check(book.Mana == 1000 && book.TryCast(0, Vector3.forward) && book.Mana == 300 &&
                   Object.FindFirstObjectByType<Tornado>(), "cost and vortex");
             book.Restore(1000);
-            Check(!book.TryCast(0, Vector3.forward) && book.Remaining(0) > 9.9f, "full mana still locked");
+            Check(!book.TryCast(0, Vector3.forward) && book.Remaining(0) > 44.9f, "full mana still locked");
             var pause = Object.FindFirstObjectByType<Pause>();
             pause.pause();
             await Task.Yield();

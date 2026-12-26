@@ -233,8 +233,10 @@ MonoBehaviour:
   warningMaterial: {fileID: 2100000, guid: fe26cd452f6534322ae1ae6cbe98cfb7, type: 2}
   hopLength: 2.6
   hopTime: 0.66
-  strikeDamage: 8
-  reach: 1.65
+  strikeDamage: 10
+  reach: 2
+  strikeTime: 0.19
+  strikeRecovery: 0.25
 --- !u!114 &-5025516124059977633
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -242,7 +244,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2544743426947268576}
-  m_Enabled: 1
+  m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: e15099f5ee559584089d5851df572def, type: 3}
   m_Name: 

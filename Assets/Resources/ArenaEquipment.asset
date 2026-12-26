@@ -31,4 +31,19 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 7249354ed76ab444682f99a9f4f7937a, type: 2}
   manaBottle: {fileID: 4102556526432574617, guid: 795473fc23d544fe299089cdf77b44d4,
     type: 3}
+  guideModels:
+  - {fileID: 1907874210931316, guid: 4bc891fedf5d5ff4b96cb2cb31365814, type: 3}
+  - {fileID: 1640633572309532, guid: ab679a667fb71b24f8c6e33409e5c213, type: 3}
+  - {fileID: 6208929474316669512, guid: 795473fc23d544fe299089cdf77b44d4, type: 3}
+  - {fileID: 1643718517274890, guid: e3e08d052c2c54946a1f893d554c3579, type: 3}
+  - {fileID: 1989902018351608, guid: c526c94e757eed546b50bbb2927bca57, type: 3}
+  - {fileID: 1308340296318908, guid: 39972b5891073e64dbd4fadc0e3c8ca7, type: 3}
+  - {fileID: 1628870349897358, guid: d95020bb9f8b3564f82eccd779a6bdeb, type: 3}
+  - {fileID: 1820812333587096, guid: 6d1df42ef7f9ea342840c42e5590ee2c, type: 3}
+  - {fileID: 1254951700228524, guid: 09cb57dfe3bda974391a15c830a1773e, type: 3}
+  - {fileID: 2544743426947268576, guid: f5d9e1d7417e14e8585ac974badf795b, type: 3}
+  - {fileID: 1317625021469722, guid: 266f01beafc9c6f4189b5be361f294af, type: 3}
+  - {fileID: 1441062928654394, guid: fbf1f6c6b89868f4db0b65dad48a5a05, type: 3}
+  - {fileID: 1320729880273514, guid: 345b600ebc0bc0f479d0d3209d7e55be, type: 3}
+  - {fileID: 1981600937519674, guid: d066529bb94d95d4fbed707e8af180e7, type: 3}
   manaPerSecond: 10

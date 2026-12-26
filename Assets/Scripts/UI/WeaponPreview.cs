@@ -57,6 +57,68 @@ public sealed class WeaponPreview : MonoBehaviour, IDragHandler
         Rotate();
     }
 
+    // Copy only visual transforms and meshes. Neither AI nor pickup scripts run in the menu.
+    public void Replica(GameObject source)
+    {
+        if (item) { item.SetActive(false); Destroy(item); }
+        item = new GameObject("Replica pivot");
+        item.transform.SetParent(stage.transform,false);
+        item.transform.localPosition = Vector3.forward*4;
+        var map = new System.Collections.Generic.Dictionary<Transform,Transform>();
+        Transform Copy(Transform t)
+        {
+            if (map.TryGetValue(t,out var existing)) return existing;
+            var part = new GameObject(t.name);
+            part.layer=PreviewLayer;
+            var result=part.transform;
+            result.SetParent(t==source.transform ? item.transform : Copy(t.parent),false);
+            result.localScale=t.localScale;
+            if (t!=source.transform) { result.localRotation=t.localRotation; result.localPosition=t.localPosition; }
+            map.Add(t,result);
+            return result;
+        }
+        foreach (var original in source.GetComponentsInChildren<Renderer>(true))
+        {
+            if (!original.enabled || !original.gameObject.activeSelf) continue;
+            if (original is SkinnedMeshRenderer skin && skin.sharedMesh)
+            {
+                // Optimized imports hide their bones inside the Animator. Show the bind mesh.
+                if (skin.bones.Length==0)
+                {
+                    var visual=Copy(skin.transform).gameObject;
+                    visual.transform.localRotation=Quaternion.identity;
+                    visual.AddComponent<MeshFilter>().sharedMesh=skin.sharedMesh;
+                    visual.AddComponent<MeshRenderer>().sharedMaterials=skin.sharedMaterials;
+                    continue;
+                }
+                var clone=Copy(skin.transform).gameObject.AddComponent<SkinnedMeshRenderer>();
+                clone.sharedMesh=skin.sharedMesh;
+                clone.bones=System.Array.ConvertAll(skin.bones,b=>b?Copy(b):null);
+                clone.rootBone=skin.rootBone ? Copy(skin.rootBone) : null;
+                clone.sharedMaterials=skin.sharedMaterials;
+                clone.localBounds=skin.localBounds;
+                clone.updateWhenOffscreen=true;
+            }
+            else if (original is MeshRenderer && original.TryGetComponent<MeshFilter>(out var mesh) && mesh.sharedMesh)
+            {
+                var part=Copy(original.transform).gameObject;
+                part.AddComponent<MeshFilter>().sharedMesh=mesh.sharedMesh;
+                part.AddComponent<MeshRenderer>().sharedMaterials=original.sharedMaterials;
+            }
+        }
+        var renderers=item.GetComponentsInChildren<Renderer>();
+        if (renderers.Length==0) return;
+        var bounds=renderers[0].bounds;
+        foreach(var r in renderers) bounds.Encapsulate(r.bounds);
+        Copy(source.transform).position+=item.transform.position-bounds.center;
+        float size=Mathf.Max(.001f,Mathf.Max(bounds.extents.x,bounds.extents.y,bounds.extents.z));
+        item.transform.localScale=Vector3.one/size;
+        lens.orthographicSize=1.42f;
+        lens.aspect=495f/455;
+        yaw=155; pitch=11;
+        Rotate();
+    }
+
     void Rotate() => item.transform.localRotation =
         Quaternion.Euler(pitch, 0, 0) * Quaternion.Euler(0, yaw, 0);
 

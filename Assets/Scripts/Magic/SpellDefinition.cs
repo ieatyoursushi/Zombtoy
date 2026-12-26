@@ -21,7 +21,12 @@ public sealed class SpellDefinition : ScriptableObject
     [Min(1)] public int targets = 5;
     [Min(.1f)] public float jumpRange = 4;
     [Range(0, 1)] public float retention = .75f;
+    [Min(.1f)] public float stunSeconds = 2.25f;
     [Header("Fire Shield")]
+    public Shader dome;
+    public GameObject emberPrefab;
+    [Min(.1f)] public float trailSeconds = 2.5f;
+    [Min(1)] public int burnTick = 9;
     [Min(0)] public float duration = 6;
     [Range(0,1)] public float reduction = .5f;
 }

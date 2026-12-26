@@ -1,138 +1,67 @@
-﻿using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
-using UnityEngine.AI;
-using UnityEngine.Purchasing;
-/// <summary>
-/// base player shooting fireArm interface-implementation script to choose from out of playershooting and projectile-launcher (dev name)
-/// </summary>
-public class IceBullet : MonoBehaviour, IProjectile {
-    public float speed;
-    public int DamagePerShot;
-    RaycastHit shot;
-    public bool hit = false;
+
+public class IceBullet : MonoBehaviour, IProjectile
+{
+    public float speed = 5;
+    public int DamagePerShot = 25;
+    [Min(1)] public int maxTargets = 3;
+    [Range(0,1)] public float retention = .85f;
+    public float startSeek = 1.5f, maxSeek = 6, growSeconds = .85f;
+    public float turnRate = 440, lifetime = 1.6f;
     public bool collided { get; set; }
-    bool found_Target = false;
-    bool effected = false;
-    private GameObject firstperson;
-    bool rotating = false;
-    bool inRange = false;
-    public GameObject target;
-    public float NavAgent_Speed;
-    float timer;
-    LayerMask mask;
-    // Use this for initialization
-    void Start()
-    {
-        firstperson = GameObject.Find("FirstPerson");
-        this.target = null;
-        collided = false;
-    } 
-	void Trail()
-    {
-        gameObject.GetComponent<TrailRenderer>().enabled = true;
-    }
-	// Update is called once per frame
+    public float SeekRadius => Mathf.Lerp(startSeek, maxSeek, age / Mathf.Max(.01f, growSeconds));
+    readonly HashSet<EnemyHealth> pierced = new HashSet<EnemyHealth>();
+    float age;
+    public float barrel;
+    static int Mask => ArenaAim.Mask;
+
+    void FixedUpdate() => velocity();
+
     public void velocity()
     {
-        Vector3 bulletMovement = new Vector3(0f, 0f, speed);
-        if (!collided)
+        if (collided) return;
+        float dt = Time.fixedDeltaTime;
+        age += dt;
+        if (age >= lifetime) { Stop(); return; }
+        var origin = transform.position - transform.forward * barrel;
+        // Include the muzzle in the first sweep so a wall at the grip still blocks the shot.
+        if (barrel == 0) Steer(origin, dt);
+        float travel = speed * speed * dt + barrel;
+        barrel = 0;
+        Vector3 forward = transform.forward;
+        var contacts = Physics.SphereCastAll(origin,.102f,forward,travel,Mask,QueryTriggerInteraction.Collide);
+        System.Array.Sort(contacts, (a,b)=>a.distance.CompareTo(b.distance));
+        foreach (var hit in contacts)
         {
-            //equivalency
-            this.transform.Translate(bulletMovement * speed * Time.deltaTime);
+            if (hit.collider.transform.IsChildOf(transform) || !ArenaAim.Solid(hit.collider, out var victim)) continue;
+            if (!victim) { Stop(); return; }
+            if (!pierced.Add(victim)) continue;
+            int damage = Mathf.Max(1, Mathf.RoundToInt(DamagePerShot * Mathf.Pow(retention,pierced.Count-1)));
+            victim.TakeDamage(damage,hit.point,this);
+            if (!victim.isDead) { victim.SlowEffect_Duration(1.5f); victim.SlowEffect(.6f); }
+            if (pierced.Count >= maxTargets) { Stop(); return; }
         }
+        transform.position = origin + forward * travel;
     }
-	void FixedUpdate () {
-        velocity();
-        attack();
-        if(rotating && target != null)
-        {
-            Rotate();
-        }
-    }
-    private void Update()
-    {
-        
-    }
-    void attack()
-    {
-        LayerMask mask = LayerMask.GetMask("Shootable");
-        if (Physics.Raycast(transform.position, transform.forward, out shot, 1f, mask) && hit == false)
-        {
-            inRange = true;
-            collided = true;
-            EnemyHealth enemyHealth = shot.collider.GetComponent<EnemyHealth>();
-            if (enemyHealth != null)
-            {
-                enemyHealth.TakeDamage(DamagePerShot, shot.point, this);
-                if (target != null)
-                {
-                    if (!effected)
-                    {
-                        enemyHealth.SlowEffect_Duration(1.5f);
-                        enemyHealth.SlowEffect(0.6f); // enemy only keeps 55% of its speed
-                        effected = true;
-                    }
-                }
-                hit = true;
-            }
-        }
-        if (collided)
-        {
-            Destroy(gameObject);
-        }
-    }
-    private void OnTriggerEnter(Collider col)
-    {
-        EnemyHealth enemyHealth = col.GetComponent<EnemyHealth>();
-        if (enemyHealth != null)
-        {
-            target = col.gameObject;
- 
-            if (target != null && !enemyHealth.isDead)
-            {
-                rotating = true;
-            }
-        }
 
-    }
-    /*
-    void homing()
+    void Steer(Vector3 origin,float dt)
     {
-        inRange = true;
-        LayerMask mask = LayerMask.GetMask("Shootable");
-        if (Physics.SphereCast(this.transform.position, 2f, this.transform.forward * speed * 2f * Time.deltaTime, out this.shootHit, 2f, mask) && !found_Target)
+        float best = float.PositiveInfinity;
+        Vector3 dir = transform.forward;
+        foreach (var c in Physics.OverlapSphere(origin,SeekRadius,Mask,QueryTriggerInteraction.Collide))
         {
-            EnemyHealth enemyHealth = shootHit.collider.GetComponent<EnemyHealth>();
-            if (enemyHealth != null && found_Target == false)
-            {
-               
-                found_Target = true;
-            }
-            if (enemyHealth != null)
-            {
-                if (target != null && !enemyHealth.isDead )
-                {
-                    this.Rotate();
-                }
-            }
+            if (!ArenaAim.Solid(c,out var enemy) || !enemy || pierced.Contains(enemy)) continue;
+            Vector3 delta = c.bounds.center-origin;
+            delta.y=0;
+            float dot = Vector3.Dot(delta.normalized,transform.forward);
+            float rank = delta.magnitude + 2*(1-dot);
+            if (dot < .35f || rank >= best || ArenaAim.Covered(origin,delta)) continue;
+            best = rank;
+            dir = delta.normalized;
         }
-        else
-        {
-            inRange = false;
-        }
+        transform.forward = Vector3.RotateTowards(transform.forward,dir,turnRate*Mathf.Deg2Rad*dt,0);
     }
-    */
-    void Rotate()
-    {
 
-        Vector3 lookDir = target.transform.position - gameObject.transform.position;
-        if (firstperson == null)
-        {
-            lookDir.y = 0f;
-        }
-        gameObject.transform.localRotation = Quaternion.LookRotation(lookDir);
-        transform.position += 3 * lookDir * Time.deltaTime;
-    }
- 
+    void Stop() { collided=true; Destroy(gameObject); }
 }

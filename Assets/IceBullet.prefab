@@ -50,9 +50,14 @@ MonoBehaviour:
   pistolTransform: {fileID: 0}
   speed: 5
   DamagePerShot: 20
-  hit: 0
-  target: {fileID: 0}
-  NavAgent_Speed: 0
+  maxTargets: 3
+  retention: 0.85
+  startSeek: 1.5
+  maxSeek: 6
+  growSeconds: 0.85
+  turnRate: 440
+  lifetime: 1.6
+  barrel: 0
 --- !u!96 &96785163281523448
 TrailRenderer:
   serializedVersion: 3

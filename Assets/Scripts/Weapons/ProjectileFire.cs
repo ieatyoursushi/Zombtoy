@@ -11,7 +11,11 @@ public sealed class ProjectileFire : MonoBehaviour, IWeaponFire
         var shot = Instantiate(projectile, transform.position, transform.rotation);
         if (shot.TryGetComponent<Rocket>(out var rocket))
             rocket.LaunchFromGrip(weapon.directDamage, weapon.muzzleOffset.z);
-        if (shot.TryGetComponent<IceBullet>(out var ice)) ice.DamagePerShot = weapon.directDamage;
+        if (shot.TryGetComponent<IceBullet>(out var ice))
+        {
+            ice.DamagePerShot = weapon.directDamage;
+            ice.barrel = weapon.muzzleOffset.z;
+        }
         GetComponent<AudioSource>().Play();
     }
 }

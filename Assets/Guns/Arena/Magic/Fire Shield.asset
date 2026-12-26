@@ -14,8 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SpellDefinition
   id: shield
   displayName: Fire Shield
-  description: Take half damage for six seconds. Flames burn nearby enemies for 16
-    damage every third of a second.
+  description: Block 80% of damage for 6 s. Nearby enemies take 16 damage every third of a second. Your fiery trail keeps enemies burning.
   prefab: {fileID: 1727626132299242, guid: b0bc1b6b391734647b9bb142bafc0819, type: 3}
   icon: {fileID: 21300000, guid: 57ec594ab23674e57b78d65b212f438b, type: 3}
   castSound: {fileID: 8300000, guid: ca679721d8a1b6243acc9a7ce566789b, type: 3}
@@ -32,3 +31,7 @@ MonoBehaviour:
   retention: 0.75
   duration: 6
   reduction: 0.8
+  dome: {fileID: 4800000, guid: c747fb8f74cb4e1999a9426437e9693d, type: 3}
+  emberPrefab: {fileID: 100002, guid: 9fdb9361d90a0c64688ffb3004e8682c, type: 3}
+  trailSeconds: 2.5
+  burnTick: 9

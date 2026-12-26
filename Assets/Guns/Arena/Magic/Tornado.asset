@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SpellDefinition
   id: tornado
   displayName: Tornado
-  description: Pull lighter enemies together in a moving vortex.
+  description: Pull lighter enemies into a moving vortex for up to 6.2 seconds.
   prefab: {fileID: 1265294356284698, guid: 8446c159e204c1c45a0ab6d2820df6c6, type: 3}
   icon: {fileID: 21300000, guid: 33d9f02f7ca0abe489e83e64c23b299f, type: 3}
   castSound: {fileID: 0}

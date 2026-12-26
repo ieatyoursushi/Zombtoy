@@ -9,6 +9,15 @@ public sealed class SpellBar : MonoBehaviour
     readonly Text[] labels = new Text[3];
     SpellBook book;
     RectTransform balance;
+    Image fill, halo;
+    float flash;
+
+    void Pulse(float amount)
+    {
+        flash = Mathf.Max(flash, Mathf.Sqrt(Mathf.Clamp01(amount/250)));
+    }
+
+    void OnDestroy() { if (book) book.Collected -= Pulse; }
 
     public void Bind(SpellBook owner, GameObject tank)
     {
@@ -24,7 +33,15 @@ public sealed class SpellBar : MonoBehaviour
         var area = (RectTransform)hp.fillRect.parent;
         track.offsetMin = new Vector2(area.offsetMin.x + hp.fillRect.offsetMin.x, 1);
         track.offsetMax = new Vector2(area.offsetMax.x + hp.fillRect.offsetMax.x, 10);
+        book.Collected += Pulse;
+        halo = Band(track, "Glow", Color.clear).GetComponent<Image>();
+        halo.rectTransform.anchorMin = Vector2.zero;
+        halo.rectTransform.anchorMax = Vector2.one;
+        halo.rectTransform.offsetMin = new Vector2(-5,-6);
+        halo.rectTransform.offsetMax = new Vector2(5,6);
+        halo.rectTransform.pivot = new Vector2(0,.5f);
         balance = Band(track, "Fill", new Color32(57, 212, 255, 255));
+        fill = balance.GetComponent<Image>();
         balance.anchorMin = Vector2.zero;
         balance.anchorMax = Vector2.one;
         balance.offsetMin = Vector2.one;
@@ -84,6 +101,10 @@ public sealed class SpellBar : MonoBehaviour
     {
         if (!book || !book.enabled) return;
         balance.localScale = new Vector3(book.Mana / SpellBook.MaxMana, 1, 1);
+        halo.rectTransform.localScale = new Vector3(balance.localScale.x, .6f + flash,1);
+        halo.color = new Color(.17f,.84f,1,flash*.55f);
+        fill.color = Color.Lerp(new Color32(57,212,255,255), Color.white, flash*1.6f);
+        flash = Mathf.MoveTowards(flash, 0, Time.deltaTime*1.35f);
         for (int i = 0; i < 3; ++i)
         {
             var spell = book.At(i);

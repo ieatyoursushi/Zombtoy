@@ -6,7 +6,7 @@ using UnityEngine.Events;
 using UnityEngine.EventSystems;
 
 // Lives only on the main menu. All edits belong to the draft until Save.
-public sealed class Armory : MenuSheet
+public sealed partial class Armory : MenuSheet
 {
     EquipmentCatalog catalog;
     EquipmentCatalog.Loadout draft;
@@ -99,7 +99,7 @@ public sealed class Armory : MenuSheet
         Label(bg, "Armory", -596, 432, 510, 84, Color.white, true);
         weaponTab = ButtonAt(bg, "Weapons", -237, 438, 247, 75, Guns, true);
         spellTab = ButtonAt(bg, "Spells", 28, 438, 247, 75, Spells);
-        statsTab = ButtonAt(bg, "Player", 260, 438, 184, 75, Stats);
+        statsTab = ButtonAt(bg, "Info", 260, 438, 184, 75, Stats);
         spellTab.interactable = spells.Length > 0;
         ButtonAt(bg, "Cancel", 460, 438, 185, 75, Close);
         ButtonAt(bg, "Save loadout", 713, 438, 278, 75, Save, true);
@@ -122,17 +122,18 @@ public sealed class Armory : MenuSheet
         Style(statsTab,true);
         Style(weaponTab,false);
         Style(spellTab,false);
+        GuideTabs(0);
         string[] titles = { "HEALTH", "MANA CAPACITY", "MANA REGEN", "WEAPON SLOTS", "SPELL SLOTS", "MANA BOTTLE" };
         string[] values = { "500 HP", SpellBook.MaxMana.ToString(), $"+{catalog.manaPerSecond} / s",
             draft.guns.Length.ToString(), draft.spells.Length.ToString(), $"+{catalog.manaBottle.amount}" };
         for(int i=0;i<titles.Length;i++)
         {
-            float x=(i%3-1)*575, y=147-(i/3)*270;
+            float x=(i%3-1)*575, y=85-(i/3)*270;
             Box(page,"Stat",x,y,543,241,new Color32(13,22,30,236));
             Label(page,titles[i],x,y+54,487,33,Gold,true,true);
             Label(page,values[i],x,y-30,487,71,Color.white,true,true);
         }
-        Label(page,"Movement speed depends on the weapon in your hand.",0,-340,1500,34,Dim,false,true);
+        Label(page,"Movement speed depends on the weapon in your hand.",0,-375,1500,34,Dim,false,true);
     }
 
     void Guns()

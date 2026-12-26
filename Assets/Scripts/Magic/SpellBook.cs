@@ -56,9 +56,13 @@ public sealed class SpellBook : MonoBehaviour
     }
     void Award(EnemyHealth target) => Restore(target.manaReward);
 
-    public void Restore(float amount)
+    public event System.Action<float> Collected;
+    public void Restore(float amount, bool collected = true)
     {
-        if (player && !player.isDead && amount > 0) Mana = Mathf.Min(MaxMana, Mana + amount);
+        if (!player || player.isDead || amount <= 0) return;
+        float before = Mana;
+        Mana = Mathf.Min(MaxMana, Mana + amount);
+        if (collected && Mana > before) Collected?.Invoke(Mana-before);
     }
 
     void Update()
@@ -66,7 +70,7 @@ public sealed class SpellBook : MonoBehaviour
         if (!player || player.isDead || Time.timeScale <= 0) return;
         // A first frame can include time spent loading the previous scene.
         float now = Time.timeSinceLevelLoad;
-        if (lastTick >= 0) Restore(catalog.manaPerSecond * (now - lastTick));
+        if (lastTick >= 0) Restore(catalog.manaPerSecond * (now - lastTick), false);
         lastTick = now;
         for (int i = 0; i < slots.Length; i++)
             if (Input.GetKeyDown(keys[i])) TryCast(i, movement ? movement.CursorDirection() : transform.forward);
@@ -83,7 +87,7 @@ public sealed class SpellBook : MonoBehaviour
         readyAt[i] = Time.time + spell.cooldown;
         if (!actions.Cast(spell, aim.normalized))
         {
-            Restore(spell.cost);
+            Restore(spell.cost, false);
             readyAt[i] = 0;
             return false;
         }

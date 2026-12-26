@@ -42,6 +42,8 @@ public class Rocket : MonoBehaviour, IBlast, IProjectile {
     public float DestroyTime;
     public float explodeRadius;
     // Use this for initialization
+    [Min(0)] public float directPush = 3;
+    EnemyHealth directVictim;
     void Start () {
         playerTransform = GameObject.Find("Player");
  
@@ -80,6 +82,7 @@ public class Rocket : MonoBehaviour, IBlast, IProjectile {
             else
             {
                 ExplosionSound.Play();
+                directVictim = target;
                 if (target) target.TakeDamage(directHitDMG, contact.point, this);
             }
             collided = true;
@@ -95,6 +98,8 @@ public class Rocket : MonoBehaviour, IBlast, IProjectile {
         {
 
             Explode();
+            if (arena && directVictim && !directVictim.isDead && !directVictim.ResistImpact)
+                ImpactMotion.Push(directVictim, transform.forward, directPush);
             exploded = true;
 
             this.gameObject.GetComponent<MeshRenderer>().enabled = false;

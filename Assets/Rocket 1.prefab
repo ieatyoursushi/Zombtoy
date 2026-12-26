@@ -19356,6 +19356,7 @@ MonoBehaviour:
     m_Bits: 512
   ExplosionSound: {fileID: 0}
   directHitDMG: 50
+  directPush: 3
   radiusDMG: 99
   outerRadiusDMG: 50
   outerRadius: 4.5

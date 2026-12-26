@@ -39,7 +39,8 @@ namespace Zombtoy.Jack
         readonly Collider[] overlaps = new Collider[32];
         readonly RaycastHit[] hits = new RaycastHit[32];
         bool interrupted, kinematic;
-        const float StrikeTime = .32f;
+        [Min(.05f)] public float strikeTime = .19f;
+        [Min(.05f)] public float strikeRecovery = .25f;
 
         void Awake()
         {
@@ -110,14 +111,15 @@ namespace Zombtoy.Jack
                     if (t >= 1 || hopDistance < .001f) Enter(Phase.Waiting);
                     break;
                 case Phase.Strike:
-                    float swing = Mathf.Clamp01(elapsed / StrikeTime);
+                    float swing = Mathf.Clamp01(elapsed / strikeTime);
                     model.localPosition = Vector3.forward * (.26f * Mathf.Sin(Mathf.PI * swing));
                     if (swing >= 1)
                     {
                         if (InReach(transform.position, reach) &&
                             Vector3.Dot(direction, Flat(player.transform.position - transform.position)) >= 0)
                             player.TakeDamage(strikeDamage, gameObject);
-                        Enter(Phase.Recover);
+                        Enter(Phase.Waiting);
+                        elapsed = -strikeRecovery;
                     }
                     break;
                 case Phase.Winding:
