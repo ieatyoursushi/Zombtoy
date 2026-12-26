@@ -15,6 +15,11 @@ public static class SpellSlots
     {
         string value = key.ToString().ToLowerInvariant().Replace("alpha", "");
         if (key >= KeyCode.Mouse1 && key <= KeyCode.Mouse5) value = "mouse " + ((int)key - (int)KeyCode.Mouse0);
+        if (key == KeyCode.Alpha5 || key == KeyCode.Alpha6)
+        {
+            var catalog = EquipmentCatalog.Current;
+            if (catalog && (int)key - (int)KeyCode.Alpha0 <= catalog.SlotCount) return false;
+        }
         if (key == KeyCode.LeftAlt) value = "left alt";
         if (key == KeyCode.LeftControl) value = "left ctrl";
         return Options.Contains(key) && !new[] { "w", "a", "s", "d", "v", Keybinds.slot1Bind,

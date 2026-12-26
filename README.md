@@ -14,7 +14,7 @@ Zombtoy is a zombie survival game built in Unity featuring multiple game modes, 
 
 - **Multiple and or Dynamic/Scenic Camera Perspectives**: Switch between isometric and first-person views
 - **Diverse Enemy Types**: Fight zom-soldiers, giant/mutant zombtoys, bosses, zomtoys with varying spells / ranged attacks, ect.
-- **Arena weapons** include the Machine Gun, Shotgun, Rocket Launcher and Cryo Pistol.
+- **Arena weapons** include the Machine Gun, Shotgun, Rocket Launcher, Cryo Pistol, Flamethrower, Sniper Rifle and Katana.
 - **Health & Stamina System**: Player vitals management (live legacy implementation; refactored component-split version awaiting migration)
 - **Backend (current)**: Local and online high score tracking
 - **Backend (future)**: full implementation of a multiplayer / CO-OP system wth user-profiles and a basic anticheat.
@@ -158,7 +158,7 @@ The game includes a .NET Minimal API for score tracking and multiplayer preparat
 - **PlayerHealth**: Health and stamina management with event integration (legacy version is what runs; refactored split exists but is not yet wired in)
 - **EnemyManager**: Centralized enemy spawning and lifecycle management
 - **ScoreManager**: Score tracking and high score persistence
-- **[Arena equipment](docs/architecture/ARENA_M7.md)** lets you rotate weapon models and save one to four unique guns and up to three spells in the main menu Armory. Level3 retains its legacy Inventory.
+- **[Arena equipment](docs/architecture/ARENA_M7.md)** lets you rotate weapon models and save up to four unique weapons by default and up to three spells in the main menu Armory. Level3 retains its legacy Inventory.
 - **ItemManager**: Centralized item spawn-management in the game scene.
 
 > 📌 For the honest per-file breakdown of what is active vs dormant, see [`docs/CODE_MAP.md`](docs/CODE_MAP.md).
@@ -186,7 +186,7 @@ See [`docs/README.md`](docs/README.md) for the documentation index: [`docs/CODE_
 - **Shift** - Sprint
 - **Space** - Jump (first-person mode)
 - **F** - Flashlight toggle
-- **1–4** - Select an occupied weapon slot in Level1
+- **1–4** - Select an occupied weapon slot in Level1. Set Weapon Slots on `Assets/Resources/ArenaEquipment.asset` to 5 or 6 to enable the extra number keys and scrolling bar.
 - **Right click, Q, E** - Cast Tornado, Chain Lightning and Fire Shield by default in Level1. Use Armory → Spells before a run to equip Arcane Dash or change bindings.
 - **Mana** starts at 0/100. Active play, kills and blue bottles refill it. Each spell also has a separate cooldown.
 

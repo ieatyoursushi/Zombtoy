@@ -10,6 +10,11 @@ public sealed class SpellBook : MonoBehaviour
     PlayerHealth player;
     PlayerMovement movement;
     SpellActions actions;
+    AudioSource sound;
+    public void PlayCue(AudioClip clip)
+    {
+        if (clip && sound) sound.PlayOneShot(clip, .58f);
+    }
     EquipmentCatalog catalog;
     float lastTick = -1;
     public float Mana { get; private set; }
@@ -22,6 +27,9 @@ public sealed class SpellBook : MonoBehaviour
     {
         catalog = source;
         player = GetComponent<PlayerHealth>();
+        sound = gameObject.AddComponent<AudioSource>();
+        sound.playOnAwake = false;
+        sound.outputAudioMixerGroup = GetComponent<AudioSource>()?.outputAudioMixerGroup;
         movement = GetComponent<PlayerMovement>();
         actions = gameObject.AddComponent<SpellActions>();
         var saved = source.Read();
@@ -78,6 +86,8 @@ public sealed class SpellBook : MonoBehaviour
             readyAt[i] = 0;
             return false;
         }
+        PlayCue(spell.castSound);
+        PlayCue(spell.accent);
         return true;
     }
 }

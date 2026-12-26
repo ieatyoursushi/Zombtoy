@@ -23,6 +23,12 @@ MonoBehaviour:
   flashPrefab: {fileID: 0}
   directDamage: 20
   flashColor: {r: 0.23, g: 0.92, b: 1, a: 1}
+  movementScale: 1.08
+  supply: 0
+  continuous: 0
+  reach: 0
+  arc: 0
+  burnDamage: 0
   pelletCount: 9
   pelletDamage: 20
   pelletSpeed: 19

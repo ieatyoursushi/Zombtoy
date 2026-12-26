@@ -23,6 +23,12 @@ MonoBehaviour:
   flashPrefab: {fileID: 0}
   directDamage: 50
   flashColor: {r: 1, g: 0.26, b: 0.06, a: 1}
+  movementScale: 0.8
+  supply: 0
+  continuous: 0
+  reach: 0
+  arc: 0
+  burnDamage: 0
   pelletCount: 9
   pelletDamage: 20
   pelletSpeed: 19
@@ -34,8 +40,8 @@ MonoBehaviour:
   magazine: 3
   startingReserve: 6
   maxReserve: 24
-  reloadSeconds: 3
-  shotInterval: 1.5
+  reloadSeconds: 2.45
+  shotInterval: 1.3
   drawClip: {fileID: 7400000, guid: d96f7655347694776bf86c1b46b37179, type: 2}
   overrideDrawTime: 0
   drawSeconds: 0.5

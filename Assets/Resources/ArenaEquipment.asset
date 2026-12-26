@@ -12,11 +12,15 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 361453909bfb24889acc6a4b413671d4, type: 3}
   m_Name: ArenaEquipment
   m_EditorClassIdentifier: Assembly-CSharp::EquipmentCatalog
+  weaponSlots: 4
   weapons:
   - {fileID: 11400000, guid: cd6a8e3d28d36446d8d645e432ee71c5, type: 2}
   - {fileID: 11400000, guid: 7064f0c5af21343ec86ccbf3a9ec6df3, type: 2}
   - {fileID: 11400000, guid: 6c765d858ddc34a3eadb68dfd8afe70f, type: 2}
   - {fileID: 11400000, guid: 83d0b51a7b5064878acd3fa0f3d24689, type: 2}
+  - {fileID: 11400000, guid: e0a9d8635371e486582614cb4005dc7c, type: 2}
+  - {fileID: 11400000, guid: eda246e85964a4d60bfde5aa5193dbf9, type: 2}
+  - {fileID: 11400000, guid: 06afdba0a70884724abbc4b4683928f1, type: 2}
   spells:
   - {fileID: 11400000, guid: 90e27ad775ce2424ba484b051b4596e9, type: 2}
   - {fileID: 11400000, guid: d547c44f7528a4ce297172277efa1394, type: 2}

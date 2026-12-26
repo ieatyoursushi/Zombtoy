@@ -24,6 +24,12 @@ MonoBehaviour:
     type: 3}
   directDamage: 12
   flashColor: {r: 1, g: 0.8, b: 0.22, a: 1}
+  movementScale: 1
+  supply: 0
+  continuous: 0
+  reach: 0
+  arc: 0
+  burnDamage: 0
   pelletCount: 9
   pelletDamage: 20
   pelletSpeed: 19

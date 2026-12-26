@@ -6,6 +6,9 @@ using UnityEngine;
 [CreateAssetMenu(menuName = "Zombtoy/Equipment catalog")]
 public sealed class EquipmentCatalog : ScriptableObject
 {
+    [Range(4,6), Tooltip("Number of positions in a run. The HUD always shows four at a time.")]
+    public int weaponSlots = 4;
+    public int SlotCount => Mathf.Clamp(weaponSlots, 4, 6);
     public WeaponDefinition[] weapons;
     public SpellDefinition[] spells;
     public ManaItem manaBottle;
@@ -41,10 +44,10 @@ public sealed class EquipmentCatalog : ScriptableObject
 
     public WeaponDefinition[] Resolve(Loadout data)
     {
-        var result = new WeaponDefinition[WeaponInventory.SlotCount];
+        var result = new WeaponDefinition[SlotCount];
         var ids = new System.Collections.Generic.HashSet<string>();
-        if (data?.guns?.Length == result.Length)
-            for (int i = 0; i < result.Length; i++)
+        if (data?.guns != null)
+            for (int i = 0; i < Mathf.Min(result.Length, data.guns.Length); i++)
                 if (ids.Add(data.guns[i])) result[i] = FindGun(data.guns[i]);
         return result;
     }
@@ -63,7 +66,7 @@ public sealed class EquipmentCatalog : ScriptableObject
         var resolved = Resolve(stored);
         if (!WeaponInventory.ValidLoadout(resolved))
         {
-            resolved = new WeaponDefinition[WeaponInventory.SlotCount];
+            resolved = new WeaponDefinition[SlotCount];
             var valid = weapons.Where(w => w && w.IsValid).GroupBy(w => w.id).Select(g => g.First());
             int i = 0;
             foreach (var w in valid.Take(resolved.Length)) resolved[i++] = w;
@@ -87,7 +90,7 @@ public sealed class EquipmentCatalog : ScriptableObject
     public bool Save(Loadout data)
     {
         if (UnityEngine.SceneManagement.SceneManager.GetActiveScene().name != "Menu" ||
-            data == null || !WeaponInventory.ValidLoadout(Resolve(data)) ||
+            data?.guns?.Length != SlotCount || !WeaponInventory.ValidLoadout(Resolve(data)) ||
             data.spells == null || data.spells.Length != 3 ||
             data.spells.Where(x => !string.IsNullOrEmpty(x)).GroupBy(x => x).Any(g => g.Count() > 1 || !FindSpell(g.Key)) ||
             data.guns.Where(x => !string.IsNullOrEmpty(x)).GroupBy(x => x).Any(g => g.Count() > 1 || !FindGun(g.Key)))

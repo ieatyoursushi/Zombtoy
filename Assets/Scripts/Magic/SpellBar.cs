@@ -8,8 +8,7 @@ public sealed class SpellBar : MonoBehaviour
     readonly Image[] icons = new Image[3];
     readonly Text[] labels = new Text[3];
     SpellBook book;
-    Text balance;
-    int mana = -1;
+    RectTransform balance;
 
     public void Bind(SpellBook owner, GameObject tank)
     {
@@ -18,14 +17,23 @@ public sealed class SpellBar : MonoBehaviour
         var icon = hud.Find("Image").GetComponent<Image>();
         var caption = hud.Find("Rmb").GetComponent<Text>();
         var original = tank.GetComponent<Slider>();
-        balance = Instantiate(caption, hud);
-        balance.name = "Mana";
-        Place(balance.rectTransform, 241, 310, 42);
-        balance.color = new Color32(103, 224, 255, 255);
-        balance.fontSize = 32;
+        var hp = owner.GetComponent<PlayerHealth>().healthSlider;
+        var track = Band(hp.transform, "Mana", new Color32(15, 32, 51, 234));
+        track.anchorMin = new Vector2(0, 1);
+        track.anchorMax = Vector2.one;
+        var area = (RectTransform)hp.fillRect.parent;
+        track.offsetMin = new Vector2(area.offsetMin.x + hp.fillRect.offsetMin.x, 1);
+        track.offsetMax = new Vector2(area.offsetMax.x + hp.fillRect.offsetMax.x, 10);
+        balance = Band(track, "Fill", new Color32(57, 212, 255, 255));
+        balance.anchorMin = Vector2.zero;
+        balance.anchorMax = Vector2.one;
+        balance.offsetMin = Vector2.one;
+        balance.offsetMax = -Vector2.one;
+        balance.pivot = new Vector2(0, .5f);
+        balance.localScale = new Vector3(0, 1, 1);
         for (int i = 0; i < 3; i++)
         {
-            float y = 145 - i * 168;
+            float y = 119 - i * 138;
             var slider = tanks[i] = i == 0 ? original : Instantiate(original, hud);
             var image = icons[i] = i == 0 ? icon : Instantiate(icon, hud);
             var label = labels[i] = i == 0 ? caption : Instantiate(caption, hud);
@@ -35,11 +43,13 @@ public sealed class SpellBar : MonoBehaviour
             slider.minValue = 0;
             slider.maxValue = 1;
             slider.wholeNumbers = false;
+            slider.gameObject.SetActive(book.At(i));
             var rect = (RectTransform)slider.transform;
+            if (i == 0) rect.localScale *= .87f;
             rect.anchoredPosition = new Vector2(-806, y);
-            Place(image.rectTransform, y, 78, 78);
+            Place(image.rectTransform, y, 72, 72);
             image.preserveAspect = true;
-            Place(label.rectTransform, y - 65, 285, 37);
+            Place(label.rectTransform, y - 57, 145, 34);
             label.fontSize = 25;
             label.resizeTextForBestFit = true;
             label.resizeTextMaxSize = 25;
@@ -48,8 +58,17 @@ public sealed class SpellBar : MonoBehaviour
             if (spell) image.sprite = spell.icon;
             slider.fillRect.GetComponent<Image>().raycastTarget = false;
             image.raycastTarget = label.raycastTarget = false;
-            label.text = spell ? $"{Key(book.Binding(i))}   {spell.displayName}  {spell.cost}" : "";
+            label.text = spell ? $"{Key(book.Binding(i))}" : "";
         }
+    }
+
+    static RectTransform Band(Transform parent, string name, Color color)
+    {
+        var image = new GameObject(name, typeof(RectTransform), typeof(Image)).GetComponent<Image>();
+        image.transform.SetParent(parent, false);
+        image.raycastTarget = false;
+        image.color = color;
+        return image.rectTransform;
     }
 
     static void Place(RectTransform target, float y, float width, float height)
@@ -64,12 +83,7 @@ public sealed class SpellBar : MonoBehaviour
     void LateUpdate()
     {
         if (!book || !book.enabled) return;
-        int value = Mathf.FloorToInt(book.Mana);
-        if (mana != value)
-        {
-            mana = value;
-            balance.text = "Mana   " + mana + " / 100";
-        }
+        balance.localScale = new Vector3(book.Mana / 100f, 1, 1);
         for (int i = 0; i < 3; ++i)
         {
             var spell = book.At(i);

@@ -49,7 +49,7 @@ public sealed class WeaponMotion : MonoBehaviour
     public void Kick()
     {
         firedAt = Time.time;
-        flash.enabled = true;
+        flash.enabled = !ammo.Unlimited;
         if (burst) burst.SetActive(true);
         eject = ejector;
     }
@@ -75,12 +75,17 @@ public sealed class WeaponMotion : MonoBehaviour
             grip.localPosition = offset;
         }
         float age = Time.time - firedAt;
-        flash.enabled = age < .072f;
+        flash.enabled = !ammo.Unlimited && age < .072f;
         if (burst && age > .055f && burst.activeSelf) burst.SetActive(false);
         float kick = Mathf.Clamp01(1 - age / .19f);
         float load = Mathf.Sin(ammo.ReloadProgress * Mathf.PI);
         view.localPosition = Vector3.back * (kick * definition.recoil + load * .07f);
         view.localRotation = Quaternion.Euler(-kick * definition.recoil * 105 + load * 22, 0, load * 37);
+        if (ammo.Unlimited && age < .36f)
+        {
+            float swing = Mathf.SmoothStep(-65, 65, age / .16f);
+            view.localRotation = Quaternion.Euler(-9, swing * (1 - Mathf.SmoothStep(0, 1, (age - .16f) / .2f)), 68 * kick);
+        }
         if (pump) pump.localPosition = Vector3.back * (.14f * Mathf.Sin(Mathf.PI * Mathf.Clamp01((age - .18f) / .39f)));
         if (eject && age >= .29f) { ejector.Eject(); eject = false; }
         if (power) power.localScale = Vector3.one * (1 + .19f * kick - .18f * load);

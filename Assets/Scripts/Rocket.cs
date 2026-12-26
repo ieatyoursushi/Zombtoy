@@ -23,6 +23,14 @@ public class Rocket : MonoBehaviour, IBlast, IProjectile {
     public int outerRadiusDMG;
     public float outerRadius = 0f;
     bool stopMovement = false;
+    bool arena;
+    float barrel;
+    public void LaunchFromGrip(int damage, float length)
+    {
+        directHitDMG = damage;
+        arena = true;
+        barrel = length;
+    }
     bool hit;
     bool ExplosiveHit;
     RaycastHit shootHit;
@@ -55,20 +63,39 @@ public class Rocket : MonoBehaviour, IBlast, IProjectile {
     }
 	// Update is called once per frame
 	void FixedUpdate() {
-        velocity();
+        if (!arena) { velocity(); return; }
+        if (collided || exploded) return;
+        // Sweep the whole first barrel and each physics step. The legacy prefab travels at speed squared.
+        var from = transform.position - transform.forward * barrel;
+        float travel = barrel + speed * speed * Time.fixedDeltaTime;
+        barrel = 0;
+        var hits = Physics.SphereCastAll(from, .24f, transform.forward, travel, ArenaAim.Mask, QueryTriggerInteraction.Collide);
+        System.Array.Sort(hits, (a,b) => a.distance.CompareTo(b.distance));
+        foreach (var contact in hits)
+        {
+            if (!ArenaAim.Solid(contact.collider, out var target)) continue;
+            transform.position = from + transform.forward * contact.distance;
+            absorbed = target && target.GetAttribute("blast_immunity");
+            if (absorbed) block.Play();
+            else
+            {
+                ExplosionSound.Play();
+                if (target) target.TakeDamage(directHitDMG, contact.point, this);
+            }
+            collided = true;
+            return;
+        }
+        transform.position = from + transform.forward * travel;
     }
     private void Update()
     {
-        RocketCollisionMonitor();
+        if (!arena) RocketCollisionMonitor();
 
-        if (collided)
+        if (collided && !exploded)
         {
 
-            if (!exploded)
-            {
-                Explode();
-                exploded = true;
-            }
+            Explode();
+            exploded = true;
 
             this.gameObject.GetComponent<MeshRenderer>().enabled = false;
             explosion.Play();
@@ -153,7 +180,7 @@ public class Rocket : MonoBehaviour, IBlast, IProjectile {
         {
             if (absorbed)
                 return;
-            if (col == null) continue;
+            if (col == null || (arena && !ArenaAim.Solid(col, out _))) continue;
 
             // Use GetComponentInParent to handle multi-collider enemies (child colliders)
             EnemyHealth enemyHealth = col.GetComponentInParent<EnemyHealth>();
@@ -186,7 +213,7 @@ public class Rocket : MonoBehaviour, IBlast, IProjectile {
             {
                 if (absorbed)
                     return;
-                if (col == null) continue;
+                if (col == null || (arena && !ArenaAim.Solid(col, out _))) continue;
 
                 EnemyHealth enemyHealth = col.GetComponentInParent<EnemyHealth>();
                 if (enemyHealth == null) continue;

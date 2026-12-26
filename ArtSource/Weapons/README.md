@@ -11,3 +11,9 @@ The script also accepts Launcher and Cryo. Keep any hand edits separately before
 The new geometry and finish patterns were made for Zombtoy. Existing local package assets remain under their original licenses. WarFX provides the icosphere mesh and ChamferZone provides WPN_cal_12G_shell. They are referenced from the original imports under Assets/JMO Assets and Assets/Imported. No third-party source files were added or relicensed.
 
 The arena also reuses the project's existing MuzzleFlash from EffectTexturesAndPrefabs, Bottle_Mana from RPG Pack and the Cartoon FX effects CFX3_Hit_Electric_C_Air, CFX3_Fire_Shield and CFX3_MagicAura_B_Runic. Keep the imported prefab dependencies and their licenses with the project.
+
+## M7.65 sources
+
+The same script builds Flame, Sniper and Katana. Each has a separate editable Blender file, FBX and finish texture. Regenerate the three with the same command and `-- Flame Sniper Katana`. Keep the Standard materials' emission enabled and the lightmap flag set to None. The jet and burning target use WarFX's WFX_FlameThrower Looped and WFX_Fire SmallFlame (No Smoke). The Katana crescent and targeting line are drawn at runtime.
+
+The effects under Assets/Audio/Arena use existing project samples. Arc combines cryo and wizard/Magic. Blink combines Poofsound and wizard/Magic. Bottle combines ammo pickup and wizard/Magic. Blade sweep uses Poofsound and block. Rifle crack layers shotgun shot with Player GunShot. Rifle bolt and Rocket breech layer the gun cock sound over shotgun reload and MachinegunRel respectively. Igniter combines MachinegunRel with FireShoot1. The Flamethrower loops FireLoop1. Fire Shield references both original Clown fireball clips directly. Existing source licenses still apply.

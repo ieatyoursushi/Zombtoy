@@ -67,6 +67,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b7cb66d3e5faf40b595b8005edaa6172, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ManaItem
+  pickup: {fileID: 8300000, guid: 372575a8fb5ab4b248697d871a24f028, type: 3}
   amount: 25
 --- !u!1001 &4495224605952675032
 PrefabInstance:

@@ -17,6 +17,16 @@ public sealed class WeaponDefinition : ScriptableObject
     [Min(0)] public int directDamage;
     public Color flashColor = Color.yellow;
 
+    [Header("Handling")]
+    [Tooltip("Walk and sprint multiplier relative to the Machine Gun.")]
+    [Range(.5f, 1.5f)] public float movementScale = 1;
+    public enum Supply { Magazine, TotalRounds, Unlimited }
+    public Supply supply;
+    public bool continuous;
+    [Min(0)] public float reach;
+    [Range(0,180)] public float arc;
+    [Min(0)] public int burnDamage;
+
     [Header("Pellet pattern")]
     [Min(1)] public int pelletCount = 9;
     [Min(1)] public int pelletDamage = 20;

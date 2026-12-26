@@ -4,9 +4,10 @@ using UnityEngine;
 [RequireComponent(typeof(PlayerHealth))]
 public sealed class WeaponInventory : MonoBehaviour
 {
-    public const int SlotCount = 4;
-    [Tooltip("Four positions. Leave unused slots empty. Each weapon ID can appear once.")]
-    [SerializeField] WeaponDefinition[] loadout = new WeaponDefinition[SlotCount];
+    public int SlotCount => slots?.Length ?? loadout?.Length ?? 0;
+    public float MovementScale => ActiveIndex < 0 ? 1 : DefinitionAt(ActiveIndex).movementScale;
+    [Tooltip("Default positions. Leave unused slots empty. Each weapon ID can appear once.")]
+    [SerializeField] WeaponDefinition[] loadout = new WeaponDefinition[4];
     [SerializeField] WeaponBar bar;
 
     sealed class Slot
@@ -19,7 +20,7 @@ public sealed class WeaponInventory : MonoBehaviour
         public float nextShot;
     }
 
-    readonly Slot[] slots = new Slot[SlotCount];
+    Slot[] slots;
     PlayerHealth health;
     float readyAt;
     public int ActiveIndex { get; private set; } = -1;
@@ -35,15 +36,17 @@ public sealed class WeaponInventory : MonoBehaviour
         health = GetComponent<PlayerHealth>();
         // Only the arena player loads saved equipment. Inspector-only test rigs keep their slots.
         var catalog = EquipmentCatalog.Current;
-        if (catalog && GetComponent<PlayerMovement>() && System.IO.File.Exists(EquipmentCatalog.SavePath))
+        if (catalog && GetComponent<PlayerMovement>() &&
+            (catalog.SlotCount != SlotCount || System.IO.File.Exists(EquipmentCatalog.SavePath)))
             loadout = catalog.Resolve(catalog.Read());
         if (!ValidLoadout(loadout))
         {
-            Debug.LogError("Expected one to four unique, configured weapons.", this);
+            Debug.LogError("Expected a nonempty loadout with unique, configured weapons.", this);
             enabled = false;
             return;
         }
 
+        slots = new Slot[loadout.Length];
         for (int i = 0; i < SlotCount; i++)
         {
             var definition = loadout[i];
@@ -75,7 +78,7 @@ public sealed class WeaponInventory : MonoBehaviour
 
     public static bool ValidLoadout(WeaponDefinition[] entries)
     {
-        if (entries == null || entries.Length != SlotCount) return false;
+        if (entries == null || entries.Length < 4 || entries.Length > 6) return false;
         var ids = new System.Collections.Generic.HashSet<string>(StringComparer.Ordinal);
         foreach (var entry in entries)
         {
@@ -126,7 +129,11 @@ public sealed class WeaponInventory : MonoBehaviour
         if (!CanAct || Drawing) return false;
         var slot = slots[ActiveIndex];
         if (Time.time < slot.nextShot || !slot.ammo.TryShoot()) return false;
-        slot.nextShot = Time.time + slot.definition.shotInterval;
+        // Carry sub-frame overshoot while holding a stream, without banking shots while idle.
+        float delay = slot.definition.shotInterval;
+        slot.nextShot = slot.definition.continuous
+            ? (Time.time - slot.nextShot <= Time.deltaTime ? slot.nextShot : Time.time) + delay
+            : Time.time + delay;
         slot.action.Fire(slot.definition);
         if (slot.motion) slot.motion.Kick();
         return true;
@@ -152,6 +159,8 @@ public sealed class WeaponInventory : MonoBehaviour
         1 => Keybinds.slot2Bind,
         2 => Keybinds.slot3Bind,
         3 => Keybinds.slot4Bind,
+        4 => "5",
+        5 => "6",
         _ => throw new ArgumentOutOfRangeException(nameof(index))
     };
 

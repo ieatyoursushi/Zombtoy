@@ -20,7 +20,15 @@ MonoBehaviour:
   model: {fileID: 1052402483176915199, guid: 338e4dad8682d4240818a6b8a30d2bc7, type: 3}
   muzzleOffset: {x: 0, y: 0.036, z: 0.845}
   recoil: 0.15
+  flashPrefab: {fileID: 0}
+  directDamage: 0
   flashColor: {r: 1, g: 0.45, b: 0.12, a: 1}
+  movementScale: 0.96
+  supply: 0
+  continuous: 0
+  reach: 0
+  arc: 0
+  burnDamage: 0
   pelletCount: 9
   pelletDamage: 20
   pelletSpeed: 19

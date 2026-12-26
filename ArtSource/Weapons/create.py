@@ -1,4 +1,4 @@
-"""Generate the three original toy gun models. Coordinates in metres, +Y towards muzzle."""
+"""Generate the original toy gun models. Coordinates in metres, +Y towards muzzle."""
 from pathlib import Path
 from math import pi, sin, cos
 from random import Random
@@ -105,7 +105,72 @@ def cryo():
         for i in range(3): block(s*.111,.307+i*.038,.097,.014,.019,.079,'teal',angle=.32)
     block(0,-.04,.202,.082,.048,.039,'ice','Power')
 
-for index,(name,make) in enumerate([('Shotgun',shotgun),('Launcher',launcher),('Cryo',cryo)]):
+def flame():
+    handle('red')
+    block(0,.094,.018,.235,.49,.212,'ink',r=.052)
+    block(0,.046,.063,.247,.316,.139,'red',r=.04)
+    for s in (-1,1):
+        x=s*.135
+        tube(.1,-.066,.46,.079,'amber',x=x)
+        for y in (-.11,-.035,.243,.33): tube(y,-.066,.032,.084,'ink',x=x)
+        tube(.36,-.066,.058,.048,'copper',x=x)
+        for i in range(3): block(s*.124,.002+i*.062,.081,.012,.029,.083,'amber',angle=-.4)
+    tube(.464,.03,.427,.089,'steel')
+    tube(.497,.03,.318,.068,'copper')
+    for i in range(5): tube(.352+i*.055,.03,.028,.106,'ink')
+    tube(.68,.03,.135,.128,'red')
+    tube(.751,.03,.037,.136,'ink')
+    tube(.773,.03,.017,.102,'amber','Power')
+    tube(.787,.03,.019,.064,'ink')
+    block(0,.063,.156,.095,.215,.041,'steel')
+    block(0,.071,.181,.054,.116,.02,'amber','Power')
+
+def sniper():
+    handle('teal')
+    block(0,-.239,.024,.126,.431,.138,'teal',angle=.08,r=.03)
+    block(0,-.439,.021,.133,.048,.198,'ink')
+    block(0,-.189,-.072,.08,.375,.04,'steel',angle=-.37)
+    block(0,.169,.035,.176,.59,.182,'pearl',r=.036)
+    block(0,.205,.111,.183,.524,.061,'cobalt')
+    tube(.82,.075,.774,.046,'ink')
+    tube(1.118,.075,.194,.072,'steel')
+    for i in range(3): tube(1.06+i*.061,.075,.018,.076,'teal')
+    block(0,.528,.001,.133,.361,.09,'teal')
+    for s in (-1,1):
+        for i in range(4): block(.088*s,.21+i*.055,.036,.02,.026,.079,'ink',angle=.37)
+    for y in (0,.25):
+        block(0,y,.176,.095,.078,.109,'steel')
+    tube(.109,.235,.48,.063,'ink')
+    for y,r in [(-.1,.085),(.33,.088),(.397,.104)]:
+        tube(y,.235,.094,r,'teal')
+    tube(.45,.235,.012,.083,'ice','Power')
+    tube(-.155,.235,.018,.062,'ice')
+    tube(.065,.08,.26,.026,'steel',cross=True)
+    block(.14,.065,.079,.043,.062,.055,'cobalt')
+
+def katana():
+    tube(-.042,0,.433,.053,'ink')
+    for i in range(9):
+        tube(-.224+i*.043,0,.022,.056,'red')
+        block(.051,-.224+i*.043,0,.014,.016,.024,'amber',angle=.71)
+    tube(-.267,0,.044,.065,'amber')
+    tube(.163,0,.045,.149,'ink')
+    tube(.181,0,.018,.152,'amber')
+    block(0,.228,0,.061,.095,.119,'copper')
+    # Layer the steel, keen edge and dark spine along a shallow curve.
+    for i in range(12):
+        f=i/11
+        y=.318+i*.087
+        z=.108*f*f
+        h=.099-.021*f-.041*max(0,(f-.88)/.12)
+        a=.21*f
+        block(0,y,z,.036,.097,h,'steel',angle=a,r=.003)
+        block(0,y,z-h*.43,.038,.098,.024,'ice',angle=a,r=.002)
+        block(0,y,z+.018,.039,.098,h*.43,'pearl',angle=a,r=.002)
+    block(0,1.316,.133,.026,.101,.019,'ice',angle=.41,r=.002)
+
+for index,(name,make) in enumerate([('Shotgun',shotgun),('Launcher',launcher),('Cryo',cryo),
+                                     ('Flame',flame),('Sniper',sniper),('Katana',katana)]):
     if '--' in sys.argv and name not in sys.argv[sys.argv.index('--')+1:]: continue
     b.ops.wm.read_factory_settings(use_empty=True)
     parts.clear()
@@ -114,7 +179,8 @@ for index,(name,make) in enumerate([('Shotgun',shotgun),('Launcher',launcher),('
     pixels=[]
     for j in range(128):
         for i in range(128):
-            signal=[sin(.68*j+1.5*sin(.08*i)+sin(.25*j)),cos(.2*(i+j))*cos(.2*(i-j)),sin(.45*(i+j))][index]
+            signal=[sin(.68*j+1.5*sin(.08*i)+sin(.25*j)),cos(.2*(i+j))*cos(.2*(i-j)),sin(.45*(i+j)),
+                    cos(.38*i)*sin(.09*j),sin(.19*(i-j)),cos(.45*j+.08*i)][index]
             v=min(1,.915+.055*signal+rng.uniform(-.04,.04))
             pixels.extend([v,v,v,1])
     img.pixels[:]=pixels

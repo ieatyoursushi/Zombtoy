@@ -15,6 +15,7 @@ public class Ammo : MonoBehaviour
     public reloadCheck ReloadCheck;
 
     bool managed;
+    public bool Unlimited { get; private set; }
     public bool SingleRound { get; private set; }
     float reloadEnds;
     public bool IsReloading => reloadEnds > 0;
@@ -23,6 +24,7 @@ public class Ammo : MonoBehaviour
     public void Initialize(WeaponDefinition definition)
     {
         managed = true;
+        Unlimited = definition.supply == WeaponDefinition.Supply.Unlimited;
         SingleRound = definition.singleRoundReload;
         maxAmmo = ammo = definition.magazine;
         Capacity = definition.startingReserve;
@@ -36,11 +38,12 @@ public class Ammo : MonoBehaviour
         if (!managed) maxAmmo = ammo;
     }
 
-    public bool CanShoot() => ammo > 0 && (!IsReloading || SingleRound);
-    public bool CanReload() => !IsReloading && ammo < maxAmmo && Capacity > 0;
+    public bool CanShoot() => Unlimited || ammo > 0 && (!IsReloading || SingleRound);
+    public bool CanReload() => !Unlimited && !IsReloading && ammo < maxAmmo && Capacity > 0;
 
     public bool TryShoot(int ammoToUse = 1)
     {
+        if (Unlimited) return ammoToUse > 0;
         if (ammoToUse < 1 || !CanShoot() || ammo < ammoToUse) return false;
         if (IsReloading) CancelReload();
         ammo -= ammoToUse;
@@ -49,6 +52,7 @@ public class Ammo : MonoBehaviour
 
     public void Refill()
     {
+        if (Unlimited) return;
         // In Level3 a pickup can reach a legacy inactive object before its first Awake.
         int rounds = maxAmmo > 0 ? maxAmmo : ammo;
         Capacity = Mathf.Min(Max_Capacity, Capacity + rounds);

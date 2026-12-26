@@ -9,6 +9,7 @@ public sealed class SpellDefinition : ScriptableObject
     [TextArea] public string description;
     public GameObject prefab;
     public Sprite icon;
+    public AudioClip castSound, accent;
     [Range(0,100)] public int cost;
     [Min(0)] public float cooldown;
     public SpellEffect effect;

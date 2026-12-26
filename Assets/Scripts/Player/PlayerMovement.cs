@@ -3,6 +3,8 @@
 public class PlayerMovement : MonoBehaviour
 {
     public float speed = 6f; //how fast is the player
+    WeaponInventory equipment;
+    public float EffectiveSpeed => speed * (equipment && equipment.enabled ? equipment.MovementScale : 1);
     private Animator anim; // reference the animator controller
     private Vector3 movement; //store movement we want to apply to player
     private Rigidbody playerRigidbody; //reference to rigidbody component
@@ -14,6 +16,7 @@ public class PlayerMovement : MonoBehaviour
 	void Awake(){
 		//set up references
 		playerRigidbody = GetComponent<Rigidbody>(); //Set the variable playerRigidbody variable to be the rigidbody of the player
+        equipment = GetComponent<WeaponInventory>();
         anim = GetComponent<Animator>(); //sets anim to be the animatorcontroller on the player
         floorMask = LayerMask.GetMask("Floor");
         //fps cap
@@ -48,7 +51,7 @@ public class PlayerMovement : MonoBehaviour
     void Move(float h, float v){
 		movement.Set (h, 0f, v); //sets the movement vector
 		//normalize the diagonal vector so that it's length is not greater than the length of the vector in either direction (so they don't get a speed boost by goind diaganol)
-		movement = movement.normalized * speed * Time.deltaTime; //multiply by speed and time.delta time so it moves a distance every second not every fixed update (.02 of a second)
+		movement = movement.normalized * EffectiveSpeed * Time.deltaTime; //multiply by speed and time.delta time so it moves a distance every second not every fixed update (.02 of a second)
 		// A dash can move the body before the Transform catches up.
         playerRigidbody.MovePosition(playerRigidbody.position + movement);
 	}

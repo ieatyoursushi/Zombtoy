@@ -21,7 +21,10 @@ public sealed class WeaponBar : MonoBehaviour
         public int rounds = -1, reserve = -1;
     }
 
-    readonly Cell[] cells = new Cell[WeaponInventory.SlotCount];
+    Cell[] cells;
+    RectTransform strip;
+    float velocity;
+    public int FirstVisible => Mathf.Clamp(inventory.ActiveIndex, 0, cells.Length - 4);
     WeaponInventory inventory;
     int shown = -1;
     Text action;
@@ -59,13 +62,22 @@ public sealed class WeaponBar : MonoBehaviour
     public void Bind(WeaponInventory source)
     {
         inventory = source;
+        cells = new Cell[source.SlotCount];
+        Transform parent = transform;
+        if (cells.Length > 4)
+        {
+            var clip = Box(transform, "Window", 0, 0, 912, 120, Color.clear);
+            clip.gameObject.AddComponent<RectMask2D>();
+            strip = Box(clip.transform, "Track", -228 * FirstVisible, 0, 912, 120, Color.clear).rectTransform;
+            parent = strip;
+        }
         ammoText.gameObject.SetActive(false);
         for (int i = 0; i < cells.Length; i++)
         {
             var def = source.DefinitionAt(i);
             var cell = cells[i] = new Cell();
-            float x = (i - (cells.Length - 1) * .5f) * 228;
-            cell.frame = Box(transform, "Slot " + (i + 1), x, 0, 216, 116, Ink);
+            float x = (i - 1.5f) * 228;
+            cell.frame = Box(parent, "Slot " + (i + 1), x, 0, 216, 116, Ink);
             var panel = Box(cell.frame.transform, "Panel", 0, 0, 208, 108, Ink).transform;
             cell.key = Box(panel, "Key", -79, 30, 38, 36, Muted);
             cell.binding = Label(cell.key.transform, "Binding", 0, -2, 36, 36, 27);
@@ -89,7 +101,15 @@ public sealed class WeaponBar : MonoBehaviour
 
     void LateUpdate()
     {
-        if (inventory) Refresh();
+        if (!inventory) return;
+        if (strip && Time.deltaTime > 0)
+        {
+            float end = -228 * FirstVisible;
+            float x = Mathf.SmoothDamp(strip.anchoredPosition.x, end, ref velocity, .084f);
+            if (Mathf.Abs(x - end) < .1f) { x = end; velocity = 0; }
+            strip.anchoredPosition = new Vector2(x, 0);
+        }
+        Refresh();
     }
 
     void Refresh()
@@ -100,6 +120,9 @@ public sealed class WeaponBar : MonoBehaviour
         {
             shown = index;
             weaponText.text = inventory.DefinitionAt(index).displayName;
+            weaponText.fontSize = 69;
+            if (weaponText.preferredWidth > 436)
+                weaponText.fontSize = Mathf.Max(33, Mathf.FloorToInt(69 * 436 / weaponText.preferredWidth));
             for (int i = 0; i < cells.Length; i++)
             {
                 bool active = i == index;
@@ -121,7 +144,12 @@ public sealed class WeaponBar : MonoBehaviour
             {
                 cell.rounds = magazine.ammo;
                 cell.reserve = magazine.Capacity;
-                cell.ammo.text = cell.rounds + " / " + cell.reserve;
+                cell.ammo.text = inventory.DefinitionAt(i).supply switch
+                {
+                    WeaponDefinition.Supply.TotalRounds => (cell.rounds + cell.reserve).ToString(),
+                    WeaponDefinition.Supply.Unlimited => "",
+                    _ => cell.rounds + " / " + cell.reserve
+                };
             }
             cell.ammo.color = cell.rounds == 0 ? Warm : i == index ? Mint : Color.white;
         }

@@ -38,3 +38,31 @@ Tune the individual assets under `Assets/Guns/Arena/Magic`. Each left-hand tank 
 SpellChecks passed all four full combinations in Game Testing across both layouts. It exercised binding swaps and reserved keys, independent cooldowns, unchanged weapon selection, 80/60/45 chain hits, shield mitigation and damage, and Replay. A first Dash test with movement disabled missed a regression that snapped the player back on the next physics step. The revised test keeps movement enabled and checks the landing after multiple physics steps. PlayerMovement now uses the current Rigidbody position. OverrideChecks passed a 0.94 s draw override and overlapping zero-cooldown Tornado casts. The first vortex to expire no longer releases a target still held by another. SpellCapture checked a lethal Chain Lightning hit and the full mana reward.
 
 For manual review, try a sparse loadout and restart the player. Check the three cast inputs while moving and switching guns, listen for reload and fire cues, and compare mana income in a full wave. The scripted checks exercise game code and callbacks. Physical input, sound and balance still need hands-on review.
+
+## M7.65 · Expanded equipment
+
+Start at Menu → Armory → Weapons → Next page. Select any of the three new weapons, assign it to a slot and save. The default loadout still starts with the original four. Set **Weapon Slots** on `Assets/Resources/ArenaEquipment.asset` to 4, 5 or 6 before starting Play. A fresh five-slot layout adds the Flamethrower. Six adds the Sniper Rifle. The Katana is available in the collection at every width. Existing saves retain their positions and leave newly available slots empty. Shrinking the limit ignores out-of-range positions until a new save replaces them.
+
+The HUD always shows four positions. At six slots, selecting 1 shows 1–4, selecting 2 shows 2–5, and selecting 3 through 6 shows 3–6. The window follows the latest selection and stops while paused. The extra keys are 5 and 6. They are reserved for weapons only while their positions are enabled. Key F remains the flashlight. The cyan bar immediately above health shows shared mana. The three compact spell tanks retain their cooldown fill and bindings. Dimmed icons indicate that the spell cannot be cast.
+
+| Item | Movement relative to Machine Gun | Starting tuning |
+|---|---:|---|
+| Machine Gun | 100% | Original hitscan and ammo |
+| Shotgun | 96% | Nine pellets, one shell per blast |
+| Rocket Launcher | 80% | 3 loaded, 6 spare, 1.3 s interval, 2.45 s reload |
+| Cryo Pistol | 108% | Original freeze projectile |
+| Flamethrower | 93% | 60/180 fuel, six pulses/s, 13 damage per contact, 44° cone over 4.25 m |
+| Sniper Rifle | 88% | Six total shots, 300 damage, 38 m trace, 2.8 s reload, one round per pickup |
+| Katana | 115% | Unlimited sweeps, 82 damage over 132° within 2.35 m every 0.62 s |
+
+Movement Scale on each definition multiplies walking and sprinting equally. Burn hits deal 9 damage every half second. Contact extends a single burn on each target for about two seconds. Switching weapons leaves the burn running. The sniper line turns green on a clear body hit. Its counter combines the loaded round and spares. Reloading never changes that total. The Katana can sweep multiple enemies and shows no ammunition.
+
+### Balance assumptions
+
+The sniper can sustain about 107 damage/s before misses. The Machine Gun averages about 97 damage/s with its current magazine and reload. The Flamethrower delivers about 96 damage/s per enemy while held on target before refueling. The Katana reaches 132 damage/s with continuous contact, at the cost of fighting within melee range.
+
+The launcher keeps the existing rocket explosion prefab, ammunition and Zomclown immunity. A direct hit combines 50 impact and 99 inner damage. The outer blast deals 50. The prior three-shot cycle took about 6 s. At 5.05 s it now averages about 89 direct damage/s plus any splash, up from 75. The projectile sweeps the grip-to-muzzle path and each physics step. Arena splash checks body colliders to avoid granting full damage when only a proximity trigger overlaps the inner radius. These are calculated rates for initial tuning. Full-wave play determines whether to keep them.
+
+### Reproduction
+
+Run `DevTools/ExpandedChecks.cs` as described above. The script uses an isolated smoke save, exercises each width in Game Testing, Hybrid, Mostly Open, seed 623 and checks slot assignment, movement, HUD, cover, burn, pickups, reloads and launcher damage. It uses the real Clown prefab for the immunity check. The test works with either the default Chain Lightning cooldown or a tuned value. Start regular gameplay from Menu. For an audio check, try a quick switch while holding the Flamethrower, cancel a launcher reload and listen for the two fireball layers on Fire Shield.

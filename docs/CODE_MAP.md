@@ -91,17 +91,19 @@ feature next touches it; never as a parallel rewrite (ADR-002).*
 
 | File | Status | What it is |
 |---|---|---|
-| `WeaponInventory.cs` | 🟢 | Validates four positions, spawns occupied slots and owns input, draw, reload, fire timing and death handling. |
+| `WeaponInventory.cs` | 🟢 | Validates four to six positions, spawns occupied slots and owns input, draw, reload, fire timing and death handling. |
 | `WeaponDefinition.cs` | 🟢 | One asset per weapon in `Assets/Guns/Arena`. Defines the firing interface used by the prefabs. |
 | `HitscanFire.cs`, `ProjectileFire.cs` | 🟢 | Resolve a single paid shot through traces or a spawned projectile. |
 | `PelletFire.cs`, `Pellet.cs` | 🟢 | Launch the shotgun spread and track travel, cover and unique hits per pellet. |
+| `SweepFire.cs`, `EmberBurn.cs` | 🟢 | Katana sweep, flame cone and lingering burns. |
+| `ArenaAim.cs`, `PrecisionFire.cs` | 🟢 | Body and cover filters, targeted sniper line and single-hit trace. |
 | `WeaponMotion.cs` | 🟢 | Draw and animate the equipped gun. |
 | `EquipmentCatalog.cs` | 🟢 | Resolve, validate and save weapon IDs, spell IDs and spell inputs for the Armory and arena. |
 | `Interfaces/IBlast.cs` | 🟢 | Earned interface — implemented by `Rocket` and `SelfDestruct`, consumed by `EnemyHealth.TakeDamage`. |
 | `Interfaces/IProjectile.cs` | 🟢 | Earned interface (landed with PR #25) — implemented by `Rocket` and `IceBullet`. |
 
 *Culled 2026-07-12: `WeaponSystem.cs`, `WeaponManager.cs`, `RaycastWeapon.cs`, `ProjectileWeapon.cs`,
-`IFirearm.cs`, `IPlayerWeapon.cs`, `ISpell.cs`. M7.1 introduced `WeaponDefinition` for the four configurable Level1 guns.*
+`IFirearm.cs`, `IPlayerWeapon.cs`, `ISpell.cs`. M7.1 introduced `WeaponDefinition` for the original four configurable Level1 guns.*
 
 ## Assets/Scripts/Magic
 

@@ -1,0 +1,49 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2cb061eaeaea4484e9ed62699590392b, type: 3}
+  m_Name: Sniper Rifle
+  m_EditorClassIdentifier: Assembly-CSharp::WeaponDefinition
+  id: sniper
+  displayName: Sniper Rifle
+  archetype: Precision
+  icon: {fileID: 21300000, guid: f1742f9d5c4154a178d095d88ce03648, type: 3}
+  prefab: {fileID: 4429968865434966001, guid: d67533de08d064e408d63b3146638472, type: 3}
+  model: {fileID: 1395897273296259721, guid: 7e76c93157f224f27bb72e860e96816f, type: 3}
+  muzzleOffset: {x: 0, y: 0.075, z: 1.22}
+  recoil: 0.2
+  flashPrefab: {fileID: 0}
+  directDamage: 300
+  flashColor: {r: 0, g: 1, b: 1, a: 1}
+  movementScale: 0.88
+  supply: 1
+  continuous: 0
+  reach: 38
+  arc: 0
+  burnDamage: 0
+  pelletCount: 9
+  pelletDamage: 20
+  pelletSpeed: 19
+  spreadDegrees: 34
+  pelletRange: 8
+  penetration: 3
+  damageRetention: 0.5
+  singleRoundReload: 0
+  magazine: 1
+  startingReserve: 5
+  maxReserve: 11
+  reloadSeconds: 2.8
+  shotInterval: 0.85
+  drawClip: {fileID: 7400000, guid: 1da075f656a2d4db0bc501ca611f0096, type: 2}
+  overrideDrawTime: 0
+  drawSeconds: 0.46
+  drawSound: {fileID: 8300000, guid: 7c589562c3c25964fb2d651a0272f0e3, type: 3}
+  drawVolume: 0.5

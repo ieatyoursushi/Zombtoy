@@ -18,6 +18,8 @@ MonoBehaviour:
     damage every third of a second.
   prefab: {fileID: 1727626132299242, guid: b0bc1b6b391734647b9bb142bafc0819, type: 3}
   icon: {fileID: 21300000, guid: 57ec594ab23674e57b78d65b212f438b, type: 3}
+  castSound: {fileID: 8300000, guid: ca679721d8a1b6243acc9a7ce566789b, type: 3}
+  accent: {fileID: 8300000, guid: da5aeec65dfce4d449024607b399a5ec, type: 3}
   cost: 40
   cooldown: 12
   effect: 2

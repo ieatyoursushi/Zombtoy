@@ -1,0 +1,49 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2cb061eaeaea4484e9ed62699590392b, type: 3}
+  m_Name: Flamethrower
+  m_EditorClassIdentifier: Assembly-CSharp::WeaponDefinition
+  id: flame
+  displayName: Flamethrower
+  archetype: Special
+  icon: {fileID: 21300000, guid: 690916051c4ad458ba066417e235cd96, type: 3}
+  prefab: {fileID: 2254872612207325900, guid: d2e95fc3a00b849758f43b816512da7b, type: 3}
+  model: {fileID: 5291424659693725186, guid: f558e3609a69245ff8f0b4d277f093a7, type: 3}
+  muzzleOffset: {x: 0, y: 0.03, z: 0.8}
+  recoil: 0.018
+  flashPrefab: {fileID: 0}
+  directDamage: 13
+  flashColor: {r: 1, g: 0.36, b: 0.04, a: 1}
+  movementScale: 0.93
+  supply: 0
+  continuous: 1
+  reach: 4.25
+  arc: 44
+  burnDamage: 9
+  pelletCount: 9
+  pelletDamage: 20
+  pelletSpeed: 19
+  spreadDegrees: 34
+  pelletRange: 8
+  penetration: 3
+  damageRetention: 0.5
+  singleRoundReload: 0
+  magazine: 60
+  startingReserve: 180
+  maxReserve: 360
+  reloadSeconds: 2.25
+  shotInterval: 0.16666667
+  drawClip: {fileID: 7400000, guid: 46e1267b2d78e4b36a4da28148db61d1, type: 2}
+  overrideDrawTime: 0
+  drawSeconds: 0.32
+  drawSound: {fileID: 8300000, guid: 7c589562c3c25964fb2d651a0272f0e3, type: 3}
+  drawVolume: 0.5

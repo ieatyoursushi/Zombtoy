@@ -162,11 +162,12 @@ public sealed class Armory : MonoBehaviour
         details.lineSpacing = 1.28f;
         remove = ButtonAt(page, "Unequip", 648, -179, 382, 69, Remove);
         Label(page, "CHOOSE A SLOT", -660, -272, 380, 25, Mint);
-        slots = new Button[4];
+        slots = new Button[draft.guns.Length];
+        float step = 1720f / slots.Length;
         for (int i = 0; i < slots.Length; i++)
         {
             int slot = i;
-            slots[i] = ButtonAt(page, "Weapon slot " + (i + 1), -645 + i * 430, -365, 408, 89,
+            slots[i] = ButtonAt(page, "Weapon slot " + (i + 1), (i - (slots.Length - 1) * .5f) * step, -365, step - 22, 89,
                 () => { Assign(draft.guns, selected.id, slot); Refresh(); });
         }
         start = 0;
@@ -174,7 +175,7 @@ public sealed class Armory : MonoBehaviour
         for (int i = 0; i < choices.Length; i++)
         {
             int row = i;
-            choices[i] = ButtonAt(page, "Choose weapon " + (i + 1), -660, 231 - 112 * i, 382, 94,
+            choices[i] = ButtonAt(page, "Choose weapon " + (i + 1), -660, 235 - 102 * i, 382, 88,
                 () => Inspect(guns[start + row]));
             var label = choices[i].GetComponentInChildren<Text>().rectTransform;
             label.sizeDelta = new Vector2(232, 84);
@@ -198,12 +199,31 @@ public sealed class Armory : MonoBehaviour
         preview.Show(weapon.model);
         heading.text = weapon.displayName;
         info.text = weapon.archetype;
-        bool pellets = weapon.prefab.GetComponent<PelletFire>();
-        string damage = pellets ? $"{weapon.pelletCount} x {weapon.pelletDamage}" : weapon.directDamage.ToString();
-        string reload = weapon.singleRoundReload ? " / shell" : " / mag";
-        details.text = $"Damage     {damage}\nInterval      {weapon.shotInterval:0.##} s\nMagazine   {weapon.magazine}\nReload       {weapon.reloadSeconds:0.##} s{reload}\nDraw          {weapon.DrawDuration:0.##} s";
-        if (pellets) details.text += $"\nPierce        {weapon.penetration} targets";
+        details.text = Stats(weapon);
         Refresh();
+    }
+
+    static string Stats(WeaponDefinition w)
+    {
+        string damage = $"Damage     {w.directDamage}";
+        if (w.prefab.GetComponent<PelletFire>())
+            damage = $"{w.pelletCount} x {w.pelletDamage}   /   Pierce {w.penetration}";
+        else if (w.burnDamage > 0)
+            damage = $"Hit {w.directDamage}   +   Burn {w.burnDamage} / tick";
+        else if (w.prefab.TryGetComponent<ProjectileFire>(out var fire) &&
+                 fire.projectile.TryGetComponent<Rocket>(out var rocket))
+            damage = $"Direct {w.directDamage}   +   Blast {rocket.radiusDMG}";
+
+        string cycle = w.supply switch
+        {
+            WeaponDefinition.Supply.Unlimited =>
+                $"Sweep        {w.arc}°\nReach         {w.reach} m\nInterval      {w.shotInterval:0.##} s",
+            WeaponDefinition.Supply.TotalRounds =>
+                $"Reach        {w.reach} m\nRounds      {w.magazine + w.startingReserve}\nReload       {w.reloadSeconds:0.##} s / shot",
+            _ => $"Interval      {w.shotInterval:0.##} s\nMagazine   {w.magazine}\nReload       {w.reloadSeconds:0.##} s / " +
+                 (w.singleRoundReload ? "shell" : "mag")
+        };
+        return $"{damage}\n{cycle}\nDraw          {w.DrawDuration:0.##} s\nMove          {w.movementScale * 100:0}%";
     }
 
     static void Assign(string[] ids, string id, int destination)
@@ -308,7 +328,7 @@ public sealed class Armory : MonoBehaviour
         listening = -1;
         portrait.sprite = spell.icon;
         heading.text = spell.displayName;
-        info.text = $"{spell.cost} MANA      /      {spell.cooldown:0.##} S COOLDOWN";
+        info.text = $"{spell.cooldown:0.##} S COOLDOWN";
         details.text = spell.description;
         remove.interactable = Array.IndexOf(draft.spells, spell.id) >= 0;
         for (int i = 0; i < spellChoices.Length; i++) Style(spellChoices[i], spells[i] == spell);
