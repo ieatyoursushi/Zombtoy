@@ -21,13 +21,13 @@ MonoBehaviour:
   muzzleOffset: {x: 0, y: 0.03, z: 0.8}
   recoil: 0.018
   flashPrefab: {fileID: 0}
-  directDamage: 13
+  directDamage: 9
   flashColor: {r: 1, g: 0.36, b: 0.04, a: 1}
   movementScale: 0.93
   supply: 0
   continuous: 1
-  reach: 4.25
-  arc: 44
+  reach: 5
+  arc: 90
   burnDamage: 9
   pelletCount: 9
   pelletDamage: 20
@@ -41,7 +41,7 @@ MonoBehaviour:
   startingReserve: 180
   maxReserve: 360
   reloadSeconds: 2.25
-  shotInterval: 0.16666667
+  shotInterval: 0.1
   drawClip: {fileID: 7400000, guid: 46e1267b2d78e4b36a4da28148db61d1, type: 2}
   overrideDrawTime: 0
   drawSeconds: 0.32

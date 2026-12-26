@@ -38,8 +38,8 @@ MonoBehaviour:
   damageRetention: 0.5
   singleRoundReload: 1
   magazine: 6
-  startingReserve: 32
-  maxReserve: 32
+  startingReserve: 12
+  maxReserve: 24
   reloadSeconds: 0.5
   shotInterval: 1.2
   drawClip: {fileID: 7400000, guid: 2d673b8855f524c289a3f3289d37354f, type: 2}

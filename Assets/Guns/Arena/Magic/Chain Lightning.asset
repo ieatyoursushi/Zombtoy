@@ -21,14 +21,14 @@ MonoBehaviour:
   castSound: {fileID: 8300000, guid: 71a64c19d999d47f5b91b3590a32faf4, type: 3}
   accent: {fileID: 0}
   cost: 35
-  cooldown: 3
+  cooldown: 1
   effect: 1
+  arcMaterial: {fileID: 2100000, guid: 55800acd96d274e7aaf1dd10558a06a6, type: 2}
   visualScale: 0.54
   range: 12
   damage: 80
   targets: 5
   jumpRange: 4
   retention: 0.75
-  arcMaterial: {fileID: 2100000, guid: 55800acd96d274e7aaf1dd10558a06a6, type: 2}
   duration: 6
   reduction: 0.5

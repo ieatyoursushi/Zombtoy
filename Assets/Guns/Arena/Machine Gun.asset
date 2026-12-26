@@ -22,7 +22,7 @@ MonoBehaviour:
   recoil: 0.046
   flashPrefab: {fileID: 1391847458487284, guid: 9bf79f2d846a57440a981c168c87c617,
     type: 3}
-  directDamage: 12
+  directDamage: 11
   flashColor: {r: 1, g: 0.8, b: 0.22, a: 1}
   movementScale: 1
   supply: 0
@@ -39,10 +39,10 @@ MonoBehaviour:
   damageRetention: 0.5
   singleRoundReload: 0
   magazine: 90
-  startingReserve: 180
+  startingReserve: 225
   maxReserve: 540
   reloadSeconds: 2.2
-  shotInterval: 0.1
+  shotInterval: 0.08
   drawClip: {fileID: 7400000, guid: 6f2af5261ed2e46ceb34f8f4a519a15b, type: 2}
   overrideDrawTime: 0
   drawSeconds: 0.2

@@ -21,13 +21,13 @@ MonoBehaviour:
   muzzleOffset: {x: 0, y: 0.12, z: 1.36}
   recoil: 0
   flashPrefab: {fileID: 0}
-  directDamage: 82
+  directDamage: 59
   flashColor: {r: 1, g: 0.36, b: 0.04, a: 1}
   movementScale: 1.15
   supply: 2
   continuous: 0
-  reach: 2.35
-  arc: 132
+  reach: 2.75
+  arc: 110
   burnDamage: 0
   pelletCount: 9
   pelletDamage: 20

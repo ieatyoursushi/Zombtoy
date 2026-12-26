@@ -21,7 +21,7 @@ MonoBehaviour:
   muzzleOffset: {x: 0, y: 0.078, z: 0.585}
   recoil: 0.082
   flashPrefab: {fileID: 0}
-  directDamage: 20
+  directDamage: 25
   flashColor: {r: 0.23, g: 0.92, b: 1, a: 1}
   movementScale: 1.08
   supply: 0

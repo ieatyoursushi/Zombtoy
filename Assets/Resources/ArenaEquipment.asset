@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 361453909bfb24889acc6a4b413671d4, type: 3}
   m_Name: ArenaEquipment
   m_EditorClassIdentifier: Assembly-CSharp::EquipmentCatalog
-  weaponSlots: 4
+  weaponSlots: 6
   weapons:
   - {fileID: 11400000, guid: cd6a8e3d28d36446d8d645e432ee71c5, type: 2}
   - {fileID: 11400000, guid: 7064f0c5af21343ec86ccbf3a9ec6df3, type: 2}
