@@ -4795,7 +4795,7 @@ MonoBehaviour:
   speed: 4
   inZone: 0
   damageDrain: 1
-  pullStrength: 100
+  pullStrength: 125
 --- !u!54 &54399850517968686
 Rigidbody:
   m_ObjectHideFlags: 0

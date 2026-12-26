@@ -25215,6 +25215,7 @@ MonoBehaviour:
   deathClip: {fileID: 8300000, guid: 1d3bfb9269f136947bf8ac164cace1ff, type: 3}
   EnemyBar: {fileID: 114399255272371536}
   isDead: 0
+  resistImpact: 0
   Camera: {fileID: 0}
   hitParticles: {fileID: 0}
   enemyParticles:
@@ -25225,7 +25226,7 @@ MonoBehaviour:
   NavAgent_Speed: 0
   HPSlider: {fileID: 1873165066699996}
   ZombieCount: {fileID: 0}
-  manaReward: 30
+  manaReward: 15
   coolDownReducer: 4
 --- !u!195 &195877478686574600
 NavMeshAgent:
