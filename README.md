@@ -186,13 +186,15 @@ See [`docs/README.md`](docs/README.md) for the documentation index: [`docs/CODE_
 - **Shift** - Sprint
 - **Space** - Jump (first-person mode)
 - **F** - Flashlight toggle
-- **1–6** - Select an occupied weapon slot in Level1. Four slots are visible at once. Use Settings to rebind weapons, reload and flashlight or adjust master, music and effects levels.
-- **Right click, Q, E** - Cast Tornado, Chain Lightning and Fire Shield by default in Level1. Use Armory → Spells before a run to equip Arcane Dash or change bindings.
-- **Mana** starts at 0/1,000. Active play restores 10 per second, kills give 30 and blue bottles give 250 plus two points. Check Armory → Spells for costs and cooldowns or Player for base stats.
+- **1–6** - Select an occupied weapon slot in Level1. Desktop shows a sliding window of four slots. Touch devices show the entire loadout. Use Settings to rebind weapons, reload and flashlight or adjust master, music and effects levels.
+- **Right click, Q, E** - Cast Tornado, Chain Lightning and Arcane Dash by default in Level1. Use Shop → Spells before a run to equip Fire Shield or change bindings.
+- **Mana** starts at 0/1,000. Active play restores 10 per second, kills give 30 and blue bottles give 250 plus two points. Check Shop → Spells for costs and cooldowns or Shop → Info for stats, supplies and enemy models.
 
-### WebGL v2.0
+### WebGL v2.0 Beta
 
-See the [release instructions](docs/architecture/ARENA_M7.md) for how to build and package the Netlify folder.
+Run `./zt build webgl` at the repository root. Upload the contents of `Builds/Beta20/Zombtoy-2.0-Netlify` with the headers intact. See the [build notes](docs/architecture/ARENA_M7.md).
+
+**Touch controls** — Choose Isometric and play in landscape. Drag the left stick to move and push to the edge to sprint. Touch the arena to aim. Hold the gold cartridges to shoot or drag from them to steer while firing. Tap a weapon to switch, tap it again to reload, or tap the three bars by the fire button. Tap a spell on the left to cast and the upper-right pause button to stop play.
 
 ### Menu Navigation
 - **Mouse** - Navigate menus

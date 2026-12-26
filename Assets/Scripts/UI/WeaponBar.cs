@@ -64,7 +64,15 @@ public sealed class WeaponBar : MonoBehaviour
         inventory = source;
         cells = new Cell[source.SlotCount];
         Transform parent = transform;
-        if (cells.Length > 4)
+        bool touch = ArenaTouch.Current;
+        if (touch && cells.Length>4)
+        {
+            // Keep all slots tappable without the keyboard-driven sliding window.
+            var row=Box(transform,"Touch row",0,0,228*cells.Length,120,Color.clear).rectTransform;
+            row.localScale=Vector3.one*(4.5f/cells.Length);
+            parent=row;
+        }
+        else if (cells.Length > 4)
         {
             var clip = Box(transform, "Window", 0, 0, 912, 120, Color.clear);
             clip.gameObject.AddComponent<RectMask2D>();
@@ -76,7 +84,7 @@ public sealed class WeaponBar : MonoBehaviour
         {
             var def = source.DefinitionAt(i);
             var cell = cells[i] = new Cell();
-            float x = (i - 1.5f) * 228;
+            float x = (i - (touch ? (cells.Length-1)*.5f : 1.5f)) * 228;
             cell.frame = Box(parent, "Slot " + (i + 1), x, 0, 216, 116, Ink);
             var panel = Box(cell.frame.transform, "Panel", 0, 0, 208, 108, Ink).transform;
             cell.key = Box(panel, "Key", -79, 30, 38, 36, Muted);
@@ -97,6 +105,18 @@ public sealed class WeaponBar : MonoBehaviour
         action = Label(transform, "Action", 0, 86, 400, 40, 29);
         action.color = Warm;
         Refresh();
+    }
+
+    public bool Tap(Vector2 screen)
+    {
+        for(int i=0;i<cells.Length;i++)
+        {
+            if (!RectTransformUtility.RectangleContainsScreenPoint(cells[i].frame.rectTransform,screen)) continue;
+            if (inventory.ActiveIndex==i) inventory.TryReload();
+            else inventory.Equip(i);
+            return true;
+        }
+        return false;
     }
 
     void LateUpdate()

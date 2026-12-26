@@ -110,7 +110,7 @@ public class PlayerHealth : MonoBehaviour
     bool healing;
     public void Sprint()
     {
-        if (Input.GetKey(KeyCode.LeftShift))
+        if (Input.GetKey(KeyCode.LeftShift) || (ArenaTouch.Current && ArenaTouch.Current.Sprinting))
         {
             isSprinting = true;
             if (Stamina > 0)

@@ -73,6 +73,8 @@ public sealed class WeaponInventory : MonoBehaviour
         var original = transform.Find("Gun");
         if (original && original.TryGetComponent<Renderer>(out var mesh))
             mesh.enabled = false;
+        if (bar && ArenaTouch.Mobile)
+            gameObject.AddComponent<ArenaTouch>().Bind(this,bar);
         if (bar) bar.Bind(this);
     }
 
@@ -172,7 +174,7 @@ public sealed class WeaponInventory : MonoBehaviour
             if (Input.GetKeyDown(Binding(i))) Equip(i);
         if (Drawing) return;
         if (Input.GetKeyDown(Keybinds.reloadBind)) TryReload();
-        if (Input.GetButton("Fire1")) TryFire();
+        if (ArenaTouch.Current ? ArenaTouch.Current.Shooting : Input.GetButton("Fire1")) TryFire();
         if (AmmoAt(ActiveIndex).ammo == 0) TryReload();
     }
 }

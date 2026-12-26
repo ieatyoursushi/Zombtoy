@@ -75,6 +75,7 @@ public sealed class SpellBar : MonoBehaviour
             if (spell) image.sprite = spell.icon;
             slider.fillRect.GetComponent<Image>().raycastTarget = false;
             image.raycastTarget = label.raycastTarget = false;
+            label.enabled = !ArenaTouch.Mobile;
             label.text = spell ? $"{Key(book.Binding(i))}" : "";
         }
     }
@@ -96,6 +97,19 @@ public sealed class SpellBar : MonoBehaviour
     }
 
     public static string Key(KeyCode key) => key == KeyCode.Mouse1 ? "RMB" : key.ToString().Replace("Alpha", "");
+
+    public bool Tap(Vector2 screen)
+    {
+        for (int i=0;i<icons.Length;i++)
+        {
+            if (!book.At(i)) continue;
+            var center=(Vector2)icons[i].rectTransform.position;
+            if (Vector2.Distance(center,screen)>Screen.height*.058f) continue;
+            book.TryCast(i,book.GetComponent<PlayerMovement>().CursorDirection());
+            return true;
+        }
+        return false;
+    }
 
     void LateUpdate()
     {

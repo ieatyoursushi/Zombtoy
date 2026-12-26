@@ -25,6 +25,11 @@ public sealed partial class Armory : MenuSheet
     void ShowKeys(EquipmentCatalog.Loadout layout)
     {
         if (!keyLegend) return;
+        if (ArenaTouch.Mobile)
+        {
+            keyLegend.text = "ISOMETRIC\n\nMove   Stick\nAim   Drag\nFire   Hold\n\nTap gear\nto switch\nor cast";
+            return;
+        }
         var numbers = string.Join("  ", Enumerable.Range(0,catalog.SlotCount).Select(WeaponInventory.Binding));
         var spells = string.Join("  ", layout.bindings.Select(k=>SpellBar.Key((KeyCode)k)));
         keyLegend.text = $"Weapons\n{numbers}\n\nSpells\n{spells}\n\nReload   {Keybinds.reloadBind}\nLight   {Keybinds.slot5Bind}\nMove   WASD\nSprint   Shift\nPause   Esc";

@@ -29,14 +29,24 @@ public class PlayerMovement : MonoBehaviour
 		float h = Input.GetAxisRaw ("Horizontal"); //Get raw input so there is no acceleration, he just moves. We are getting the input from the buttons mapped to be horizontal input
 		float v = Input.GetAxisRaw ("Vertical");
 		//call the functions
-		Move (h, v);
+        if (ArenaTouch.Current)
+        {
+            Vector2 stick=ArenaTouch.Current.Motion;
+            Vector3 view=Vector3.ProjectOnPlane(Camera.main.transform.forward,Vector3.up).normalized;
+            Vector3 world=view*stick.y+Vector3.Cross(Vector3.up,view)*stick.x;
+            h=world.x;
+            v=world.z;
+        }
+        Move (h, v);
         Turning ();
         Animating(h, v);
 	}
     
     public Vector3 CursorDirection()
     {
-        var ray = Camera.main.ScreenPointToRay(Input.mousePosition);
+        var touch=ArenaTouch.Current;
+        if (touch && !touch.HasAim) return transform.forward;
+        var ray = Camera.main.ScreenPointToRay(touch ? (Vector3)touch.Aim : Input.mousePosition);
         if (Physics.Raycast(ray, out var hit, camRayLength, floorMask))
         {
             var aim = hit.point - playerRigidbody.position;
@@ -51,7 +61,7 @@ public class PlayerMovement : MonoBehaviour
     void Move(float h, float v){
 		movement.Set (h, 0f, v); //sets the movement vector
 		//normalize the diagonal vector so that it's length is not greater than the length of the vector in either direction (so they don't get a speed boost by goind diaganol)
-		movement = movement.normalized * EffectiveSpeed * Time.deltaTime; //multiply by speed and time.delta time so it moves a distance every second not every fixed update (.02 of a second)
+		movement = Vector3.ClampMagnitude(movement,1) * EffectiveSpeed * Time.deltaTime; //multiply by speed and time.delta time so it moves a distance every second not every fixed update (.02 of a second)
 		// A dash can move the body before the Transform catches up.
         playerRigidbody.MovePosition(playerRigidbody.position + movement);
 	}

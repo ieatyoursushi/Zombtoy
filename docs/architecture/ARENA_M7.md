@@ -1,29 +1,38 @@
 # M7 · Arena equipment
 
-## M7.7 · WebGL v2.0
+## M7.8 and M7.9 · v2.0 Beta
 
-Standard Isometric uses Continuous with Mostly Open and Instant. Game Testing starts with Hybrid and keeps its independent run history. For a new profile the shipped catalog equips six weapons and three spells. Existing saved slots are respected. Set Weapon Slots on `Assets/Resources/ArenaEquipment.asset` to 4, 5 or 6. The HUD scrolls to keep four visible.
+Standard Isometric uses Continuous with Mostly Open and Instant. Game Testing starts with Hybrid and keeps its independent run history. For a new profile the shipped catalog equips six weapons and three spells. Existing saved slots are respected. Set Weapon Slots on `Assets/Resources/ArenaEquipment.asset` to 4, 5 or 6. The desktop HUD scrolls to keep four visible. Touch shows every slot.
 
 - Shop opens the Armory from the main menu. The subtitle uses the archetype on each weapon definition.
 - In Settings, select a binding and press its replacement. Duplicates swap. Save commits volume, mute and control edits. Cancel discards the draft. Spell bindings are in Armory → Spells.
-- Armory → Player shows base stats. The health readout is static. Update it if starting health changes. Spells lists the cost and cooldown. The HUD only shows the bar, cooldown fill and bindings.
-- Mana starts empty, caps at 1,000 and increases by 10 per second and 30 per kill. A consumed bottle restores up to 250 and awards two points. Tornado costs 600, Chain Lightning 350, Fire Shield 400 and Arcane Dash 150.
+- Shop → Info → Player shows base stats. The health readout is static. Update it if starting health changes. Spells lists the cost and cooldown. The HUD only shows the bar, cooldown fill and bindings.
+- Mana starts empty, caps at 1,000 and increases by 10 per second and 30 per kill. A consumed bottle restores up to 250 and awards two points. Kills and bottles flash the bar in proportion to mana gained. Passive regeneration and refunded casts skip the flash.
 - Edit Movement Scale in each `Assets/Guns/Arena/*.asset`. Multiply current base speed by the equipped weapon's scale. The other slots contribute nothing. The machine gun sets the 100% reference, rockets reduce speed to 80% and the katana raises it to 115%.
 - Call `ExplosionShake.Emit(strength)` once per explosion. Rockets use 0.16, absorbed hits 0.055 and self-destruct 0.12. Shake reaches the main camera anywhere on the map. Impulses stack up to 0.24 and decay over 0.32 s. Rendering restores the camera before movement and aiming.
 - WebGL follows browser animation frames. The editor and native player request vSync and set a refresh-rate target with a 120 FPS fallback when refresh data is unavailable.
 - The [audio sources](../../ArtSource/Weapons/README.md) document the synthesized effects and the retained clips. The earlier milestone notes below record tuning at the time of each check.
 
+### Combat tuning
+
+| Spell | New profile | Mana | Cooldown | Effect |
+| --- | --- | ---: | ---: | --- |
+| Tornado | RMB | 700 | 45 s | Pulls lighter enemies into the travelling vortex. |
+| Chain Lightning | Q | 350 | 1.5 s | Starts within 16 m, jumps up to 6 m and stuns for 2.25 s. Five hits at most. Damage starts at 80 and retains 75% per link. |
+| Arcane Dash | E | 150 | 2 s | Travels up to 6 m. Cover stops the dash. |
+| Fire Shield | Available in Shop | 500 | 20 s | Blocks 80% for 6 s. Keeps contact damage and leaves 2.5 s patches that refresh a single burn. |
+
+A saved loadout takes priority over the starter spells. Adjust spell assets in `Assets/Guns/Arena/Magic`. The shield uses the imported flamethrower embers and a transparent dome shader. Lightning gates attacks through EnemyHealth and stops navigation until the timer expires.
+
+Cryo projectiles seek within 1.5–6 m as they travel. Their first three unique hits deal 25, 21 and 18 damage with a slow. Direct rocket hits push survivors up to 3 m along the NavMesh. Blast immunity and Resist Impact are separate. Giant Hellephant and Titan Zombunny resist knockback. JackTackle owns both Jack attacks. The ground strike has a 0.19 s swing, 0.25 s recovery and the regular 0.1 s decision delay. The duplicate EnemyAttack is disabled.
+
+The Info grid indexes the catalog's guide models in ArmoryGuide order. WeaponPreview copies just the model geometry, transforms and materials. Optimized rigs use their bind mesh. ArenaTouch assigns fingers independently to the stick, aim, fire and tap targets. The WebGL wrapper keeps the 16:10 play area and prompts portrait users to rotate.
+
 ### Build and deploy
 
-In Unity 6000.3.30f1 with Web Build Support installed, activate WebGL, disable Development Build and build to `Builds/M77/WebGL`. The shipping profile uses gzip with decompression fallback. With a connected Unity Pipeline editor, the commands from the project root are
+Use Unity 6000.3.30f1 with Web Build Support and Python 3. Run `./zt build webgl` with a saved project. An open Editor uses Unity Pipeline and its build report. A closed checkout uses the pinned Editor in batch mode. `./zt build` still builds the macOS smoke player. The web build uses gzip with decompression fallback.
 
-```sh
-unity command --project-path "$PWD" build run --target WebGL --confirm true --output-path Builds/M77/WebGL
-# Wait for completion, then verify index.html and Build/ exist.
-python3 DevTools/web/package_webgl.py
-```
-
-The packager verifies gzip integrity, WebAssembly and Unity data signatures. Upload the entire `Builds/M77/Zombtoy-2.0-Netlify` directory with `index.html`, `_headers` and `Build/` at the site root. The sibling ZIP has the same root structure. Keep the headers for native gzip handling. Use HTTP for a local preview. WebGL skips requests to the developer’s localhost leaderboard. The results screen uses the local score and the leaderboard keeps its error view. Native builds retain the existing service integration.
+The packager verifies gzip integrity, WebAssembly and Unity data signatures. Upload the entire `Builds/Beta20/Zombtoy-2.0-Netlify` directory with `index.html`, `_headers` and `Build/` at the site root. The sibling ZIP has the same root structure. Keep the headers for native gzip handling. Use HTTP for a local preview. WebGL skips requests to the developer’s localhost leaderboard. The results screen uses the local score and the leaderboard keeps its error view. Native builds retain the existing service integration.
 
 ## Earlier checks
 

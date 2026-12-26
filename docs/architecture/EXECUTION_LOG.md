@@ -363,3 +363,15 @@ Reproduced a WebGL stall after a 15-point death in Chrome. A scoreless quit reac
 ReleaseChecks now verifies actual listener gain over multiple frames and at zero SFX. Chrome's Web Audio meters confirmed music stayed active while machine gun fire went silent at 0% effects. Blink matches the M7.65 audio file. Regenerating the other five synthesized effects reproduced their original bytes. Shop uses the Play frame, Cryo lists both properties and camera shake no longer uses distance. WebGL compiled with 11 warnings in unchanged files and zero errors.
 
 Used Unity Pipeline connectivity.md and commands/{build-and-compilation,scripts,editor-lifecycle-and-observability,capture}.md. Editor smoke preferences were restored after the test.
+
+## M7.8 · Combat and Info
+
+Saved the in-editor tuning before applying the balance pass. Jack's Inspector leap damage and spell cooldowns remain intact. The duplicate EnemyAttack is disabled so JackTackle owns ground attacks. At 1.85 m Jack landed two strikes totalling 20 damage over 1.12 s. CombatChecks passed 25/21/18/0 damage, speed changes while slowed, 3 m push, heavy immunity flags, stun and recovery, shield mesh, delayed burn and non-stacking. SpellChecks passed all loadout combinations. ManaChecks passed both layouts, rewards, cooldowns and reset. The project scan passed 49 scenes and prefabs with the same 57 legacy lighting references.
+
+The Info preview test opened every item and enemy entry with no live EnemyHealth instances. Older optimized models needed their bind meshes rendered without bones. The final orientation and catalog were inspected in Chrome.
+
+## M7.9 · Mobile and WebGL beta
+
+The open-Editor path of `./zt build webgl` exported WebGL through Unity Pipeline and packaged a Netlify directory and ZIP. The closed-Editor path uses WebBeta.Build and was not exercised. Used connectivity.md and commands/{build-and-compilation,scripts,editor-lifecycle-and-observability,capture}.md from the installed Unity Pipeline documentation.
+
+Chrome on localhost used the package headers. Tested the desktop bar, the new starter spells, player and enemy information and Cryo firing. With an 844 × 390 mobile viewport, a three-contact gesture moved, aimed and fired together. Switched from slot six to two, paused, quit, reloaded and tapped Arcane Dash. A 390 × 844 viewport showed the rotate prompt. These were browser emulation checks. Hardware performance, mobile Safari and a live Netlify deployment remain unverified.
