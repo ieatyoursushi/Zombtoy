@@ -355,3 +355,11 @@ Unity 6000.3.30f1 passed ReleaseChecks, ManaChecks, SpellChecks and ExpandedChec
 Chrome over localhost served the package using its Netlify header rules. Checked the six-slot Armory, Spells, Player, Settings, standard Continuous play, switching to the sniper, firing the flamethrower and Game Testing in Hybrid with seed 623. No live deployment or leaderboard service verification. The Netlify ZIP contains eight files and matches the packaged folder.
 
 Unity Pipeline references used for editor validation and WebGL export include connectivity.md and commands/{scripts,capture,editor-lifecycle-and-observability,build-and-compilation}.md.
+
+### M7.7 follow-up
+
+Reproduced a WebGL stall after a 15-point death in Chrome. A scoreless quit reached Results. The browser build now skips the development leaderboard HTTP client and uses the existing error view for the leaderboard. Results still display local score, kills and high score. The native client is unchanged. A repeat 15-point death and a 25-point pause exit reached Results. Again and the return to Menu worked. A log message about posting a score is emitted before the WebGL stub, without sending a request.
+
+ReleaseChecks now verifies actual listener gain over multiple frames and at zero SFX. Chrome's Web Audio meters confirmed music stayed active while machine gun fire went silent at 0% effects. Blink matches the M7.65 audio file. Regenerating the other five synthesized effects reproduced their original bytes. Shop uses the Play frame, Cryo lists both properties and camera shake no longer uses distance. WebGL compiled with 11 warnings in unchanged files and zero errors.
+
+Used Unity Pipeline connectivity.md and commands/{build-and-compilation,scripts,editor-lifecycle-and-observability,capture}.md. Editor smoke preferences were restored after the test.

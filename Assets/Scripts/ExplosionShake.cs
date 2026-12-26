@@ -5,16 +5,13 @@ public sealed class ExplosionShake : MonoBehaviour
 {
     Vector3 displacement;
     float power, started;
-    public static void Emit(Vector3 position, float strength)
+    public static void Emit(float strength)
     {
         var camera = Camera.main;
-        if (!camera || !camera.TryGetComponent<CamerFollow>(out var follow) || !follow.target) return;
-        float distance = Vector3.Distance(position, follow.target.position);
-        float impulse = strength * Mathf.Clamp01(1 - distance / 23);
-        if (impulse <= 0) return;
+        if (!camera || strength <= 0) return;
         if (!camera.TryGetComponent<ExplosionShake>(out var shake))
             shake = camera.gameObject.AddComponent<ExplosionShake>();
-        shake.power = Mathf.Min(.24f, shake.Amplitude + impulse);
+        shake.power = Mathf.Min(.24f, shake.Amplitude + strength);
         shake.started = Time.time;
     }
 

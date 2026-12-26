@@ -38,7 +38,7 @@ public class SelfDestruct : MonoBehaviour, IBlast {
         if (enemyHealth == null || !enemyHealth.CanAttack || exploded) return;
         Zombtoy.Arena.ArenaRun.Attack();
         exploded = true;
-        ExplosionShake.Emit(transform.position, .12f);
+        ExplosionShake.Emit(.12f);
         
         PlayerHealth playerHealth = GameObject.Find("Player").GetComponent<PlayerHealth>();
         Collider[] ExplodeRadius = Physics.OverlapSphere(transform.position, 3f);

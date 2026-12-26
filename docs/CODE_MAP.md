@@ -65,7 +65,7 @@ feature next touches it; never as a parallel rewrite (ADR-002).*
 | `CameraMovement.cs` (75 l), `FirstPersonMovement.cs` (52 l) | 🟡 | First-person/alternate-view experiments tied to the same issue; wiring varies by scene. |
 | `Pause.cs` (74 l) | 🟢⚪ | Pause menu (contains a classic `GameObject.Find`). |
 | `Keybinds.cs`, `KeybindText.cs`, `Sensitivity.cs` | 🟢 | Keybinds manages settings, input preferences and display pacing. KeybindText and Sensitivity are legacy helpers. |
-| `SFXManager.cs` (28 l) | 🟢 | Simple SFX playback helper. |
+| `SFXManager.cs` | 🟢 | Legacy slider adapter. MusicManager owns the in-game listener mix. |
 | `HighScores.cs` (67 l) | 🟡⚪ | **Old** leaderboard client (dreamlo.com third-party service). Still wired in `Menu 3.unity` *alongside* the new `Leaderboard.cs` — one of them should eventually be retired. |
 | `zombieCount.cs` (18 l) | 🟢⚪ | Legacy zombie-count UI text (new equivalent: `UI/ZombieCountBinder`). |
 

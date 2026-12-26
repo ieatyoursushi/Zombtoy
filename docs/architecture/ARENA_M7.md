@@ -4,11 +4,12 @@
 
 Standard Isometric uses Continuous with Mostly Open and Instant. Game Testing starts with Hybrid and keeps its independent run history. For a new profile the shipped catalog equips six weapons and three spells. Existing saved slots are respected. Set Weapon Slots on `Assets/Resources/ArenaEquipment.asset` to 4, 5 or 6. The HUD scrolls to keep four visible.
 
+- Shop opens the Armory from the main menu. The subtitle uses the archetype on each weapon definition.
 - In Settings, select a binding and press its replacement. Duplicates swap. Save commits volume, mute and control edits. Cancel discards the draft. Spell bindings are in Armory → Spells.
 - Armory → Player shows base stats. The health readout is static. Update it if starting health changes. Spells lists the cost and cooldown. The HUD only shows the bar, cooldown fill and bindings.
 - Mana starts empty, caps at 1,000 and increases by 10 per second and 30 per kill. A consumed bottle restores up to 250 and awards two points. Tornado costs 600, Chain Lightning 350, Fire Shield 400 and Arcane Dash 150.
 - Edit Movement Scale in each `Assets/Guns/Arena/*.asset`. Multiply current base speed by the equipped weapon's scale. The other slots contribute nothing. The machine gun sets the 100% reference, rockets reduce speed to 80% and the katana raises it to 115%.
-- Call `ExplosionShake.Emit(position, strength)` once per explosion. Rockets use 0.16, absorbed hits 0.055 and self-destruct 0.12. Impulses attenuate to zero at 23 m, stack up to 0.24 and decay over 0.32 s. Rendering restores the camera before movement and aiming.
+- Call `ExplosionShake.Emit(strength)` once per explosion. Rockets use 0.16, absorbed hits 0.055 and self-destruct 0.12. Shake reaches the main camera anywhere on the map. Impulses stack up to 0.24 and decay over 0.32 s. Rendering restores the camera before movement and aiming.
 - WebGL follows browser animation frames. The editor and native player request vSync and set a refresh-rate target with a 120 FPS fallback when refresh data is unavailable.
 - The [audio sources](../../ArtSource/Weapons/README.md) document the synthesized effects and the retained clips. The earlier milestone notes below record tuning at the time of each check.
 
@@ -22,7 +23,7 @@ unity command --project-path "$PWD" build run --target WebGL --confirm true --ou
 python3 DevTools/web/package_webgl.py
 ```
 
-The packager verifies gzip integrity, WebAssembly and Unity data signatures. Upload the entire `Builds/M77/Zombtoy-2.0-Netlify` directory with `index.html`, `_headers` and `Build/` at the site root. The sibling ZIP has the same root structure. Keep the headers for native gzip handling. Use HTTP for a local preview. The leaderboard still depends on the existing service.
+The packager verifies gzip integrity, WebAssembly and Unity data signatures. Upload the entire `Builds/M77/Zombtoy-2.0-Netlify` directory with `index.html`, `_headers` and `Build/` at the site root. The sibling ZIP has the same root structure. Keep the headers for native gzip handling. Use HTTP for a local preview. WebGL skips requests to the developer’s localhost leaderboard. The results screen uses the local score and the leaderboard keeps its error view. Native builds retain the existing service integration.
 
 ## Earlier checks
 

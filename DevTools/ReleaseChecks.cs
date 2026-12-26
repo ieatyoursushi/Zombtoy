@@ -34,8 +34,16 @@ try{
     var mgr=Object.FindFirstObjectByType<MusicManager>();
     Check(mgr && Mathf.Abs(mgr.MusicVolume-.22f)<.01f && Mathf.Abs(mgr.SFXVolume-.46f)<.01f,"separate volume");
     Check(b.Mana>1 && b.Mana<40 && b.GetComponent<WeaponInventory>().SlotCount==6,"run");
+    for(int i=0;i<10;i++){
+        await Task.Yield();
+        Check(Mathf.Abs(AudioListener.volume - mgr.MasterVolume*.46f)<.001f, "gameplay listener volume");
+    }
+    mgr.SetSFXVolume(0);
+    await Task.Yield();
+    Check(AudioListener.volume == 0 && !mgr.IsMuted && mgr.MusicVolume > 0, "silent effects only");
+    mgr.SetSFXVolume(.46f);
     var camera=Camera.main;
-    ExplosionShake.Emit(b.transform.position,.18f);
+    ExplosionShake.Emit(.18f);
     var shake=camera.GetComponent<ExplosionShake>();
     Check(shake && shake.Amplitude>.1f,"shake start");
     await Task.Delay(510);

@@ -58,7 +58,23 @@ public sealed class Armory : MenuSheet
                     if(t && t!=legend)t.enabled=false;
             armory.ShowKeys(armory.catalog.Read());
         }
-        armory.ButtonAt(canvas.transform, "Armory", 0, -287, 508, 94, armory.Open, true);
+        // Match the original menu frame and pressed state, without inheriting Play's scene change.
+        var play = canvas.transform.Find("Button").GetComponent<Button>();
+        var shop = Instantiate(play, play.transform.parent, false);
+        shop.name = "Armory";
+        var rect = (RectTransform)shop.transform;
+        rect.sizeDelta = new Vector2(248, 120);
+        rect.anchoredPosition3D = new Vector3(154.71f, -84, 0);
+        var caption = shop.GetComponentInChildren<Text>();
+        caption.text = "Shop";
+        caption.rectTransform.anchorMin = caption.rectTransform.anchorMax = Vector2.one * .5f;
+        caption.rectTransform.anchoredPosition = new Vector2(0, -4);
+        caption.rectTransform.sizeDelta = new Vector2(216, 94);
+        caption.resizeTextForBestFit = false;
+        caption.fontSize = 57;
+        caption.alignment = TextAnchor.MiddleCenter;
+        shop.onClick = new Button.ButtonClickedEvent();
+        shop.onClick.AddListener(() => { armory.Cue(); armory.Open(); });
     }
 
     void Open()

@@ -35,10 +35,6 @@ def arc(t,h,l):
     jolt = sum(exp(-28*(t-x)) for x in (0,.069,.14,.208) if x<t)
     return h*(.61*crack+.24*jolt) + 3.8*l*jolt + .45*strike(t,0,9,113,-78) + .13*jolt*sin(2*pi*2130*t+7*l)
 
-def blink(t,h,l):
-    air = exp(-((t-.083)/.054)**2)
-    return air*(2.7*l+.075*h+.23*sin(2*pi*(380*t+4400*t*t))) + .8*strike(t,.106,18,176,-315) + .3*strike(t,.104,12,2030,-80) + .11*strike(t,.172,11,2010,-80)+.07*strike(t,.235,11,2030,-80)
-
 def bottle(t,h,l):
     return 3*l*exp(-17*t)+sum(.48*strike(t,x,27,f,1700) for x,f in [(0,430),(.065,670),(.12,1020)])+.18*strike(t,.12,11,3100)
 
@@ -52,7 +48,9 @@ def draw(t,h,l):
     return exp(-((t-.059)/.044)**2)*(3*l+.16*h)+.27*strike(t,.044,11,3214,-475)+.18*strike(t,.052,13,4182,-302)
 
 render('Arc', .58, arc)
-render('Blink', .57, blink)
+# Preserve the noise sequence of the remaining clips after restoring the sampled dash.
+for _ in range(int(rate*.57)):
+    rng.random()
 render('Bottle', .46, bottle)
 render('Select', .085, click)
 render('Latch', .265, latch)

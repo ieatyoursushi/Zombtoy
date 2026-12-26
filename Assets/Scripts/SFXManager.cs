@@ -1,28 +1,23 @@
-﻿using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
-using UnityEngine.Audio;
-public class SFXManager : MonoBehaviour {
-    public Slider VolumeSlider;
-    public AudioListener SFX;
-    public static float volumeValue = 1f;
-	// Use this for initialization
-	void Start () {
-        if (VolumeSlider != null)
-        {
-            VolumeSlider.value = volumeValue;
-        }
-	}
-	
-	// Update is called once per frame
-	void Update () {
-		if(VolumeSlider != null)
-        {
-            volumeValue = VolumeSlider.value;
-        }
 
-        AudioListener.volume = volumeValue;
-        
-	}
+// Adapter for legacy sliders. Gameplay scenes have no slider and must never
+// overwrite the mix owned by MusicManager when a scene starts or updates.
+public class SFXManager : MonoBehaviour
+{
+    public Slider VolumeSlider;
+
+    void OnEnable()
+    {
+        if (!VolumeSlider) return;
+        VolumeSlider.SetValueWithoutNotify(PlayerPrefs.GetFloat("SFXVolume", 1f));
+        VolumeSlider.onValueChanged.AddListener(Changed);
+    }
+
+    void OnDisable()
+    {
+        if (VolumeSlider) VolumeSlider.onValueChanged.RemoveListener(Changed);
+    }
+
+    void Changed(float value) => MusicManager.Instance?.SetSFXVolume(value);
 }

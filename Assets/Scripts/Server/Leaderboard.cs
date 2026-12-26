@@ -33,7 +33,14 @@ public class RequestPacket
     public string getUrl() { return url; }
     public string getData() { return data; }
     public string getContentType() { return contentType; }
-    //SSL connection error, branch out to this later because https is too encrypted
+#if UNITY_WEBGL && !UNITY_EDITOR
+    // The development service is on localhost. On the web this would contact
+    // the player's machine, and HttpClient can stall the single browser thread.
+    public Task<string> getRequest(string url) =>
+        Task.FromResult("Error 404: Unable to retrieve scores");
+    public Task<string> postRequest(string url, string data) =>
+        Task.FromResult<string>(null);
+#else
     public async Task<string> getRequest(string url)
     {
         using (HttpClient client = new HttpClient())
@@ -92,6 +99,7 @@ public class RequestPacket
             return null;
         }
     }
+#endif
 }
 //up for modi
 public struct Highscore
