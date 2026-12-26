@@ -50522,6 +50522,7 @@ MonoBehaviour:
   HPSlider: {fileID: 1793605548870268}
   ZombieCount: {fileID: 0}
   TornadoLaunch: {fileID: 0}
+  manaReward: 30
   coolDownReducer: 7
 --- !u!195 &195482253648294872
 NavMeshAgent:

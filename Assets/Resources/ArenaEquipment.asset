@@ -13,6 +13,9 @@ MonoBehaviour:
   m_Name: ArenaEquipment
   m_EditorClassIdentifier: Assembly-CSharp::EquipmentCatalog
   weaponSlots: 6
+  menuArt: {fileID: 2800000, guid: 6495666e77618744b85281556dfd6fd7, type: 3}
+  selectSound: {fileID: 8300000, guid: 80f21e38d76ba40db8cc43c99cb8ac6a, type: 3}
+  latchSound: {fileID: 8300000, guid: 1ac07f6bf2aae42fbb9b6fc39f4661ee, type: 3}
   weapons:
   - {fileID: 11400000, guid: cd6a8e3d28d36446d8d645e432ee71c5, type: 2}
   - {fileID: 11400000, guid: 7064f0c5af21343ec86ccbf3a9ec6df3, type: 2}
@@ -28,4 +31,4 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 7249354ed76ab444682f99a9f4f7937a, type: 2}
   manaBottle: {fileID: 4102556526432574617, guid: 795473fc23d544fe299089cdf77b44d4,
     type: 3}
-  manaPerSecond: 1
+  manaPerSecond: 10

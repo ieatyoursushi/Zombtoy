@@ -19,7 +19,7 @@ public sealed class WeaponPreview : MonoBehaviour, IDragHandler
         lens.cullingMask = 1 << PreviewLayer;
         lens.orthographic = true;
         lens.clearFlags = CameraClearFlags.SolidColor;
-        lens.backgroundColor = new Color32(23, 30, 52, 255);
+        lens.backgroundColor = new Color32(19, 30, 39, 255);
         lens.farClipPlane = 12;
         target = new RenderTexture(1360, 800, 24) { antiAliasing = 4 };
         lens.targetTexture = target;

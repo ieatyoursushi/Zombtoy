@@ -9,10 +9,12 @@ public sealed class EquipmentCatalog : ScriptableObject
     [Range(4,6), Tooltip("Number of positions in a run. The HUD always shows four at a time.")]
     public int weaponSlots = 4;
     public int SlotCount => Mathf.Clamp(weaponSlots, 4, 6);
+    public Texture2D menuArt;
+    public AudioClip selectSound, latchSound;
     public WeaponDefinition[] weapons;
     public SpellDefinition[] spells;
     public ManaItem manaBottle;
-    [Min(0)] public float manaPerSecond = 1;
+    [Min(0)] public float manaPerSecond = 10;
     public SpellDefinition FindSpell(string id) =>
         Array.Find(spells, s => s && s.id == id && s.prefab);
 
@@ -25,6 +27,19 @@ public sealed class EquipmentCatalog : ScriptableObject
         public string[] spells;
         public int version;
         public int[] bindings;
+    }
+
+    const string WebSave = "Zombtoy.loadout";
+    public static bool HasSave
+    {
+        get
+        {
+#if UNITY_WEBGL && !UNITY_EDITOR
+            return PlayerPrefs.HasKey(WebSave);
+#else
+            return File.Exists(SavePath);
+#endif
+        }
     }
 
     public static string SavePath
@@ -57,7 +72,11 @@ public sealed class EquipmentCatalog : ScriptableObject
         Loadout stored = null;
         try
         {
-            if (File.Exists(SavePath)) stored = JsonUtility.FromJson<Loadout>(File.ReadAllText(SavePath));
+#if UNITY_WEBGL && !UNITY_EDITOR
+            if (HasSave) stored = JsonUtility.FromJson<Loadout>(PlayerPrefs.GetString(WebSave));
+#else
+            if (HasSave) stored = JsonUtility.FromJson<Loadout>(File.ReadAllText(SavePath));
+#endif
         }
         catch (Exception e) when (e is IOException || e is ArgumentException || e is UnauthorizedAccessException)
         {
@@ -98,14 +117,19 @@ public sealed class EquipmentCatalog : ScriptableObject
         try
         {
             data.version = 1;
+#if UNITY_WEBGL && !UNITY_EDITOR
+            PlayerPrefs.SetString(WebSave, JsonUtility.ToJson(data));
+            PlayerPrefs.Save();
+#else
             string path = SavePath;
             Directory.CreateDirectory(Path.GetDirectoryName(path));
             File.WriteAllText(path + ".tmp", JsonUtility.ToJson(data));
             if (File.Exists(path)) File.Replace(path + ".tmp", path, null);
             else File.Move(path + ".tmp", path);
+#endif
             return true;
         }
-        catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
+        catch (Exception e) when (e is IOException || e is PlayerPrefsException || e is UnauthorizedAccessException)
         {
             Debug.LogWarning("Unable to save equipment. " + e.Message);
             return false;

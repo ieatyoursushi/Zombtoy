@@ -18,7 +18,7 @@ public sealed class WeaponDefinition : ScriptableObject
     public Color flashColor = Color.yellow;
 
     [Header("Handling")]
-    [Tooltip("Walk and sprint multiplier relative to the Machine Gun.")]
+    [Tooltip("Weight affects walking and sprinting. 1 = base, 0.8 = 20% slower, 1.15 = 15% faster.")]
     [Range(.5f, 1.5f)] public float movementScale = 1;
     public enum Supply { Magazine, TotalRounds, Unlimited }
     public Supply supply;

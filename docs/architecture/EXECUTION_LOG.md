@@ -345,3 +345,13 @@ The [equipment guide](ARENA_M7.md) records the slot setting, combat tuning and r
 - The first splash check found 99 damage at an outer target. A detection sphere intersected the inner blast. Filtering for bodies produced 149 direct, 99 inner, 50 outer and 0 on a Clown. A second shot into a Clown triggered the existing absorption effect without damaging its neighbour. Test targets now keep muted audio sources enabled.
 - WeaponChecks, LineupChecks and SpellChecks passed, including replay and independent spell timers. The local Chain Lightning asset had a one-second cooldown during testing. Its committed default is three seconds. The test now reads the active tuning.
 - Built the universal Mac app and verified its local signature. The player build had zero errors and 11 existing compiler warnings. Local files in Builds/M765 include the player, validation and build reports, Armory previews and combat captures. Editor automation exercised calls, physics and UI callbacks. Physical input, listening to the in-game mix, standalone gameplay and full-wave balance still need hands-on review.
+
+## M7.7 · v2.0 WebGL
+
+Preserved the six-slot catalog and player balance edits. Standard Isometric now runs Continuous. Kept the separate Game Testing selectors and the existing leaderboard integration. Reworked Settings and Armory, added costs and a Player tab, replaced mismatched cues and added distance-sensitive explosion shake. See [the equipment notes](ARENA_M7.md) for tuning and packaging.
+
+Unity 6000.3.30f1 passed ReleaseChecks, ManaChecks, SpellChecks and ExpandedChecks. The first mana run found a cached 3-mana reward. Serializing 30 on all ten base enemy prefabs fixed the reward in both layouts. The project scan passed 49 scenes and prefabs with 57 legacy lighting references still unresolved. The initial clean export reported 20 compiler warnings. The final incremental WebGL export reported zero errors and warnings.
+
+Chrome over localhost served the package using its Netlify header rules. Checked the six-slot Armory, Spells, Player, Settings, standard Continuous play, switching to the sniper, firing the flamethrower and Game Testing in Hybrid with seed 623. No live deployment or leaderboard service verification. The Netlify ZIP contains eight files and matches the packaged folder.
+
+Unity Pipeline references used for editor validation and WebGL export include connectivity.md and commands/{scripts,capture,editor-lifecycle-and-observability,build-and-compilation}.md.

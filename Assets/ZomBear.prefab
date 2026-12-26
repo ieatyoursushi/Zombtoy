@@ -25133,6 +25133,7 @@ MonoBehaviour:
   HPSlider: {fileID: 1997587810286472}
   ZombieCount: {fileID: 0}
   TornadoLaunch: {fileID: 0}
+  manaReward: 30
   coolDownReducer: 4
 --- !u!114 &114616850472464268
 MonoBehaviour:

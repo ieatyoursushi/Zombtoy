@@ -9,6 +9,10 @@ public class Scene : MonoBehaviour {
 	// Use this for initialization
 	void Start () {
         Cursor.lockState = CursorLockMode.None;
+        var scene = SceneManager.GetActiveScene().name;
+        if (scene == "Menu 2") Keybinds.Mount(GetComponent<Canvas>());
+        if (scene == "Menu 1" && !ArenaRun.Testing)
+            MenuSheet.Backdrop(GetComponent<Canvas>().transform, .54f);
         if (SceneManager.GetActiveScene().name == "Menu")
             Armory.Mount(GetComponent<Canvas>());
         if (SceneManager.GetActiveScene().name == "Menu 4")

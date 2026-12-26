@@ -52,13 +52,13 @@ async Task Seconds(float duration)
 var catalog = EquipmentCatalog.Current;
 var data = catalog.Read();
 data.spells = new[]{"tornado","chain","shield"};
-data.guns = catalog.weapons.Take(4).Select(d=>d.id).ToArray();
+data.guns = catalog.weapons.Take(catalog.SlotCount).Select(d=>d.id).ToArray();
 Check(catalog.Save(data), "defaults");
 var originals = catalog.spells;
 var guns = catalog.weapons;
 var vortex = Object.Instantiate(originals[0]);
 vortex.cooldown = 0;
-vortex.cost = 25;
+vortex.cost = 250;
 var heavy = Object.Instantiate(guns[2]);
 heavy.overrideDrawTime = true;
 heavy.drawSeconds = .94f;
@@ -77,11 +77,11 @@ try
     var view = inv.AmmoAt(2).GetComponent<WeaponMotion>().Model;
     Check(!inv.Drawing && Vector3.Distance(view.TransformPoint(heavy.muzzleOffset), inv.AmmoAt(2).transform.position) < .01f,
         "ready pose at override duration");
-    b.Restore(100);
+    b.Restore(1000);
     var enemy = Target(new Vector3(0, 100, 0));
     var rigid = enemy.GetComponent<Rigidbody>();
     rigid.constraints = RigidbodyConstraints.FreezeAll;
-    Check(b.TryCast(0, Vector3.forward) && b.TryCast(0, Vector3.forward) && b.Mana == 50, "two zero-cooldown casts");
+    Check(b.TryCast(0, Vector3.forward) && b.TryCast(0, Vector3.forward) && b.Mana == 500, "two zero-cooldown casts");
     var swirls = Object.FindObjectsByType<Tornado>(FindObjectsSortMode.None);
     Check(swirls.Length == 2, "two instances");
     foreach (var swirl in swirls)

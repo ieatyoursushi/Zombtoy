@@ -97,7 +97,6 @@ public class MusicManager : Singleton<MusicManager>
     {
         base.OnDestroy();
         UnsubscribeFromEvents();
-        SaveAudioSettings();
     }
     
     private void InitializeAudio()
@@ -261,6 +260,7 @@ public class MusicManager : Singleton<MusicManager>
     
     private void Update()
     {
+        if (UnityEngine.SceneManagement.SceneManager.GetActiveScene().name == "Menu 2") return;
         // Update volume from slider (backwards compatibility)
         if (volumeSlider != null && !Mathf.Approximately(volumeSlider.value, musicVolume))
         {
@@ -274,19 +274,22 @@ public class MusicManager : Singleton<MusicManager>
     {
         if (activeBackgroundMusic != null)
         {
+            activeBackgroundMusic.ignoreListenerVolume = true;
             activeBackgroundMusic.volume = IsMuted ? 0f : musicVolume * masterVolume;
         }
         // Ensure menu music respects mute
         if (menuMusic != null)
         {
+            menuMusic.ignoreListenerVolume = true;
             menuMusic.volume = IsMuted ? 0f : musicVolume * masterVolume;
         }
         
         if (sfxSource != null)
         {
-            sfxSource.volume = IsMuted ? 0f : sfxVolume * masterVolume;
+            sfxSource.volume = 1;
         }
         
+        AudioListener.volume = IsMuted ? 0 : masterVolume * sfxVolume;
         // Apply to audio mixer if available
         if (masterMixer != null)
         {
@@ -300,6 +303,7 @@ public class MusicManager : Singleton<MusicManager>
     {
         masterVolume = Mathf.Clamp01(volume);
         UpdateAudioSettings();
+        SaveAudioSettings();
         OnVolumeChanged?.Invoke(masterVolume);
     }
     
@@ -307,6 +311,7 @@ public class MusicManager : Singleton<MusicManager>
     {
         musicVolume = Mathf.Clamp01(volume);
         UpdateAudioSettings();
+        SaveAudioSettings();
         OnVolumeChanged?.Invoke(musicVolume);
     }
     
@@ -314,12 +319,14 @@ public class MusicManager : Singleton<MusicManager>
     {
         sfxVolume = Mathf.Clamp01(volume);
         UpdateAudioSettings();
+        SaveAudioSettings();
     }
     
     public void SetMuted(bool muted)
     {
         IsMuted = muted;
         UpdateAudioSettings();
+        SaveAudioSettings();
         OnMuteToggled?.Invoke(IsMuted);
         
         if (muteToggle != null)
@@ -335,7 +342,7 @@ public class MusicManager : Singleton<MusicManager>
     {
         if (sfxSource != null && clip != null && !IsMuted)
         {
-            sfxSource.PlayOneShot(clip, volume * sfxVolume * masterVolume);
+            sfxSource.PlayOneShot(clip, volume);
         }
     }
     
@@ -343,16 +350,17 @@ public class MusicManager : Singleton<MusicManager>
     {
         if (clip != null && !IsMuted)
         {
-            AudioSource.PlayClipAtPoint(clip, position, volume * sfxVolume * masterVolume);
+            AudioSource.PlayClipAtPoint(clip, position, volume);
         }
     }
     
-    private void LoadAudioSettings()
+    public void LoadAudioSettings()
     {
         masterVolume = PlayerPrefs.GetFloat("MasterVolume", 1f);
         musicVolume = PlayerPrefs.GetFloat("MusicVolume", 0.354f);
         sfxVolume = PlayerPrefs.GetFloat("SFXVolume", 1f);
         IsMuted = PlayerPrefs.GetInt("AudioMuted", 0) == 1;
+        UpdateAudioSettings();
     }
     
     private void SaveAudioSettings()
@@ -396,8 +404,8 @@ public class MusicManager : Singleton<MusicManager>
 
         if (activeBackgroundMusic != null)
         {
-            if (!IsMuted)
-                activeBackgroundMusic.Play();
+            UpdateAudioSettings();
+            activeBackgroundMusic.Play();
         }
     }
 

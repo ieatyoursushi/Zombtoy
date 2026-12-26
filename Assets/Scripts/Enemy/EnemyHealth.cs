@@ -72,7 +72,7 @@ public class EnemyHealth : MonoBehaviour
     public GameObject HPSlider;
     public zombieCount ZombieCount;
     public static event Action<EnemyHealth> Defeated;
-    [Min(0)] public int manaReward = 3;
+    [Min(0)] public int manaReward = 30;
     public float coolDownReducer;
 
     void Awake()

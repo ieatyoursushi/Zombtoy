@@ -68,7 +68,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ManaItem
   pickup: {fileID: 8300000, guid: 372575a8fb5ab4b248697d871a24f028, type: 3}
-  amount: 25
+  amount: 250
 --- !u!1001 &4495224605952675032
 PrefabInstance:
   m_ObjectHideFlags: 0

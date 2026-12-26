@@ -70,11 +70,11 @@ try
     var b = Target(body.position + direction * 4.8f + side * 1.1f);
     var c = Target(body.position + direction * 6.3f - side * .8f);
     c.currentHealth=35;
-    book.Restore(100);
+    book.Restore(1000);
     Check(book.TryCast(2, direction), "flames");
     await Seconds(.55f);
     Check(book.TryCast(1, direction), "lightning");
-    Check(c.isDead && book.Mana >= 28 && book.Mana < 29, "spell kill award " + book.Mana);
+    Check(c.isDead && book.Mana >= 280 && book.Mana < 290, "spell kill award " + book.Mana);
     Check(inv.TryFire(), "shot");
     await Seconds(.095f);
     return "PASS actual lethal chain spell and shotgun, mana="+book.Mana;

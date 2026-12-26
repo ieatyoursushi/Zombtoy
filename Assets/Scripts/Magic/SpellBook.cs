@@ -17,6 +17,7 @@ public sealed class SpellBook : MonoBehaviour
     }
     EquipmentCatalog catalog;
     float lastTick = -1;
+    public const int MaxMana = 1000;
     public float Mana { get; private set; }
     public SpellDefinition At(int i) => slots[i];
     public KeyCode Binding(int i) => keys[i];
@@ -57,7 +58,7 @@ public sealed class SpellBook : MonoBehaviour
 
     public void Restore(float amount)
     {
-        if (player && !player.isDead && amount > 0) Mana = Mathf.Min(100, Mana + amount);
+        if (player && !player.isDead && amount > 0) Mana = Mathf.Min(MaxMana, Mana + amount);
     }
 
     void Update()

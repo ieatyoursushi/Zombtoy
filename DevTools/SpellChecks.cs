@@ -81,7 +81,7 @@ try
         var b = Object.FindFirstObjectByType<SpellBook>();
         var inv = b.GetComponent<WeaponInventory>();
         var player = b.GetComponent<PlayerHealth>();
-        Check(b.Mana < 1 && b.At(0) && b.At(1) && b.At(2), "fresh spell slots");
+        Check(b.Mana < 10 && b.At(0) && b.At(1) && b.At(2), "fresh spell slots");
         for (int i = 0; i < 3; ++i)
         {
             Check(b.At(i) == catalog.spells[i == omitted ? 3 : i], "loadout " + omitted);
@@ -92,7 +92,7 @@ try
         body.rotation = Quaternion.identity;
         Physics.SyncTransforms();
         Vector3 start = body.position;
-        b.Restore(100);
+        b.Restore(1000);
         if (omitted == 3)
         {
             Check(b.TryCast(2, Vector3.forward), "shield");
@@ -112,7 +112,7 @@ try
             var hpLine = line.Select(e => e.currentHealth).ToArray();
             Check(hpLine.SequenceEqual(new[]{19,39,54}), "chain falloff " + string.Join(",",hpLine));
             Check(!b.TryCast(0, Vector3.forward), "not enough mana");
-            b.Restore(100);
+            b.Restore(1000);
             Check(!b.TryCast(1, Vector3.forward) && b.TryCast(0, Vector3.forward), "independent cooldowns");
             Check(b.Remaining(0) > 9 && b.Remaining(1) > b.At(1).cooldown - .25f && b.Remaining(2) > 10, "simultaneous clocks");
             await Seconds(6.1f);
@@ -128,7 +128,7 @@ try
             Physics.SyncTransforms();
             Check(b.TryCast(omitted, Vector3.forward), "dash");
             float distance = (body.position - start).z;
-            Check(distance > 2.5f && distance < 3.5f && b.Mana == 85, "dash through enemy up to wall " + distance);
+            Check(distance > 2.5f && distance < 3.5f && b.Mana == 850, "dash through enemy up to wall " + distance);
             Check(!b.TryCast(omitted, Vector3.forward), "dash timer");
             await Seconds(.18f);
             float landed = (b.transform.position - start).z;
@@ -139,7 +139,7 @@ try
         await Wait.Until(() => GameObject.Find("Replay"));
         await Click("Replay");
         var fresh = Object.FindFirstObjectByType<SpellBook>();
-        Check(fresh && fresh != b && fresh.Mana < 1 && fresh.At(0) == b.At(0) &&
+        Check(fresh && fresh != b && fresh.Mana < 10 && fresh.At(0) == b.At(0) &&
               fresh.Binding(1) == b.Binding(1) && fresh.Remaining(0) == 0, "replay");
         Object.FindFirstObjectByType<Pause>().exit();
         await Wait.Until(() => GameObject.Find("Main Menu"));

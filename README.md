@@ -79,7 +79,7 @@ Close this checkout's Editor for batch validation or building. Use `./zt arena q
 
 The [phase one benchmark](docs/architecture/PHASE_ONE.md) covers Night Knit Jack, measured Arena behavior and remaining limits. Run `JACK_CAPTURE=1 ./zt arena jack` for a four-frame capture of his attack.
 
-Choose **Play → Game Testing** to compare [all four policies](docs/architecture/ARENA_M66.md), both layouts and Instant or Glow. [Game Testing and records](docs/architecture/ARENA_M67.md) explains the selectors and the separate local log. Plain Isometric remains Hybrid, Mostly Open and Instant.
+Choose **Play → Game Testing** to compare [all four policies](docs/architecture/ARENA_M66.md), both layouts and Instant or Glow. [Game Testing and records](docs/architecture/ARENA_M67.md) explains the selectors and the separate local log. Standard Isometric starts in Continuous, Mostly Open and Instant. Game Testing defaults to Hybrid.
 
 `./zt play` requires .NET 8 and curl for automatic scoring. It reuses a local server on port 3000 or starts one for the session and waits for the player to quit. Use `./zt open` for the Editor alone.
 
@@ -158,7 +158,7 @@ The game includes a .NET Minimal API for score tracking and multiplayer preparat
 - **PlayerHealth**: Health and stamina management with event integration (legacy version is what runs; refactored split exists but is not yet wired in)
 - **EnemyManager**: Centralized enemy spawning and lifecycle management
 - **ScoreManager**: Score tracking and high score persistence
-- **[Arena equipment](docs/architecture/ARENA_M7.md)** lets you rotate weapon models and save up to four unique weapons by default and up to three spells in the main menu Armory. Level3 retains its legacy Inventory.
+- **[Arena equipment](docs/architecture/ARENA_M7.md)** lets you rotate weapon models and save up to six unique weapons and up to three spells in the main menu Armory. Level3 retains its legacy Inventory.
 - **ItemManager**: Centralized item spawn-management in the game scene.
 
 > 📌 For the honest per-file breakdown of what is active vs dormant, see [`docs/CODE_MAP.md`](docs/CODE_MAP.md).
@@ -186,9 +186,13 @@ See [`docs/README.md`](docs/README.md) for the documentation index: [`docs/CODE_
 - **Shift** - Sprint
 - **Space** - Jump (first-person mode)
 - **F** - Flashlight toggle
-- **1–4** - Select an occupied weapon slot in Level1. Set Weapon Slots on `Assets/Resources/ArenaEquipment.asset` to 5 or 6 to enable the extra number keys and scrolling bar.
+- **1–6** - Select an occupied weapon slot in Level1. Four slots are visible at once. Use Settings to rebind weapons, reload and flashlight or adjust master, music and effects levels.
 - **Right click, Q, E** - Cast Tornado, Chain Lightning and Fire Shield by default in Level1. Use Armory → Spells before a run to equip Arcane Dash or change bindings.
-- **Mana** starts at 0/100. Active play, kills and blue bottles refill it. Each spell also has a separate cooldown.
+- **Mana** starts at 0/1,000. Active play restores 10 per second, kills give 30 and blue bottles give 250 plus two points. Check Armory → Spells for costs and cooldowns or Player for base stats.
+
+### WebGL v2.0
+
+See the [release instructions](docs/architecture/ARENA_M7.md) for how to build and package the Netlify folder.
 
 ### Menu Navigation
 - **Mouse** - Navigate menus

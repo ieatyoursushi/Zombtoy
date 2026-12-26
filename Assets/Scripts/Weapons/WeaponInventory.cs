@@ -37,7 +37,7 @@ public sealed class WeaponInventory : MonoBehaviour
         // Only the arena player loads saved equipment. Inspector-only test rigs keep their slots.
         var catalog = EquipmentCatalog.Current;
         if (catalog && GetComponent<PlayerMovement>() &&
-            (catalog.SlotCount != SlotCount || System.IO.File.Exists(EquipmentCatalog.SavePath)))
+            (catalog.SlotCount != SlotCount || EquipmentCatalog.HasSave))
             loadout = catalog.Resolve(catalog.Read());
         if (!ValidLoadout(loadout))
         {
@@ -159,8 +159,8 @@ public sealed class WeaponInventory : MonoBehaviour
         1 => Keybinds.slot2Bind,
         2 => Keybinds.slot3Bind,
         3 => Keybinds.slot4Bind,
-        4 => "5",
-        5 => "6",
+        4 => Keybinds.extra5,
+        5 => Keybinds.extra6,
         _ => throw new ArgumentOutOfRangeException(nameof(index))
     };
 

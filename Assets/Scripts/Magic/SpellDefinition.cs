@@ -10,7 +10,7 @@ public sealed class SpellDefinition : ScriptableObject
     public GameObject prefab;
     public Sprite icon;
     public AudioClip castSound, accent;
-    [Range(0,100)] public int cost;
+    [Range(0,SpellBook.MaxMana)] public int cost;
     [Min(0)] public float cooldown;
     public SpellEffect effect;
     public Material arcMaterial;

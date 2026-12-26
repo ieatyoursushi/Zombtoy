@@ -98,6 +98,7 @@ public class Rocket : MonoBehaviour, IBlast, IProjectile {
             exploded = true;
 
             this.gameObject.GetComponent<MeshRenderer>().enabled = false;
+            ExplosionShake.Emit(transform.position, absorbed ? .055f : .16f);
             explosion.Play();
             if (absorbed)
             {

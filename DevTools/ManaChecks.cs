@@ -71,41 +71,43 @@ try
                   UnityEngine.AI.NavMesh.AllAreas, path) && path.status == UnityEngine.AI.NavMeshPathStatus.PathComplete,
                   "accessible " + point.position);
         result += room + " " + supplies.spawnPoints.Length + " points. ";
-        Check(book.Mana < .5f && !book.TryCast(0, Vector3.forward) && book.Remaining(0) == 0, "start");
+        Check(book.Mana < 5f && !book.TryCast(0, Vector3.forward) && book.Remaining(0) == 0, "start");
         Check((bool)book.At(0) == tornado, "spell equipped " + room);
         await Seconds(.55f);
-        Check(book.Mana > .5f, "passive mana");
+        Check(book.Mana > 5f, "passive mana");
         var victim = Target(new Vector3(0,100,0));
         float before = book.Mana;
         victim.TakeDamage(120, victim.transform.position, book);
         victim.TakeDamage(120, victim.transform.position, book);
-        Check(Mathf.Abs(book.Mana - before - 3) < .01f, "one reward " + book.Mana);
+        Check(Mathf.Abs(book.Mana - before - 30) < .01f, "one reward " + book.Mana);
         supplies.SendMessage("Spawn");
         var bottle = Object.FindFirstObjectByType<ManaItem>();
         before = book.Mana;
+        int scoreBeforeBottle = ScoreManager.Instance.CurrentScore;
         bottle.transform.position = book.transform.position + Vector3.up * .4f;
         await Wait.Until(() => !bottle, timeoutMs: 2000);
-        Check(book.Mana >= before + 25 && book.Mana < before + 26 && supplies.ItemAmount == 0 &&
+        Check(ScoreManager.Instance.CurrentScore == scoreBeforeBottle+2, "one bottle awards two points");
+        Check(book.Mana >= before + 250 && book.Mana < before + 260 && supplies.ItemAmount == 0 &&
               supplies.SpawnPointsList.Count == supplies.spawnPoints.Length, "pickup");
         if (tornado)
         {
-            book.Restore(100);
-            Check(book.Mana == 100 && book.TryCast(0, Vector3.forward) && book.Mana == 40 &&
+            book.Restore(1000);
+            Check(book.Mana == 1000 && book.TryCast(0, Vector3.forward) && book.Mana == 400 &&
                   Object.FindFirstObjectByType<Tornado>(), "cost and vortex");
-            book.Restore(100);
+            book.Restore(1000);
             Check(!book.TryCast(0, Vector3.forward) && book.Remaining(0) > 9.9f, "full mana still locked");
             var pause = Object.FindFirstObjectByType<Pause>();
             pause.pause();
             await Task.Yield();
             float lockTime = book.Remaining(0);
             await Task.Delay(150);
-            Check(book.Remaining(0) == lockTime && book.Mana == 100, "frozen clock");
+            Check(book.Remaining(0) == lockTime && book.Mana == 1000, "frozen clock");
             pause.resume();
             pause.exit();
             await Wait.Until(() => GameObject.Find("Replay"));
             await Click("Replay");
             var fresh = Object.FindFirstObjectByType<SpellBook>();
-            Check(fresh && fresh != book && fresh.Mana < .5f && fresh.Remaining(0) == 0, "replay mana");
+            Check(fresh && fresh != book && fresh.Mana < 5f && fresh.Remaining(0) == 0, "replay mana");
         }
         Object.FindFirstObjectByType<Pause>().exit();
         await Wait.Until(() => GameObject.Find("Main Menu"));

@@ -45,5 +45,5 @@ MonoBehaviour:
   drawClip: {fileID: 7400000, guid: db772fdb1368148b18e8405bb9fb0a19, type: 2}
   overrideDrawTime: 0
   drawSeconds: 0.17
-  drawSound: {fileID: 8300000, guid: 7c589562c3c25964fb2d651a0272f0e3, type: 3}
+  drawSound: {fileID: 8300000, guid: 94b25896bcfee4d419d44c44a87fe9a7, type: 3}
   drawVolume: 0.5

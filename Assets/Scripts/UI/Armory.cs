@@ -6,17 +6,10 @@ using UnityEngine.Events;
 using UnityEngine.EventSystems;
 
 // Lives only on the main menu. All edits belong to the draft until Save.
-public sealed class Armory : MonoBehaviour
+public sealed class Armory : MenuSheet
 {
-    static readonly Color Ink = new Color32(14, 16, 32, 255);
-    static readonly Color Tile = new Color32(41, 49, 79, 255);
-    static readonly Color Mint = new Color32(92, 252, 211, 255);
-    static readonly Color Dim = new Color32(179, 197, 229, 255);
-    static readonly Color Gold = new Color32(255, 201, 93, 255);
-
     EquipmentCatalog catalog;
     EquipmentCatalog.Loadout draft;
-    Font display, body;
     GameObject panel;
     Transform page;
     WeaponPreview preview;
@@ -29,14 +22,12 @@ public sealed class Armory : MonoBehaviour
     int start;
     CanvasGroup menu;
     Text keyLegend;
-    string originalLegend;
-
     void ShowKeys(EquipmentCatalog.Loadout layout)
     {
         if (!keyLegend) return;
-        var keys = string.Join(" ", layout.bindings.Select(k => SpellBar.Key((KeyCode)k)));
-        keyLegend.text = originalLegend.Replace("Tornado: Right Click",
-            keys.Length <= 11 ? "Spells: " + keys : "Spells: Armory");
+        var numbers = string.Join("  ", Enumerable.Range(0,catalog.SlotCount).Select(WeaponInventory.Binding));
+        var spells = string.Join("  ", layout.bindings.Select(k=>SpellBar.Key((KeyCode)k)));
+        keyLegend.text = $"Weapons\n{numbers}\n\nSpells\n{spells}\n\nReload   {Keybinds.reloadBind}\nLight   {Keybinds.slot5Bind}\nMove   WASD\nSprint   Shift\nPause   Esc";
     }
 
     public static void Mount(Canvas canvas)
@@ -54,60 +45,20 @@ public sealed class Armory : MonoBehaviour
         armory.keyLegend = canvas.GetComponentsInChildren<Text>().FirstOrDefault(t => t.text.Contains("Tornado: Right Click"));
         if (armory.keyLegend)
         {
-            armory.originalLegend = armory.keyLegend.text;
+            var legend = armory.keyLegend;
+            legend.resizeTextForBestFit = true;
+            legend.resizeTextMaxSize = 37;
+            legend.resizeTextMinSize = 23;
+            legend.rectTransform.sizeDelta = new Vector2(425, 576);
+            legend.rectTransform.anchoredPosition = new Vector2(622,-202);
+            legend.rectTransform.pivot = new Vector2(.5f,.5f);
+            legend.rectTransform.anchorMin = legend.rectTransform.anchorMax = Vector2.one*.5f;
+            foreach (var old in canvas.GetComponentsInChildren<KeybindText>())
+                foreach(var t in new[]{old.slot1Text,old.slot2Text,old.slot3Text,old.slot4Text,old.reloadText,old.flashlightText})
+                    if(t && t!=legend)t.enabled=false;
             armory.ShowKeys(armory.catalog.Read());
         }
         armory.ButtonAt(canvas.transform, "Armory", 0, -287, 508, 94, armory.Open, true);
-    }
-
-    static RectTransform Rect(Transform parent, string name, float x, float y, float w, float h)
-    {
-        var r = new GameObject(name, typeof(RectTransform)).GetComponent<RectTransform>();
-        r.SetParent(parent, false);
-        r.sizeDelta = new Vector2(w, h);
-        r.anchoredPosition = new Vector2(x, y);
-        return r;
-    }
-
-    static Image Box(Transform parent, string name, float x, float y, float w, float h, Color c)
-    {
-        var image = Rect(parent, name, x, y, w, h).gameObject.AddComponent<Image>();
-        image.color = c;
-        return image;
-    }
-
-    Text Label(Transform parent, string text, float x, float y, float width, int size,
-        Color color, bool title = false, bool center = false, float height = 0)
-    {
-        var label = Rect(parent, "Label", x, y, width, height > 0 ? height : size * 1.7f).gameObject.AddComponent<Text>();
-        label.raycastTarget = false;
-        label.font = title ? display : body;
-        label.fontSize = size;
-        label.alignment = center ? TextAnchor.MiddleCenter : TextAnchor.MiddleLeft;
-        label.color = color;
-        label.text = text;
-        return label;
-    }
-
-    Button ButtonAt(Transform parent, string name, float x, float y, float w, float h,
-        UnityAction action, bool active = false)
-    {
-        var image = Box(parent, name, x, y, w, h, Tile);
-        var button = image.gameObject.AddComponent<Button>();
-        button.targetGraphic = image;
-        var label = Label(image.transform, name, 0, -3, w - 20, 32, Color.white, true, true, h - 6);
-        label.resizeTextForBestFit = true;
-        label.resizeTextMinSize = 17;
-        label.resizeTextMaxSize = h > 90 ? 43 : 31;
-        button.onClick.AddListener(action);
-        Style(button, active);
-        return button;
-    }
-
-    static void Style(Button button, bool on)
-    {
-        button.image.color = on ? Mint : Tile;
-        button.GetComponentInChildren<Text>().color = on ? Ink : Color.white;
     }
 
     void Open()
@@ -125,15 +76,17 @@ public sealed class Armory : MonoBehaviour
         scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
         scaler.referenceResolution = new Vector2(1920, 1080);
         scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
-        var bg = Box(panel.transform, "Backdrop", 0, 0, 0, 0, Ink).rectTransform;
+        var bg = Box(panel.transform, "Backdrop", 0, 0, 0, 0, new Color32(7,12,18,158)).rectTransform;
+        Backdrop(panel.transform,.25f);
         bg.anchorMin = Vector2.zero;
         bg.anchorMax = Vector2.one;
         Label(bg, "Armory", -596, 432, 510, 84, Color.white, true);
         weaponTab = ButtonAt(bg, "Weapons", -237, 438, 247, 75, Guns, true);
         spellTab = ButtonAt(bg, "Spells", 28, 438, 247, 75, Spells);
+        statsTab = ButtonAt(bg, "Player", 260, 438, 184, 75, Stats);
         spellTab.interactable = spells.Length > 0;
-        ButtonAt(bg, "Cancel", 419, 438, 217, 75, Close);
-        ButtonAt(bg, "Save loadout", 706, 438, 287, 75, Save, true);
+        ButtonAt(bg, "Cancel", 460, 438, 185, 75, Close);
+        ButtonAt(bg, "Save loadout", 713, 438, 278, 75, Save, true);
         status = Label(bg, "", 0, -474, 1620, 28, Gold, false, true);
         Guns();
     }
@@ -143,6 +96,27 @@ public sealed class Armory : MonoBehaviour
         if (page) { page.gameObject.SetActive(false); Destroy(page.gameObject); }
         page = Rect(panel.transform, "Equipment", 0, 0, 1920, 1080);
         status.text = "";
+        Style(statsTab, false);
+    }
+
+    void Stats()
+    {
+        NewPage();
+        listening = -1;
+        Style(statsTab,true);
+        Style(weaponTab,false);
+        Style(spellTab,false);
+        string[] titles = { "HEALTH", "MANA CAPACITY", "MANA REGEN", "WEAPON SLOTS", "SPELL SLOTS", "MANA BOTTLE" };
+        string[] values = { "500 HP", SpellBook.MaxMana.ToString(), $"+{catalog.manaPerSecond} / s",
+            draft.guns.Length.ToString(), draft.spells.Length.ToString(), $"+{catalog.manaBottle.amount}" };
+        for(int i=0;i<titles.Length;i++)
+        {
+            float x=(i%3-1)*575, y=147-(i/3)*270;
+            Box(page,"Stat",x,y,543,241,new Color32(13,22,30,236));
+            Label(page,titles[i],x,y+54,487,33,Gold,true,true);
+            Label(page,values[i],x,y-30,487,71,Color.white,true,true);
+        }
+        Label(page,"Movement speed depends on the weapon in your hand.",0,-340,1500,34,Dim,false,true);
     }
 
     void Guns()
@@ -154,6 +128,7 @@ public sealed class Armory : MonoBehaviour
         var surface = Rect(page, "Rotate model", 0, 83, 816, 480);
         surface.gameObject.AddComponent<RawImage>();
         preview = surface.gameObject.AddComponent<WeaponPreview>();
+        Box(page,"Weapon stats",655,60,427,559,new Color32(12,20,29,231));
         Label(page, "DRAG TO ROTATE", 0, -200, 700, 24, Dim, false, true);
         Label(page, "COLLECTION", -653, 322, 393, 25, Mint);
         heading = Label(page, "", 655, 274, 390, 45, Color.white, true, false, 110);
@@ -268,7 +243,7 @@ public sealed class Armory : MonoBehaviour
     }
 
     Button[] spellChoices, spellSlots, bindingButtons;
-    Button weaponTab, spellTab;
+    Button weaponTab, spellTab, statsTab;
     SpellDefinition chosen;
     Image portrait;
     int listening = -1, captureFrame;
@@ -294,7 +269,7 @@ public sealed class Armory : MonoBehaviour
             text.sizeDelta = new Vector2(316, 81);
             text.anchoredPosition = new Vector2(43, -2);
         }
-        Box(page, "Spell panel", 239, 93, 1220, 470, new Color32(23,30,52,255));
+        Box(page, "Spell panel", 239, 93, 1220, 470, new Color32(13,22,30,240));
         portrait = Box(page, "Symbol", -122, 98, 279, 279, Color.white);
         portrait.preserveAspect = true;
         heading = Label(page, "", 453, 225, 690, 62, Color.white, true);
@@ -328,7 +303,7 @@ public sealed class Armory : MonoBehaviour
         listening = -1;
         portrait.sprite = spell.icon;
         heading.text = spell.displayName;
-        info.text = $"{spell.cooldown:0.##} S COOLDOWN";
+        info.text = $"{spell.cost} MANA   /   {spell.cooldown:0.##} S COOLDOWN";
         details.text = spell.description;
         remove.interactable = Array.IndexOf(draft.spells, spell.id) >= 0;
         for (int i = 0; i < spellChoices.Length; i++) Style(spellChoices[i], spells[i] == spell);

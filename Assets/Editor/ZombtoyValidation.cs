@@ -162,7 +162,7 @@ public static class ZombtoyValidation
         foreach (var spell in catalog.spells)
         {
             Require(spell && !string.IsNullOrEmpty(spell.id) && ids.Add(spell.id) && spell.prefab &&
-                spell.icon && spell.cost >= 0 && spell.cost <= 100 && spell.cooldown >= 0 &&
+                spell.icon && spell.cost >= 0 && spell.cost <= SpellBook.MaxMana && spell.cooldown >= 0 &&
                 (spell.effect == SpellEffect.Vortex || spell.arcMaterial), context, "invalid or repeated spell", report);
         }
     }

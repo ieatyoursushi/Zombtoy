@@ -31,13 +31,13 @@ namespace Zombtoy.Arena
                 if (value.Equals("waves", StringComparison.OrdinalIgnoreCase)) return ProgressionMode.NumberedWaves;
                 if (Enum.TryParse(value, true, out ProgressionMode mode) && Enum.IsDefined(typeof(ProgressionMode), mode))
                     return mode;
-                Debug.LogWarning("[Arena] Unknown progression, using Hybrid");
-                return ProgressionMode.Hybrid;
+                Debug.LogWarning("[Arena] Unknown progression, using Continuous");
+                return ProgressionMode.Continuous;
             }
 #if UNITY_EDITOR
-            return (ProgressionMode)UnityEditor.SessionState.GetInt("Zombtoy.Progression", (int)ProgressionMode.Hybrid);
+            return (ProgressionMode)UnityEditor.SessionState.GetInt("Zombtoy.Progression", (int)ProgressionMode.Continuous);
 #else
-            return ProgressionMode.Hybrid;
+            return ProgressionMode.Continuous;
 #endif
         }
 

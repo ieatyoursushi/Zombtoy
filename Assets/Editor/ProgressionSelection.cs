@@ -18,7 +18,7 @@ static class ProgressionSelection
     [MenuItem(Hybrid, true), MenuItem(Continuous, true), MenuItem(Waves, true), MenuItem(Adaptive, true)]
     static bool Validate()
     {
-        int next = SessionState.GetInt(Key, (int)ProgressionMode.Hybrid);
+        int next = SessionState.GetInt(Key, (int)ProgressionMode.Continuous);
         Menu.SetChecked(Hybrid, next == 1);
         Menu.SetChecked(Continuous, next == 2);
         Menu.SetChecked(Waves, next == 3);

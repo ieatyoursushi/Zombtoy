@@ -64,7 +64,7 @@ feature next touches it; never as a parallel rewrite (ADR-002).*
 | `CamerFollow.cs` (24 l), `CamerPOV.cs` (47 l) | 🟡 | Camera follow/POV scripts wired in Level1; part of the unfinished camera work (issue #22, "partial" per `ce956b05`). Note the typo'd names. |
 | `CameraMovement.cs` (75 l), `FirstPersonMovement.cs` (52 l) | 🟡 | First-person/alternate-view experiments tied to the same issue; wiring varies by scene. |
 | `Pause.cs` (74 l) | 🟢⚪ | Pause menu (contains a classic `GameObject.Find`). |
-| `Keybinds.cs` (65 l), `KeybindText.cs` (26 l), `Sensitivity.cs` (19 l) | 🟢 | Settings/keybinding UI helpers. |
+| `Keybinds.cs`, `KeybindText.cs`, `Sensitivity.cs` | 🟢 | Keybinds manages settings, input preferences and display pacing. KeybindText and Sensitivity are legacy helpers. |
 | `SFXManager.cs` (28 l) | 🟢 | Simple SFX playback helper. |
 | `HighScores.cs` (67 l) | 🟡⚪ | **Old** leaderboard client (dreamlo.com third-party service). Still wired in `Menu 3.unity` *alongside* the new `Leaderboard.cs` — one of them should eventually be retired. |
 | `zombieCount.cs` (18 l) | 🟢⚪ | Legacy zombie-count UI text (new equivalent: `UI/ZombieCountBinder`). |
@@ -118,7 +118,9 @@ feature next touches it; never as a parallel rewrite (ADR-002).*
 
 | File | Status | What it is |
 |---|---|---|
-| `Armory.cs` | 🟢 | Menu draft, rotating 3D preview, spell selection, binding and save controls. |
+| `Armory.cs` | 🟢 | Loadout draft, rotating 3D preview, spell costs, bindings, base player stats and save controls. |
+| `MenuSheet.cs` | 🟢 | Shared menu backdrop and UI controls. |
+| `../ExplosionShake.cs` | 🟢 | Camera shake for rockets and enemy explosions. |
 | `WeaponBar.cs` | 🟢 | Level1 slot icons, bindings, active weapon, reserve and draw or reload progress. |
 | `MusicManager.cs` (450 l) | 🟢 | `Singleton<MusicManager>`, persistent, inspector-driven alternating background/lobby music (Sep 2025 rework). |
 | `ScoreTextBinder.cs` (38 l), `ZombieCountBinder.cs` (31 l) | 🟢 | Event-driven UI binders (the "new way" — subscribe to `GameEvents`, update text). |

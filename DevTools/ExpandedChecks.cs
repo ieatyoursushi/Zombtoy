@@ -88,9 +88,9 @@ try
         var book=inv.GetComponent<SpellBook>();
         var health=inv.GetComponent<PlayerHealth>();
         var balance=health.healthSlider.transform.Find("Mana/Fill");
-        book.Restore(52);
+        book.Restore(520);
         await Task.Yield();
-        Check(balance && Mathf.Abs(balance.localScale.x - book.Mana/100) < .01f, "mana fill");
+        Check(balance && Mathf.Abs(balance.localScale.x - book.Mana/SpellBook.MaxMana) < .01f, "mana fill");
         var labels=Object.FindFirstObjectByType<SpellBar>().GetComponentsInChildren<Text>();
         Check(labels.Count(t=>t.text=="Q" || t.text=="E" || t.text=="RMB")==3,"bindings only");
         Check(labels.All(t=>!t.text.Contains("Mana") && !t.text.Contains("Tornado")),"compact spells");
@@ -128,8 +128,8 @@ try
         var b=At(1.5f,-.6f);
         var outside=At(-1.2f);
         var ammo=inv.AmmoAt(3);
-        Check(inv.TryFire() && !inv.TryReload() && ammo.Unlimited && a.currentHealth==518 &&
-              b.currentHealth==518 && outside.currentHealth==600, "sword arc");
+        Check(inv.TryFire() && !inv.TryReload() && ammo.Unlimited && a.currentHealth==600-inv.DefinitionAt(3).directDamage &&
+              b.currentHealth==600-inv.DefinitionAt(3).directDamage && outside.currentHealth==600, "sword arc");
         Object.Destroy(a.gameObject);
         Object.Destroy(b.gameObject);
         Check(inv.Equip(4),"flame");
@@ -148,7 +148,7 @@ try
         Check(ammo.ammo==59 && ammo.Capacity==180,"fuel");
         float start=Time.time;
         while(Time.time-start<.96f){inv.TryFire();await Task.Yield();}
-        Check(ammo.ammo==53 && a.currentHealth<522 && b.currentHealth==a.currentHealth &&
+        Check(ammo.ammo==59-Mathf.CeilToInt(.96f/inv.DefinitionAt(4).shotInterval) && a.currentHealth<522 && b.currentHealth==a.currentHealth &&
             a.GetComponents<EmberBurn>().Length==1,"uniform burn and damage "+ammo.ammo+" "+a.currentHealth);
         int before=a.currentHealth;
         Check(inv.Equip(5), "sniper");

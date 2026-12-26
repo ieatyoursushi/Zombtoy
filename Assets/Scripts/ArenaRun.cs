@@ -111,7 +111,7 @@ namespace Zombtoy.Arena
             var room = ArenaLayout.Selection();
             var args = Environment.GetCommandLineArgs();
             bool glow = Array.IndexOf(args, "-glow") >= 0;
-            if (mode != ProgressionMode.Hybrid || room != ArenaLayout.Room.MostlyOpen ||
+            if (mode != ProgressionMode.Continuous || room != ArenaLayout.Room.MostlyOpen ||
                 glow || Array.IndexOf(args, "-experiment") >= 0)
                 return new RunConfiguration(mode, room, glow ? Entrance.Glow : Entrance.Instant,
                     int.TryParse(Environment.GetEnvironmentVariable("ARENA_SEED"), out int seed) ? seed : 623);

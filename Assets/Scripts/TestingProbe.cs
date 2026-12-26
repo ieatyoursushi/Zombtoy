@@ -127,7 +127,7 @@ internal sealed class TestingProbe : MonoBehaviour
             yield return SceneReady("Menu 4");
             Click("Isometric");
             yield return SceneReady("Level1");
-            Check(!ArenaRun.Testing && EnemyManager.Instance.Roster.Director.Mode == ProgressionMode.Hybrid &&
+            Check(!ArenaRun.Testing && EnemyManager.Instance.Roster.Director.Mode == ProgressionMode.Continuous &&
                 FindFirstObjectByType<ArenaLayout>().Active == ArenaLayout.Room.MostlyOpen, "standard route");
             ScoreManager.Instance.AddScore(550);
             GameEvents.GameOver();

@@ -83,7 +83,7 @@ public sealed class SpellBar : MonoBehaviour
     void LateUpdate()
     {
         if (!book || !book.enabled) return;
-        balance.localScale = new Vector3(book.Mana / 100f, 1, 1);
+        balance.localScale = new Vector3(book.Mana / SpellBook.MaxMana, 1, 1);
         for (int i = 0; i < 3; ++i)
         {
             var spell = book.At(i);

@@ -20,7 +20,7 @@ Check(Application.isPlaying && SceneManager.GetActiveScene().name == "Menu" &&
 var catalog = EquipmentCatalog.Current;
 try
 {
-    Check(catalog.Read().guns.SequenceEqual(new[]{"","shotgun","","cryo-pistol"}), "persisted gaps");
+    Check(catalog.Read().guns.Take(4).SequenceEqual(new[]{"","shotgun","","cryo-pistol"}), "persisted gaps");
     await Click("Button");
     await Click("Isometric");
     var player = Object.FindFirstObjectByType<WeaponInventory>();
@@ -39,7 +39,7 @@ try
     SceneManager.LoadScene("Menu");
     await Wait.Until(() => SceneManager.GetActiveScene().name == "Menu");
     var data = catalog.Read();
-    data.guns = catalog.weapons.Take(4).Select(d=>d.id).ToArray();
+    data.guns = catalog.weapons.Take(catalog.SlotCount).Select(d=>d.id).ToArray();
     Check(catalog.Save(data), "restore smoke slots");
     return "PASS Play restart, saved gaps, no Armory edits during play, Again with fresh ammo";
 }

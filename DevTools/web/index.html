@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Zombtoy 3D · v2.0</title>
+<style>
+*{box-sizing:border-box}
+body{background:#080c10;margin:0;height:100dvh;display:grid;place-items:center;overflow:hidden;color:#fff;font-family:system-ui,sans-serif}
+main{position:relative;width:min(100vw,160dvh);aspect-ratio:16/10;background:#121921}
+canvas{display:block;width:100%;height:100%;outline:0}
+section{position:absolute;inset:0;display:grid;place-content:center;text-align:center;background:linear-gradient(#070d17a6,#070d17e6),url(arena.png) center/cover}
+[hidden]{display:none}
+h1{font:1000 clamp(28px,6vw,108px)/1 system-ui,sans-serif;letter-spacing:-.055em;margin:0 0 30px;text-shadow:0 5px #0a0a12}
+span{color:#ffd041}
+progress{appearance:none;width:100%;height:8px;border:0;background:#37404c;accent-color:#ffd041}
+progress::-webkit-progress-bar{background:#37404c}
+progress::-webkit-progress-value{background:#ffd041}
+output{font-weight:650;font-size:14px;letter-spacing:.04em;margin:14px 0;max-width:65vw}
+small{color:#b0c1d2}
+</style>
+<main>
+<canvas id="game" tabindex="0" width="1280" height="800" aria-label="Zombtoy 3D game"></canvas>
+<section><h1>ZOMBTOY <span>3D</span></h1>
+<progress max="1" value="0"></progress><output>Loading arena</output><small>v2.0 · Keyboard and mouse</small></section>
+</main>
+<script>
+const canvas=document.querySelector('canvas'), meter=document.querySelector('progress'), label=document.querySelector('output');
+canvas.addEventListener('contextmenu', e=>e.preventDefault());
+function fail(error){meter.hidden=true;label.textContent='Unable to load Zombtoy. '+String(error);console.error(error)}
+const loader=document.createElement('script');
+loader.src="@@LOADER@@";
+loader.onerror=()=>fail("Check the connection and reload.");
+loader.onload=()=>createUnityInstance(canvas,{...@@CONFIG@@,devicePixelRatio:Math.min(1.5,devicePixelRatio||1)},p=>{
+  meter.value=p;label.textContent=p>=.9?"Preparing arena":"Loading arena · "+Math.round(p*100)+"%";
+}).then(()=>{document.querySelector('section').hidden=true;canvas.focus()}).catch(fail);
+document.body.append(loader);
+</script>
+</html>

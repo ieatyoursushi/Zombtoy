@@ -62,13 +62,17 @@ Check(Application.isPlaying && SceneManager.GetActiveScene().name == "Menu", "st
 Check(SessionState.GetBool("ZombtoyValidation.SmokeSession", false), "begin a smoke session before Play");
 try
 {
+    var catalog=EquipmentCatalog.Current;
+    var setup=catalog.Read();
+    setup.guns=catalog.weapons.Take(catalog.SlotCount).Select(w=>w.id).ToArray();
+    Check(catalog.Save(setup),"full smoke layout");
     await Open("Button", "Menu 4");
     await Open("Isometric", "Level1");
     var player = Object.FindFirstObjectByType<WeaponInventory>();
     var bar = Object.FindFirstObjectByType<WeaponBar>();
     var defs = Enumerable.Range(0, 4).Select(player.DefinitionAt).ToArray();
     Check(player.ActiveIndex == 0 && defs.All(d => d && d.icon) &&
-          player.GetComponentsInChildren<Ammo>(true).Length == 4, "default four");
+          player.GetComponentsInChildren<Ammo>(true).Length == catalog.SlotCount, "full catalog width");
     await Pickup(player);
     for (int i = 0; i < defs.Length; i++)
     {
@@ -80,7 +84,7 @@ try
     Check(!GameObject.Find("AmmoText"), "standalone ammo hidden");
     for (int i = 0; i < defs.Length; i++)
     {
-        var counter = bar.transform.Find($"Slot {i + 1}/Panel/Ammo").GetComponent<Text>();
+        var counter = (bar.transform.Find("Window/Track") ?? bar.transform).Find($"Slot {i + 1}/Panel/Ammo").GetComponent<Text>();
         Check(counter.text == $"{player.AmmoAt(i).ammo} / {player.AmmoAt(i).Capacity}", "slot ammo");
     }
     Check(player.TryFire() && !player.TryFire(), "machine gun interval");
@@ -117,7 +121,7 @@ try
     Check(!sparse.TryFire(), "switching cannot bypass shot interval");
     Check(sparse.TryReload(), "reload after switch");
     await Wait.Until(() => !sparse.AmmoAt(1).IsReloading);
-    Check(sparse.AmmoAt(1).ammo == defs[1].magazine && sparse.AmmoAt(1).Capacity == defs[1].maxReserve - 1,
+    Check(sparse.AmmoAt(1).ammo == defs[1].magazine && sparse.AmmoAt(1).Capacity == Mathf.Min(defs[1].startingReserve+defs[1].magazine,defs[1].maxReserve) - 1,
           "reload exactly one missing round");
     Object.Destroy(sparse.gameObject);
 
