@@ -5,12 +5,21 @@ dest=Builds/Beta20
 mkdir -p "$dest"
 if [ -e Temp/UnityLockfile ]; then
     # Use the existing Editor without closing any open scene or forcing a save.
-    state=$(unity command --project-path "$PWD" editor status)
+    # Unity Hub's per-user CLI may be absent from a terminal's PATH.
+    cli=$(command -v unity || true)
+    if [ -z "$cli" ] && [ -n "${HOME:-}" ]; then
+        cli="$HOME/.unity/bin/unity"
+    fi
+    if [ ! -x "$cli" ]; then
+        echo "Unity CLI unavailable. Add unity to PATH or close this project's Editor and rerun ./zt build webgl in batch mode." >&2
+        exit 1
+    fi
+    state=$("$cli" command --project-path "$PWD" editor status)
     if ! grep -q '^playMode: stopped' <<< "$state" || ! grep -q '^sceneDirty: false' <<< "$state"; then
         echo "Save open scene edits and leave Play Mode before exporting." >&2
         exit 1
     fi
-    queue=$(unity command --project-path "$PWD" build run --target WebGL --confirm true --output-path "$dest/WebGL")
+    queue=$("$cli" command --project-path "$PWD" build run --target WebGL --confirm true --output-path "$dest/WebGL")
     echo "$queue"
     id=$(awk '/^buildId:/ {print $2}' <<< "$queue")
     test -n "$id"
