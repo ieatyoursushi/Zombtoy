@@ -19355,15 +19355,16 @@ MonoBehaviour:
     serializedVersion: 2
     m_Bits: 512
   ExplosionSound: {fileID: 0}
+  roundModel: {fileID: 2869778604287779760, guid: c36834a741b764c85849ae16443c2f86, type: 3}
   directHitDMG: 50
   directPush: 3
-  radiusDMG: 99
-  outerRadiusDMG: 50
-  outerRadius: 4.5
+  radiusDMG: 120
+  outerRadiusDMG: 65
+  outerRadius: 5
   ExplideLight: {fileID: 8135395024502524462}
   block: {fileID: 0}
   DestroyTime: 0.8
-  explodeRadius: 2.6
+  explodeRadius: 2.85
 --- !u!54 &5743639985256795214
 Rigidbody:
   m_ObjectHideFlags: 0

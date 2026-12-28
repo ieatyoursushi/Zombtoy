@@ -25,11 +25,20 @@ public class Rocket : MonoBehaviour, IBlast, IProjectile {
     bool stopMovement = false;
     bool arena;
     float barrel;
+    public GameObject roundModel;
+    GameObject round;
     public void LaunchFromGrip(int damage, float length)
     {
         directHitDMG = damage;
         arena = true;
         barrel = length;
+        if (roundModel)
+        {
+            GetComponent<MeshRenderer>().enabled = false;
+            round = Instantiate(roundModel, transform, false);
+            round.transform.localScale = Vector3.one / transform.lossyScale.x;
+            round.transform.localPosition = Vector3.back * (.17f / transform.lossyScale.z);
+        }
     }
     bool hit;
     bool ExplosiveHit;
@@ -103,6 +112,7 @@ public class Rocket : MonoBehaviour, IBlast, IProjectile {
             exploded = true;
 
             this.gameObject.GetComponent<MeshRenderer>().enabled = false;
+            if (round) round.SetActive(false);
             ExplosionShake.Emit(absorbed ? .055f : .16f);
             explosion.Play();
             if (absorbed)

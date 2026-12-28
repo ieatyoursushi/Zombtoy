@@ -2,7 +2,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-public class Tornado : MonoBehaviour {
+public class Tornado : MonoBehaviour, IPlayerDamage {
     // Helper: returns true if the transform or any ancestor is named "Environment"
     private bool IsUnderEnvironment(Transform t)
     {

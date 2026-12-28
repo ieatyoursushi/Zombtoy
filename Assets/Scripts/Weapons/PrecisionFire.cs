@@ -4,6 +4,7 @@ using UnityEngine;
 public sealed class PrecisionFire : MonoBehaviour, IWeaponFire
 {
     public bool IsConfigured => enabled && GetComponent<LineRenderer>().sharedMaterial;
+    public bool pierceWalls = true;
     LineRenderer laser;
     WeaponInventory owner;
     Ammo supply;
@@ -22,7 +23,7 @@ public sealed class PrecisionFire : MonoBehaviour, IWeaponFire
     EnemyHealth Aim(WeaponDefinition weapon, bool flash)
     {
         var origin = transform.position - transform.forward * weapon.muzzleOffset.z;
-        var target = ArenaAim.Trace(origin, transform.forward, weapon.reach, out var end);
+        var target = ArenaAim.Trace(origin, transform.forward, weapon.reach, out var end, pierceWalls);
         laser.enabled = true;
         laser.SetPosition(0, Vector3.Distance(end, origin) < weapon.muzzleOffset.z ? origin : transform.position);
         laser.SetPosition(1, end);

@@ -1,5 +1,26 @@
 # M7 · Arena equipment
 
+## M7.95 · Jack and weapon refinements
+
+The arena still uses one Jack roster entry. Tune **Jack Tackle** on `Assets/Jack/JackInTheBane.prefab`. Night Chance is a fraction per spawn, default 0.5. Both finishes share the existing 75 damage, 2.35 m leap radius and 10 damage ground strike.
+
+| Finish | Trigger | Default effect |
+| --- | --- | --- |
+| Night Knit | Landing hits the player | Drain up to 150 mana. Freeze movement, sprint and new casts for 2.1 s. Aim, guns, reloads, existing spells and mana regeneration continue. |
+| Classic | Strike, landing or mine hits the player | Reduce player damage by 50% for 3 s. Repeated hits refresh this effect. Detached shots and burn ticks use the scale when they hit. |
+| Classic | Completed attack leap | Leave a mine at takeoff. It arms after 0.65 s, triggers within 0.83 m and deals 40 damage within 2.2 m. All Classic Jacks share 12 mines. The oldest detonates without shake on overflow. A stepped mine adds 0.16 shake. |
+
+Lock, Track and Lead weights default to 1 each. Lock fixes the marker immediately. Track updates during wind-up and at takeoff. Lead adds up to 0.48 s of motion, capped at 2.8 m. A failed update preserves the last legal marker. All three stop tracking in flight. The ring and blast stay at the marker if the box has to land slightly off-center to avoid another actor.
+
+| Inspector asset | Changes |
+| --- | --- |
+| `Assets/IceBullet.prefab` | Seek radius grows from 3.4 to 6 m over 0.48 s. Turn rate is 640°/s. Lower Target Bias favors keeping the current target. Motion lead caps at 0.14 s. Hits slow to 60% for 1.5 s. The stronger of ice and vortex controls speed while both are active. |
+| `Assets/Guns/Arena/Rocket Launcher.asset` | One round loaded, six spare, 24 reserve cap. A pickup adds three spares. Zero Pickup Rounds on any weapon defaults to magazine size. The insertion follows the 1.35 s reload clock and cancels on swap. |
+| `Assets/Rocket 1.prefab` | A direct hit adds 50 to the 120 inner blast. Inner radius is 2.85 m. Outer damage is 65 out to 5 m. Only eligible direct survivors take knockback. The legacy scene also references this blast prefab. |
+| `Assets/Guns/Arena/Sniper Rifle.prefab` | Pierce Walls applies to the laser and the hit. The nearest live enemy ends the trace. The HUD still totals ammo. |
+
+Use [the source and render notes](../../ArtSource/Weapons/README.md) for the new visuals. Run `DevTools/RefinementChecks.cs` as a Unity Pipeline script in a Menu smoke session with the shipped six slots. The isolated `validate-arena.sh jack` probes force Classic in Mostly Open and Night in Distributed Cover.
+
 ## M7.8 and M7.9 · v2.0 Beta
 
 Standard Isometric uses Continuous with Mostly Open and Instant. Game Testing starts with Hybrid and keeps its independent run history. For a new profile the shipped catalog equips six weapons and three spells. Existing saved slots are respected. Set Weapon Slots on `Assets/Resources/ArenaEquipment.asset` to 4, 5 or 6. The desktop HUD scrolls to keep four visible. Touch shows every slot.

@@ -175,6 +175,9 @@ public sealed class ArenaProbe : MonoBehaviour
         var roster = manager.Roster;
         var rows = SpatialTrial.Rows(manager);
         var row = rows.Single(x => x.enemyPrefab.GetComponent<Zombtoy.Jack.JackTackle>());
+        bool night = Environment.GetCommandLineArgs().Contains("-coverArena");
+        var tuning = row.enemyPrefab.GetComponent<Zombtoy.Jack.JackTackle>();
+        tuning.nightChance = night ? 1 : 0;
         Require(row.spawnWeight > 0 && row.maxConcurrent > 0, "Jack eligible");
         foreach (var other in rows) if (other != row) other.spawnWeight = 0;
         player.currentHealth = player.startingHealth = 10000;
@@ -187,7 +190,12 @@ public sealed class ArenaProbe : MonoBehaviour
         Require(health.currentHealth == health.startingHealth, "Jack HP");
         var agent = jack.GetComponent<NavMeshAgent>();
         var toy = jack.GetComponentInChildren<Zombtoy.Jack.JackMechanism>();
-        Require(agent.isOnNavMesh && toy && !jack.GetComponent<EnemyAttack>(), "Jack components");
+        Require(agent.isOnNavMesh && toy && !jack.GetComponent<EnemyAttack>().enabled, "Jack components");
+        Require(jack.Night == night && jack.winding && jack.spring && jack.drain && jack.mineModel, "Jack finish and cues");
+        jack.trackWeight = jack.leadWeight = 0;
+        jack.mineCap = 1;
+        var book = player.GetComponent<SpellBook>();
+        book.Restore(1000);
         var filter = Zombtoy.Arena.ArenaSurface.Walkable;
         Require(NavMesh.SamplePosition(player.transform.position, out var origin, 2, filter), "player projection");
         Vector3 lane = Vector3.zero;
@@ -269,6 +277,17 @@ public sealed class ArenaProbe : MonoBehaviour
         Require(agent.isOnNavMesh && agent.updatePosition && !capsule.isTrigger &&
             Vector3.Distance(marked, jack.transform.position) < .25f, "grounded");
         Require(player.currentHealth == before - jack.damage, "single landing hit " + player.currentHealth);
+        var mine = FindFirstObjectByType<Zombtoy.Jack.JackMine>();
+        if (night)
+        {
+            Require(!mine && player.Frozen && !book.TryCast(0, lane) &&
+                Mathf.Abs(book.Mana - (SpellBook.MaxMana - jack.manaDrain)) < 2, "freeze, drain, cast lock");
+        }
+        else
+        {
+            Require(!player.Frozen && player.DamageScale == .5f && mine, "classic mine and weaken");
+            Require(Vector3.Distance(mine.transform.position, origin.position + lane * 8.5f) < .2f, "takeoff mine");
+        }
         Require(light.currentHealth == light.startingHealth && heavy.currentHealth == heavy.startingHealth &&
             Vector3.Distance(initial, light.transform.position) < .3f, "bypass crowd");
         yield return new WaitForSeconds(.16f);
@@ -276,7 +295,7 @@ public sealed class ArenaProbe : MonoBehaviour
         Destroy(light.gameObject);
         Destroy(heavy.gameObject);
         yield return Await(Phase.Strike);
-        yield return Await(Phase.Recover);
+        yield return Await(Phase.Waiting);
         Require(player.currentHealth == before - jack.damage - jack.strikeDamage, "close strike");
         before = player.currentHealth;
         Vector3 launch = origin.position + lane * 8.5f;
@@ -288,10 +307,51 @@ public sealed class ArenaProbe : MonoBehaviour
         player.transform.position = home + lane * 5;
         Physics.SyncTransforms();
         yield return Await(Phase.Recover);
+        Require(!player.Frozen, "freeze expiry");
         Require(marked == jack.Landing && player.currentHealth == before &&
             Vector3.Distance(marked, jack.transform.position) < .25f, $"dodge locked target {marked} actual {jack.Landing} toy {jack.transform.position} hero {player.transform.position} hp {player.currentHealth}/{before}");
         player.transform.position = home;
         Physics.SyncTransforms();
+        if (!night)
+        {
+            yield return null;
+            var replacement = FindFirstObjectByType<Zombtoy.Jack.JackMine>();
+            var shake = Camera.main.GetComponent<ExplosionShake>();
+            Require(!mine && replacement && (!shake || shake.Amplitude == 0), "oldest mine retired without shake");
+            yield return new WaitForSeconds(jack.armDelay + .03f);
+            player.transform.position = replacement.transform.position;
+            Physics.SyncTransforms();
+            yield return null;
+            yield return null;
+            Require(!replacement && player.currentHealth == before - jack.mineDamage &&
+                Camera.main.GetComponent<ExplosionShake>().Amplitude > 0, "stepped mine damage and shake");
+            player.transform.position = home;
+            Physics.SyncTransforms();
+            before = player.currentHealth;
+        }
+
+        // Move during the wind-up, then escape as soon as the box leaves the ground.
+        jack.lockWeight = 0;
+        jack.trackWeight = night ? 0 : 1;
+        jack.leadWeight = night ? 1 : 0;
+        Require(agent.Warp(launch), "reset for retarget");
+        yield return Await(Phase.Winding);
+        marked = jack.Landing;
+        while (jack.State == Phase.Winding)
+        {
+            player.transform.position += lane * (3 * Time.deltaTime);
+            Physics.SyncTransforms();
+            yield return null;
+        }
+        Require(jack.State == Phase.Leap && Vector3.Dot(jack.Landing - marked, lane) > (night ? 2.6f : 1.4f),
+            $"retarget moved {marked} to {jack.Landing}");
+        marked = jack.Landing;
+        player.transform.position = home;
+        Physics.SyncTransforms();
+        yield return Await(Phase.Recover);
+        Require(marked == jack.Landing && player.currentHealth == before, "aim locked once airborne");
+        jack.lockWeight = 1;
+        jack.trackWeight = jack.leadWeight = 0;
         Require(agent.Warp(launch), "reset for cover");
         var wall = new GameObject("Jack test barrier").AddComponent<BoxCollider>();
         wall.transform.rotation = Quaternion.LookRotation(lane);
@@ -331,7 +391,7 @@ public sealed class ArenaProbe : MonoBehaviour
         yield return new WaitForSeconds(3);
         GameEvents.OnEnemyKilled -= Reward;
         Require(rewards == 1 && !jack && roster.Population.Clear && player.currentHealth == before, "one Jack death and release");
-        File.WriteAllText(Output, $"PASS Jack rise={height:F2} crowd bypass, strike, dodge, cover, pause, interruption, death, reward");
+        File.WriteAllText(Output, $"PASS Jack night={night} rise={height:F2} crowd bypass, strike, dodge, cover, pause, interruption, death, reward");
         Application.Quit(0);
     }
 

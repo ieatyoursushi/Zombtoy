@@ -52,10 +52,16 @@ MonoBehaviour:
   DamagePerShot: 20
   maxTargets: 3
   retention: 0.85
-  startSeek: 1.5
+  startSeek: 3.4
   maxSeek: 6
-  growSeconds: 0.85
-  turnRate: 440
+  growSeconds: 0.48
+  turnRate: 640
+  slow: 0.6
+  slowSeconds: 1.5
+  comet: {fileID: 7499876237229949696, guid: 5c6557ad9a8334cadae9dea7fa6a47ec, type: 3}
+  flake: {fileID: 1953226945960588311, guid: f2fc24b2ff67a43208e8ccacd380d0a7, type: 3}
+  targetBias: 0.65
+  maxLeadSeconds: 0.14
   lifetime: 1.6
   barrel: 0
 --- !u!96 &96785163281523448
@@ -100,11 +106,11 @@ TrailRenderer:
   m_SortingLayerID: 0
   m_SortingLayer: 0
   m_SortingOrder: 0
-  m_Time: 0.1
+  m_Time: 0.066
   m_PreviewTimeScale: 1
   m_Parameters:
     serializedVersion: 3
-    widthMultiplier: 0.1
+    widthMultiplier: 0.23
     widthCurve:
       serializedVersion: 2
       m_Curve:

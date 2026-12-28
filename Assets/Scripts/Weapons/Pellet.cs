@@ -1,7 +1,7 @@
 using UnityEngine;
 
 // One independent, swept shot. The weapon can be put away while this is in flight.
-public sealed class Pellet : MonoBehaviour
+public sealed class Pellet : MonoBehaviour, IPlayerDamage
 {
     const float Radius = .045f;
     readonly EnemyHealth[] struck = new EnemyHealth[3];

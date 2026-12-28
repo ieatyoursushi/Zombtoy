@@ -22,7 +22,9 @@ public sealed class SpellBook : MonoBehaviour
     public SpellDefinition At(int i) => slots[i];
     public KeyCode Binding(int i) => keys[i];
     public float Remaining(int i) => Mathf.Max(0, readyAt[i] - Time.time);
-    public bool Ready(int i) => slots[i] && Mana >= slots[i].cost && Remaining(i) == 0;
+    public bool Locked => player && player.Frozen;
+    public void Drain(int amount) => Mana = Mathf.Max(0, Mana - Mathf.Max(0, amount));
+    public bool Ready(int i) => !Locked && slots[i] && Mana >= slots[i].cost && Remaining(i) == 0;
 
     public void Initialize(EquipmentCatalog source, GameObject tank)
     {

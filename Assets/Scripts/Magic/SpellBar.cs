@@ -5,6 +5,7 @@ using UnityEngine.UI;
 public sealed class SpellBar : MonoBehaviour
 {
     readonly Slider[] tanks = new Slider[3];
+    readonly GameObject[] locks = new GameObject[3];
     readonly Image[] icons = new Image[3];
     readonly Text[] labels = new Text[3];
     SpellBook book;
@@ -78,6 +79,20 @@ public sealed class SpellBar : MonoBehaviour
             label.enabled = !ArenaTouch.Mobile;
             label.text = spell ? $"{Key(book.Binding(i))}" : "";
         }
+        // Build after cloning all icons so the copies don't inherit extra crosses.
+        for (int i = 0; i < icons.Length; i++)
+        {
+            var cross = Band(icons[i].transform, "Frozen", Color.clear);
+            locks[i] = cross.gameObject;
+            foreach (int angle in new[] { -45, 45 })
+            {
+                var stroke = Band(cross, "Stroke", new Color32(254, 54, 71, 255));
+                stroke.sizeDelta = new Vector2(74, 8);
+                stroke.localRotation = Quaternion.Euler(0, 0, angle);
+                stroke.gameObject.AddComponent<Outline>().effectDistance = new Vector2(2, -2);
+            }
+            locks[i].SetActive(false);
+        }
     }
 
     static RectTransform Band(Transform parent, string name, Color color)
@@ -123,6 +138,7 @@ public sealed class SpellBar : MonoBehaviour
         {
             var spell = book.At(i);
             if (!spell) { tanks[i].value = 0; continue; }
+            if (locks[i].activeSelf != book.Locked) locks[i].SetActive(book.Locked);
             tanks[i].value = spell.cooldown > 0 ? 1 - book.Remaining(i) / spell.cooldown : 1;
             icons[i].color = book.Ready(i) ? Color.white : new Color(.7f,.76f,.89f,.56f);
             labels[i].color = book.Ready(i) ? Color.white : new Color32(152, 171, 200, 255);

@@ -162,7 +162,7 @@ try
         var line=ammo.GetComponent<LineRenderer>();
         Check(line.enabled && line.endWidth>.05f, "lock");
         wall.SetActive(true); Physics.SyncTransforms();
-        Check(inv.TryFire() && a.currentHealth==600, "precision cover");
+        Check(inv.TryFire() && a.currentHealth==300, "precision through cover");
         await Seconds(.14f);
         Check(ammo.IsReloading && !line.enabled && ammo.reloadAudio.clip,"bolt");
         var counter=track.Find("Slot 6/Panel/Ammo").GetComponent<Text>();
@@ -171,7 +171,7 @@ try
         Check(ammo.Capacity==6, "one spare");
         wall.SetActive(false);
         await Seconds(2.96f);
-        Check(inv.TryFire() && a.currentHealth==300, "300 precision hit "+a.currentHealth);
+        Check(inv.TryFire() && a.currentHealth==0, "300 precision hit "+a.currentHealth);
         Object.Destroy(a.gameObject);
         inv.Equip(2);
         await Seconds(.65f);
@@ -183,9 +183,9 @@ try
         Check(immune.GetAttribute("blast_immunity"),"Clown prefab immunity");
         Check(inv.TryFire(),"rocket");
         await Seconds(.55f);
-        Check(a.currentHealth==451 && b.currentHealth==501 && outer.currentHealth==550 && immune.currentHealth==600,
+        Check(a.currentHealth==430 && b.currentHealth==480 && outer.currentHealth==535 && immune.currentHealth==600,
             $"rocket tiers {a.currentHealth} {b.currentHealth} {outer.currentHealth} {immune.currentHealth}");
-        Check(inv.TryReload() && inv.AmmoAt(2).reloadAudio.clip, "rocket reload");
+        Check(inv.AmmoAt(2).IsReloading && inv.AmmoAt(2).reloadAudio.clip, "rocket reload");
         inv.Equip(0);
         await Seconds(.56f);
         Check(!inv.AmmoAt(2).IsReloading && Mathf.Abs(track.anchoredPosition.x)<.5f,"reverse shift");
@@ -193,13 +193,13 @@ try
         immune.transform.position=grip+Vector3.forward*4;
         await Seconds(.36f);
         inv.Equip(2);
-        await Seconds(.58f);
+        await Seconds(2.1f);
         Check(inv.TryFire(), "fire at clown");
         var rocket=Object.FindObjectsByType<Rocket>(FindObjectsSortMode.None)
             .First(r=>!r.collided);
         await Seconds(.32f);
         Check(rocket && rocket.collided && rocket.explosion.isPlaying, "absorbed VFX");
-        Check(immune.currentHealth==600 && b.currentHealth==501, "absorbed direct shot");
+        Check(immune.currentHealth==600 && b.currentHealth==480, "absorbed direct shot");
         Check(catalog.spells.Skip(1).All(s=>s.castSound) && catalog.manaBottle.pickup,"spell and bottle sound references");
     }
     Object.FindFirstObjectByType<Pause>().exit();
@@ -207,7 +207,7 @@ try
     await Click("Main Menu");
     catalog.weaponSlots=previous;
     Check(catalog.Save(initial), "restore smoke save");
-    return "PASS 4/5/6 slots, menu, movement, mana, slide, sword, flame, sniper, rocket 149/99/50/0 and SFX";
+    return "PASS 4/5/6 slots, menu, movement, mana, slide, sword, flame, sniper, rocket 170/120/65/0 and SFX";
 }
 finally
 {

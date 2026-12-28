@@ -24,6 +24,27 @@ public class PlayerHealth : MonoBehaviour
     PlayerMovement playerMovement;
     PlayerShooting playerShooting;
     public bool isDead;
+    float frozenUntil, weakenedUntil, reduction;
+    public bool Frozen => !isDead && Time.time < frozenUntil;
+    public float DamageScale => Time.time < weakenedUntil ? 1 - reduction : 1;
+
+    public void Freeze(float seconds, int drain, AudioClip cue)
+    {
+        if (isDead) return;
+        frozenUntil = Mathf.Max(frozenUntil, Time.time + seconds);
+        if (TryGetComponent<SpellBook>(out var book))
+        {
+            book.Drain(drain);
+            book.PlayCue(cue);
+        }
+    }
+
+    public void Weaken(float seconds, float fraction)
+    {
+        if (isDead || seconds <= 0) return;
+        weakenedUntil = Mathf.Max(weakenedUntil, Time.time + seconds);
+        reduction = Mathf.Clamp01(fraction);
+    }
     bool damaged;
     public GameObject StaminaSlider;
     GameObject StaminaSliderWhole;
@@ -110,7 +131,7 @@ public class PlayerHealth : MonoBehaviour
     bool healing;
     public void Sprint()
     {
-        if (Input.GetKey(KeyCode.LeftShift) || (ArenaTouch.Current && ArenaTouch.Current.Sprinting))
+        if (!Frozen && (Input.GetKey(KeyCode.LeftShift) || (ArenaTouch.Current && ArenaTouch.Current.Sprinting)))
         {
             isSprinting = true;
             if (Stamina > 0)

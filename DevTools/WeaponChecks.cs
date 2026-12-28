@@ -77,7 +77,7 @@ try
     for (int i = 0; i < defs.Length; i++)
     {
         var d = defs[i];
-        Check(player.AmmoAt(i).Capacity == Mathf.Min(d.startingReserve + d.magazine, d.maxReserve)
+        Check(player.AmmoAt(i).Capacity == Mathf.Min(d.startingReserve + d.PickupRounds, d.maxReserve)
               && player.AmmoAt(i).ammo == d.magazine, "initial refill " + d.id);
     }
     await Task.Yield();

@@ -5,7 +5,8 @@ public sealed class WeaponMotion : MonoBehaviour
 {
     WeaponDefinition definition;
     Ammo ammo;
-    Transform grip, view, pump, power;
+    Transform grip, view, pump, power, round;
+    Vector3 socket;
     PelletFire ejector;
     Light flash;
     GameObject burst;
@@ -23,6 +24,8 @@ public sealed class WeaponMotion : MonoBehaviour
         view = Instantiate(weapon.model, grip, false).transform;
         pump = view.Find("Pump");
         power = view.Find("Power");
+        round = view.Find("Round");
+        if (round) socket = round.localPosition;
         ejector = GetComponent<PelletFire>();
         flash = new GameObject("Muzzle light").AddComponent<Light>();
         flash.transform.SetParent(transform, false);
@@ -86,8 +89,25 @@ public sealed class WeaponMotion : MonoBehaviour
             float swing = Mathf.SmoothStep(-65, 65, age / .16f);
             view.localRotation = Quaternion.Euler(-9, swing * (1 - Mathf.SmoothStep(0, 1, (age - .16f) / .2f)), 68 * kick);
         }
+        if (round) LoadRocket();
         if (pump) pump.localPosition = Vector3.back * (.14f * Mathf.Sin(Mathf.PI * Mathf.Clamp01((age - .18f) / .39f)));
         if (eject && age >= .29f) { ejector.Eject(); eject = false; }
         if (power) power.localScale = Vector3.one * (1 + .19f * kick - .18f * load);
+    }
+
+    void LoadRocket()
+    {
+        // Lift the replacement off the left hip, line up its tail, then seat it.
+        float progress = ammo.ReloadProgress;
+        bool visible = ammo.ammo > 0 || progress > .12f;
+        if (round.gameObject.activeSelf != visible) round.gameObject.SetActive(visible);
+        float lift = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.12f, .60f, progress));
+        float insert = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.6f, .94f, progress));
+        float side = ammo.ammo > 0 ? 0 : 1 - lift;
+        float slide = ammo.ammo > 0 ? 0 : 1 - insert;
+        round.localPosition = socket + new Vector3(-.61f * side, -.22f * side + .21f * Mathf.Sin(lift * Mathf.PI),
+            .38f * slide - .72f * side);
+        round.localRotation = Quaternion.Euler(-24 * side, 180 + 39 * side, 0);
+        round.localScale = Vector3.one * (ammo.ammo > 0 ? 1 : Mathf.SmoothStep(0, 1, (progress - .12f) / .12f));
     }
 }

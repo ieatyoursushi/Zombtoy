@@ -375,3 +375,17 @@ The Info preview test opened every item and enemy entry with no live EnemyHealth
 The open-Editor path of `./zt build webgl` exported WebGL through Unity Pipeline and packaged a Netlify directory and ZIP. The closed-Editor path uses WebBeta.Build and was not exercised. Used connectivity.md and commands/{build-and-compilation,scripts,editor-lifecycle-and-observability,capture}.md from the installed Unity Pipeline documentation.
 
 Chrome on localhost used the package headers. Tested the desktop bar, the new starter spells, player and enemy information and Cryo firing. With an 844 × 390 mobile viewport, a three-contact gesture moved, aimed and fired together. Switched from slot six to two, paused, quit, reloaded and tapped Arcane Dash. A 390 × 844 viewport showed the rotate prompt. These were browser emulation checks. Hardware performance, mobile Safari and a live Netlify deployment remain unverified.
+
+## M7.95 · Jack and weapon refinements
+
+Validated in Unity 6000.3.30f1 on macOS using a separate copy of the Desktop master checkout at 8525fa3c plus local changes. The main editor had an unsaved scene. The isolated project had its own Library. Compared changed gameplay assets byte for byte after validation.
+
+- [x] Asset validation inspected 52 scenes and prefabs with zero errors. The 57 existing unresolved lightmap parameter references remain.
+- [x] Ran the 28 assertions in `DevTools/RefinementChecks.cs` in editor Play Mode from Menu through Isometric. Checked freeze, spell locks and crosses, mana, pause, weapon availability, damage scaling, rocket reload motion and cancellation, pickup counts, blast tiers, survivor push, sniper wall penetration, Cryo homing, three unique hits, cover and ice/vortex expiry. Smoke preferences restored.
+- [x] Built the isolated macOS arena probe. The Mostly Open run forced Classic and the Distributed Cover run forced Night Knit. Both passed. These exercise a single spawn slot, lock and dodge, tracking or prediction, landing, strikes, interruption, reward and release. Classic also forced the cap down to one to check retirement and a subsequent stepped detonation. Night checked mana loss and cast lock. The first run exposed an incorrect Classic model reference. The corrected prefab points to the root.
+- [x] Arena checks passed 22 assertions, 12,626 progression checks and 250,000 spatial draws. Reviewed the [Unity asset render](../../ArtSource/Weapons/OrdnancePreview.png) and listened to the three isolated cues.
+- [ ] Physical input, in-game mix, play balance and WebGL/mobile performance remain untested. No release files were updated.
+
+### Local model trial
+
+Each model received one local API request with an 8,192-token context. Qwen3.5 4B was already loaded. Its 2.7 s response supplied three straightforward reload cases. Its sniper cap was invented and it skipped the launcher pickup boundary. The implemented checks use the actual 24-round cap and compare both weapons. Qwen4-35B-A3B took 24.2 s to load, 10.0 s to review JackTackle and 0.6 s to unload. Used its observations on stale facing and marker writes. Launch already revalidates the arc, and its suggested cooldown change was unnecessary. The final implementation also restores the last valid marker on a rejected arc. No generated code was applied directly. Both tasks took longer in isolation after prompt preparation and review. Other work overlapped some of the wait. The trial did not measure account usage.

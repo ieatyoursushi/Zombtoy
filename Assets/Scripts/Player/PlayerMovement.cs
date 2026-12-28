@@ -4,7 +4,8 @@ public class PlayerMovement : MonoBehaviour
 {
     public float speed = 6f; //how fast is the player
     WeaponInventory equipment;
-    public float EffectiveSpeed => speed * (equipment && equipment.enabled ? equipment.MovementScale : 1);
+    PlayerHealth health;
+    public float EffectiveSpeed => health && health.Frozen ? 0 : speed * (equipment && equipment.enabled ? equipment.MovementScale : 1);
     private Animator anim; // reference the animator controller
     private Vector3 movement; //store movement we want to apply to player
     private Rigidbody playerRigidbody; //reference to rigidbody component
@@ -17,6 +18,7 @@ public class PlayerMovement : MonoBehaviour
 		//set up references
 		playerRigidbody = GetComponent<Rigidbody>(); //Set the variable playerRigidbody variable to be the rigidbody of the player
         equipment = GetComponent<WeaponInventory>();
+        health = GetComponent<PlayerHealth>();
         anim = GetComponent<Animator>(); //sets anim to be the animatorcontroller on the player
         floorMask = LayerMask.GetMask("Floor");
         //fps cap
@@ -37,6 +39,7 @@ public class PlayerMovement : MonoBehaviour
             h=world.x;
             v=world.z;
         }
+        if (health && health.Frozen) h = v = 0;
         Move (h, v);
         Turning ();
         Animating(h, v);

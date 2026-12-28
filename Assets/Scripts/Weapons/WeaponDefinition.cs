@@ -40,6 +40,9 @@ public sealed class WeaponDefinition : ScriptableObject
     [Header("Magazine")]
     public bool singleRoundReload;
     [Min(1)] public int magazine = 1;
+    [Tooltip("Reserve rounds per pickup. Zero uses the magazine size.")]
+    [Min(0)] public int pickupRounds;
+    public int PickupRounds => pickupRounds > 0 ? pickupRounds : magazine;
     [Min(0)] public int startingReserve;
     [Min(0)] public int maxReserve;
     [Min(0.01f)] public float reloadSeconds = 2;
@@ -67,8 +70,11 @@ public sealed class WeaponDefinition : ScriptableObject
     }
 }
 
+// Marker for damage dealt by the arena player, including delayed and detached hits.
+public interface IPlayerDamage { }
+
 // Each firing action has already paid for exactly one round, including multi-ray shots.
-public interface IWeaponFire
+public interface IWeaponFire : IPlayerDamage
 {
     bool IsConfigured { get; }
     void Fire(WeaponDefinition weapon);

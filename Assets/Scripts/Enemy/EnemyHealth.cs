@@ -69,7 +69,10 @@ public class EnemyHealth : MonoBehaviour
     public GameObject HealthImage;
     private NavMeshAgent navMeshAgent;
     public float NavAgent_Speed;
-    float slowUntil;
+    PlayerHealth player;
+    float slowUntil, chillUntil;
+    float chillMultiplier = 1;
+    FrostOrbit frost;
     float navSpeed;
     float size;
     public GameObject HPSlider;
@@ -80,6 +83,7 @@ public class EnemyHealth : MonoBehaviour
 
     void Awake()
     {
+        player = GameObject.FindGameObjectWithTag("Player")?.GetComponent<PlayerHealth>();
         anim = GetComponent<Animator>();
         enemyAudio = GetComponent<AudioSource>();
         //backwards compatibility, will fix. Different weapons should have different HitParticle effects
@@ -135,6 +139,12 @@ public class EnemyHealth : MonoBehaviour
             Vector3 FacingDirection = Camera.transform.eulerAngles;
             EnemyBar.transform.rotation = Quaternion.Euler(FacingDirection);
         }
+        if (chillMultiplier < 1 && Time.time >= chillUntil)
+        {
+            chillMultiplier = 1;
+            if (frost) frost.enabled = false;
+            SetMoveSpeed(navSpeed);
+        }
         if (slowMultiplier < 1 && Time.time >= slowUntil)
         {
             slowMultiplier = 1;
@@ -151,6 +161,11 @@ public class EnemyHealth : MonoBehaviour
     {
         if (isDead || damageSource == null || amount <= 0)
             return;
+        if (player && damageSource is IPlayerDamage && player.DamageScale < 1)
+        {
+            amount = Mathf.RoundToInt(amount * player.DamageScale);
+            if (amount <= 0) return;
+        }
         System.Type type = damageSource.GetType();
         System.Type[] interfaces = type.GetInterfaces();
         if (interfaces.Length > 0)
@@ -186,7 +201,21 @@ public class EnemyHealth : MonoBehaviour
     public void SetMoveSpeed(float speed)
     {
         navSpeed = speed;
-        if (navMeshAgent) navMeshAgent.speed = speed * slowMultiplier;
+        if (navMeshAgent) navMeshAgent.speed = speed * Mathf.Min(slowMultiplier, chillMultiplier);
+    }
+
+    // Vortex and ice have independent expiry times. Use the strongest current slow.
+    public void Chill(float multiplier, float seconds, GameObject flake)
+    {
+        if (isDead || seconds <= 0 || multiplier >= 1) return;
+        chillMultiplier = Mathf.Clamp01(multiplier);
+        chillUntil = Time.time + seconds;
+        SetMoveSpeed(navSpeed);
+        if (!flake) return;
+        if (!frost) frost = gameObject.AddComponent<FrostOrbit>();
+        var bounds = capsuleCollider.bounds;
+        frost.Show(flake, 5, bounds.extents.x + .21f, bounds.center.y - transform.position.y,
+            .95f / Mathf.Max(.1f, transform.lossyScale.x));
     }
 
     public void SlowEffect(float multiplier, float seconds)
@@ -200,6 +229,7 @@ public class EnemyHealth : MonoBehaviour
     void Death()
     {
         isDead = true;
+        if (frost) frost.enabled = false;
         arenaDeath?.Invoke();
         this.HPSlider.SetActive(false);
         capsuleCollider.isTrigger = true;

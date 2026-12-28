@@ -12,13 +12,13 @@ public static class ArenaAim
         return !c.GetComponentInParent<PlayerHealth>() && (!enemy || !enemy.isDead);
     }
 
-    public static EnemyHealth Trace(Vector3 origin, Vector3 forward, float range, out Vector3 end)
+    public static EnemyHealth Trace(Vector3 origin, Vector3 forward, float range, out Vector3 end, bool pierceWalls = false)
     {
         end = origin + forward * range;
         EnemyHealth target = null;
         foreach (var hit in Physics.RaycastAll(origin, forward, range, Mask, QueryTriggerInteraction.Collide))
         {
-            if (hit.distance >= range || !Solid(hit.collider, out var enemy)) continue;
+            if (hit.distance >= range || !Solid(hit.collider, out var enemy) || (pierceWalls && !enemy)) continue;
             end = hit.point;
             range = hit.distance;
             target = enemy;

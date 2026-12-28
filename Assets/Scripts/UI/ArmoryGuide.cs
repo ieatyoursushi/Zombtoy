@@ -10,7 +10,7 @@ public sealed partial class Armory
     };
     static readonly string[] notes = {
         "Restores up to 100 health. Pick it up after taking damage.",
-        "Adds ammunition to your equipped arsenal. The sniper receives one round.",
+        "Refills your equipped weapons. +3 rockets and +1 sniper round.",
         "Restores up to 250 mana. A bright pulse above your health bar marks the pickup.",
         "A close-range pursuer. Keep moving and line up several for a single Cryo shot.",
         "A fragile melee toy. Thin out the pack before it surrounds you.",
@@ -18,7 +18,7 @@ public sealed partial class Armory
         "Explodes at close range. Break away before it reaches you.",
         "Immune to rocket blasts. Use bullets or lightning and dodge the fireballs.",
         "Small and blast-immune. Take out groups with a sweep of flame.",
-        "Strikes rapidly up close. Leave the marked landing zone before the leap hits.",
+        "Dodge the ring. Night Knit stuns and drains mana. Classic drops mines and weakens your attacks.",
         "A heavy pursuer. A direct rocket hit can push it back.",
         "A tough bear. Chain Lightning buys time when several rush you.",
         "Too heavy for rocket knockback. Use lightning to stop its advance.",

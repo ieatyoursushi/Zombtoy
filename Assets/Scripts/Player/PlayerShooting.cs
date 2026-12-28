@@ -1,6 +1,6 @@
 ﻿using UnityEngine;
 using UnityEngine.UI;
-public class PlayerShooting : MonoBehaviour
+public class PlayerShooting : MonoBehaviour, IPlayerDamage
 {
     public int damagePerShot = 60;
     public float timeBetweenBullets = 0.015f;

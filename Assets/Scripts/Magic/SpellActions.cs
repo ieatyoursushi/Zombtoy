@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 // The caster supplies aim and pays mana. Only successful targeted spells consume it.
-public sealed class SpellActions : MonoBehaviour
+public sealed class SpellActions : MonoBehaviour, IPlayerDamage
 {
     SpellDefinition shield;
     GameObject flames;

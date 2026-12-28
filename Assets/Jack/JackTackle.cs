@@ -16,6 +16,31 @@ namespace Zombtoy.Jack
         [Min(0)] public float cooldown = 3.5f;
         public GameObject shockWave;
         public Material warningMaterial;
+        [Header("Finish and aim")]
+        public GameObject classicModel;
+        [Range(0, 1)] public float nightChance = .5f;
+        [Min(0)] public float lockWeight = 1, trackWeight = 1, leadWeight = 1;
+        [Min(0)] public float leadSeconds = .48f, maxLead = 2.8f;
+        public AudioClip winding, spring, drain;
+        [Range(0, 1)] public float cueVolume = .7f;
+        [Header("Night Knit landing")]
+        [Min(0)] public float freezeTime = 2.1f;
+        [Min(0)] public int manaDrain = 150;
+        [Header("Classic attacks")]
+        [Range(0, 1)] public float reduction = .5f;
+        [Min(0)] public float weakenTime = 3;
+        public GameObject mineModel;
+        [Min(1)] public int mineCap = 12, mineDamage = 40;
+        [Min(.1f)] public float mineRadius = 2.2f, mineTrigger = .83f;
+        [Min(0)] public float armDelay = .65f;
+
+        enum AimMode { Lock, Track, Lead }
+        AimMode aimMode;
+        public bool Night { get; private set; }
+        Vector3 lastPlayer, velocity;
+        AudioSource speaker;
+        float nextPlan;
+
         [Header("Ground")]
         [Min(.1f)] public float hopLength = 2.6f, hopTime = .66f;
         [Min(1)] public int strikeDamage = 8;
@@ -48,7 +73,16 @@ namespace Zombtoy.Jack
             rigid = GetComponent<Rigidbody>();
             body = GetComponent<CapsuleCollider>();
             health = GetComponent<EnemyHealth>();
+            speaker = GetComponent<AudioSource>();
             toy = GetComponentInChildren<JackMechanism>();
+            Night = !classicModel || nightChance >= 1 || Random.value < nightChance;
+            if (!Night)
+            {
+                var knit = toy.transform.parent.gameObject;
+                knit.SetActive(false);
+                toy = Instantiate(classicModel, transform, false).GetComponentInChildren<JackMechanism>();
+                Destroy(knit);
+            }
             model = toy.transform.parent;
             toy.enabled = false;
             toy.motion = JackMechanism.Motion.Loop;
@@ -60,6 +94,7 @@ namespace Zombtoy.Jack
         void Start()
         {
             player = GameObject.FindGameObjectWithTag("Player").GetComponent<PlayerHealth>();
+            lastPlayer = player.transform.position;
         }
 
         void Enter(Phase phase)
@@ -91,6 +126,9 @@ namespace Zombtoy.Jack
                 Enter(Phase.Recover);
                 interrupted = false;
             }
+            var movement = Flat(player.transform.position - lastPlayer) / Time.deltaTime;
+            velocity = Vector3.Lerp(velocity, movement, 1 - Mathf.Exp(-12 * Time.deltaTime));
+            lastPlayer = player.transform.position;
             idle += Time.deltaTime;
             if (State != Phase.Winding && State != Phase.Leap)
                 toy.Sample(5 + Mathf.PingPong(idle, 2.9f));
@@ -117,7 +155,7 @@ namespace Zombtoy.Jack
                     {
                         if (InReach(transform.position, reach) &&
                             Vector3.Dot(direction, Flat(player.transform.position - transform.position)) >= 0)
-                            player.TakeDamage(strikeDamage, gameObject);
+                            Hit(strikeDamage, false);
                         Enter(Phase.Waiting);
                         elapsed = -strikeRecovery;
                     }
@@ -125,6 +163,7 @@ namespace Zombtoy.Jack
                 case Phase.Winding:
                     float close = Mathf.Clamp01(elapsed / windUp);
                     toy.Sample(close < .7f ? 8 + close / .7f : 1 + 2 * (close - .7f) / .3f);
+                    if (aimMode != AimMode.Lock && (Time.time >= nextPlan || close >= 1)) Retarget();
                     if (close >= 1) Launch();
                     break;
                 case Phase.Leap:
@@ -159,6 +198,11 @@ namespace Zombtoy.Jack
             {
                 transform.rotation = Quaternion.LookRotation(Flat(Landing - start));
                 Enter(Phase.Winding);
+                float roll = Random.value * (lockWeight + trackWeight + leadWeight);
+                aimMode = roll < lockWeight ? AimMode.Lock :
+                    roll < lockWeight + trackWeight ? AimMode.Track : AimMode.Lead;
+                nextPlan = 0;
+                if (speaker && winding) speaker.PlayOneShot(winding, cueVolume);
                 MarkLanding();
                 return;
             }
@@ -174,20 +218,47 @@ namespace Zombtoy.Jack
             Enter(Phase.Hop);
         }
 
+        void Retarget()
+        {
+            // Always take a final sample on launch, even between planning ticks.
+            nextPlan = Time.time + .075f;
+            var target = player.transform.position;
+            if (aimMode == AimMode.Lead)
+                target += Vector3.ClampMagnitude(velocity * leadSeconds, maxLead);
+            if (!NavMesh.SamplePosition(target, out var hit, .75f, ArenaSurface.Walkable)) return;
+            var delta = Flat(hit.position - transform.position);
+            if (delta.sqrMagnitude < .01f || delta.sqrMagnitude > range * range) return;
+            var previous = Landing;
+            if (!Plan(hit.position)) return;
+            if (previous != Landing)
+            {
+                transform.rotation = Quaternion.LookRotation(Flat(Landing - start));
+                MarkLanding();
+            }
+        }
+
         // Try the near side first, then flank or jump beyond a crowded player.
         static readonly int[] Angles = { 0, 60, -60, 120, -120, 180 };
         bool Plan(Vector3 target)
         {
             start = transform.position;
+            var previous = Landing;
+            var facing = Flat(target - start).normalized;
             foreach (int angle in Angles)
             {
-                var point = target - Quaternion.Euler(0, angle, 0) * direction * 1.28f;
+                var point = target - Quaternion.Euler(0, angle, 0) * facing * 1.28f;
                 if (!NavMesh.SamplePosition(point, out var hit, .35f, ArenaSurface.Walkable)) continue;
                 float span = Flat(hit.position - start).magnitude;
                 if (span < 2 || span > range || !Vacant(hit.position) ||
                     !agent.CalculatePath(hit.position, path) || path.status != NavMeshPathStatus.PathComplete) continue;
                 Landing = hit.position;
-                if (ClearArc()) return true;
+                if (ClearArc())
+                {
+                    direction = facing;
+                    return true;
+                }
+                // A rejected arc must never replace the last telegraphed landing.
+                Landing = previous;
             }
             return false;
         }
@@ -253,6 +324,7 @@ namespace Zombtoy.Jack
             kinematic = rigid.isKinematic;
             rigid.isKinematic = true;
             body.isTrigger = true;
+            if (speaker && spring) speaker.PlayOneShot(spring, cueVolume);
             Enter(Phase.Leap);
         }
 
@@ -309,16 +381,30 @@ namespace Zombtoy.Jack
             ring.gameObject.SetActive(false);
             Enter(Phase.Recover);
             if (Flat(transform.position - point).sqrMagnitude > .04f) return;
-            if (shockWave)
+            Pulse(shockWave, Landing, blastRadius);
+            if (InReach(Landing, blastRadius)) Hit(damage, true);
+            // Leave the mine at takeoff so a landing hit never forces a second hit.
+            if (!Night && mineModel) JackMine.Plant(this, player, start);
+        }
+
+        void Hit(int amount, bool landing)
+        {
+            player.TakeDamage(amount, gameObject);
+            if (!Night) player.Weaken(weakenTime, reduction);
+            else if (landing) player.Freeze(freezeTime, manaDrain, drain);
+        }
+
+        internal static void Pulse(GameObject effect, Vector3 center, float radius)
+        {
+            if (effect)
             {
-                var pulse = Instantiate(shockWave, Landing + Vector3.up * .13f, Quaternion.identity);
+                var pulse = Instantiate(effect, center + Vector3.up * .13f, Quaternion.identity);
                 var particles = pulse.GetComponentInChildren<ParticleSystem>();
                 var main = particles.main;
                 main.loop = false;
-                main.startSize = blastRadius * 2;
+                main.startSize = radius * 2;
                 Destroy(pulse, 1.6f);
             }
-            if (InReach(Landing, blastRadius)) player.TakeDamage(damage, gameObject);
         }
 
         void MarkLanding()
@@ -329,7 +415,7 @@ namespace Zombtoy.Jack
                 ring.sharedMaterial = warningMaterial;
                 ring.loop = true;
                 ring.widthMultiplier = .085f;
-                ring.startColor = ring.endColor = new Color(1, .19f, .35f);
+                ring.startColor = ring.endColor = Night ? new Color(.37f, .83f, 1) : new Color(1, .23f, .15f);
                 ring.positionCount = 64;
                 ring.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             }

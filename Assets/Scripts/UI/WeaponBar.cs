@@ -27,7 +27,10 @@ public sealed class WeaponBar : MonoBehaviour
     public int FirstVisible => Mathf.Clamp(inventory.ActiveIndex, 0, cells.Length - 4);
     WeaponInventory inventory;
     int shown = -1;
-    Text action;
+    Text action, status;
+    PlayerHealth player;
+    int lastPenalty = -1;
+    bool wasFrozen;
 
     static Image Box(Transform parent, string name, float x, float y, float w, float h, Color color)
     {
@@ -104,6 +107,10 @@ public sealed class WeaponBar : MonoBehaviour
         }
         action = Label(transform, "Action", 0, 86, 400, 40, 29);
         action.color = Warm;
+        player = inventory.GetComponent<PlayerHealth>();
+        status = Label(transform, "Jack status", 0, 126, 540, 38, 26);
+        status.color = new Color32(255, 116, 105, 255);
+        status.gameObject.AddComponent<Outline>();
         Refresh();
     }
 
@@ -174,6 +181,15 @@ public sealed class WeaponBar : MonoBehaviour
             cell.ammo.color = cell.rounds == 0 ? Warm : i == index ? Mint : Color.white;
         }
 
+        int penalty = Mathf.RoundToInt(100 * (1 - player.DamageScale));
+        if (penalty != lastPenalty || wasFrozen != player.Frozen)
+        {
+            lastPenalty = penalty;
+            wasFrozen = player.Frozen;
+            string warning = wasFrozen ? "Frozen" : "";
+            if (penalty > 0) warning += (wasFrozen ? "   /   " : "") + $"Damage -{penalty}%";
+            status.text = warning;
+        }
         bool drawing = inventory.Drawing;
         action.text = drawing ? "Drawing" : ammo.IsReloading ? "Reloading" : ammo.ammo > 0 ? "" : ammo.Capacity > 0 ? "Cycling" : "Out of ammo";
         var progress = cells[index].progress;

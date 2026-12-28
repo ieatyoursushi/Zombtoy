@@ -1,7 +1,7 @@
 using UnityEngine;
 
 // A fresh hit extends one burn. It never restarts the tick clock or stacks another emitter.
-public sealed class EmberBurn : MonoBehaviour
+public sealed class EmberBurn : MonoBehaviour, IPlayerDamage
 {
     EnemyHealth victim;
     int damage;

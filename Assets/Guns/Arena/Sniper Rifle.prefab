@@ -276,6 +276,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0388608fd2a6f473c8735a7f8f7023c6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PrecisionFire
+  pierceWalls: 1
 --- !u!1 &1575271731497786597
 GameObject:
   m_ObjectHideFlags: 0

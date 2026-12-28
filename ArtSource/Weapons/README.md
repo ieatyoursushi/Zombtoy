@@ -19,3 +19,11 @@ The same script builds Flame, Sniper and Katana. Each has a separate editable Bl
 For M7.7, run `python3 ArtSource/Audio/effects.py` from the repository root to regenerate Arc, Bottle, Latch, Select and Unsheathe in Assets/Audio/Arena. The script synthesizes each cue from tones and filtered noise with seeded timing. It replaces the earlier Cryo and Magic layers for lightning and pickups. Blink uses the original M7.65 Poofsound and pitched Magic mix for Arcane Dash.
 
 The following M7.65 effects still use project samples. Blade sweep uses Poofsound and block. Rifle crack layers shotgun shot with Player GunShot. Rifle bolt and Rocket breech layer the gun cock sound over shotgun reload and MachinegunRel respectively. Igniter combines MachinegunRel with FireShoot1. The Flamethrower loops FireLoop1. Fire Shield references both original Clown fireball clips directly. Existing source licenses still apply.
+
+## M7.95 · Ordnance
+
+![Unity render of the mine, launcher, flake and comet](OrdnancePreview.png)
+
+Run `blender -b --factory-startup --python-exit-code 1 -P ArtSource/Weapons/ordnance.py` from the project root to regenerate the original rigid meshes. Back up hand edits first. The meshes share one origin in the source for separate use in Unity. Copy the reviewed FBX into `Assets/Guns/Arena/Art`, preserving the importer metadata. Its material slots use the existing Launcher, Shotgun and Cryo Standard materials. Keep the Round, Comet, Flake and GrinMine prefab orientations. The launcher preview uses the same Round mesh with its socket at (0, 0.09, 0.95). The render shows the parts at different scales for inspection.
+
+JackRatchet, JackSpring and JackSiphon in `Assets/Audio/Arena` are original one-shot effects generated with Sound for this update. The mine reuses the arena explosion sound and Jack's shock wave.
