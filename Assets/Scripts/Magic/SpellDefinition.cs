@@ -1,6 +1,6 @@
 using UnityEngine;
 
-public enum SpellEffect { Vortex, Chain, Shield, Dash, Grenade }
+public enum SpellEffect { Vortex, Chain, Shield, Dash, Grenade, Turret }
 
 [CreateAssetMenu(menuName = "Zombtoy/Spell")]
 public sealed class SpellDefinition : ScriptableObject
@@ -31,6 +31,11 @@ public sealed class SpellDefinition : ScriptableObject
     [Min(.1f)] public float blastRadius = 3.6f;
     public GameObject explosion;
     public AudioClip detonation;
+    [Header("Turret")]
+    [Min(1)] public int turretHealth = 100;
+    [Min(1)] public float turretReach = 8;
+    [Min(.1f)] public float shotInterval = .45f;
+    public AudioClip shotSound;
     [Header("Fire Shield")]
     public Shader dome;
     public GameObject emberPrefab;

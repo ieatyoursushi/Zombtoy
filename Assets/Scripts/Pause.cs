@@ -1,4 +1,4 @@
-﻿using UnityEngine;
+using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 public class Pause : MonoBehaviour {
@@ -36,12 +36,15 @@ public class Pause : MonoBehaviour {
     void Update () {
 		if((Input.GetKeyDown(KeyCode.Escape) || Input.GetKeyDown(KeyCode.Tab)) && playerhealth != null && !playerhealth.isDead)
         {
+            if (Input.GetKeyDown(KeyCode.Escape) && playerhealth.TryGetComponent<SpellBook>(out var book) &&
+                book.BlocksWeapons) return;
             pause();
             Cursor.lockState = CursorLockMode.None;
         }
 	}
     public void pause()
     {
+        if (playerhealth && playerhealth.TryGetComponent<SpellBook>(out var book)) book.CancelAim();
         if (panel != null)
         {
             panel.SetActive(true);

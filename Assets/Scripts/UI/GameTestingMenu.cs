@@ -154,7 +154,7 @@ namespace Zombtoy.Arena
                 () => (int)room, i => room = (ArenaLayout.Room)i);
             Row("Entrance", -31, new[] { "Instant", "Glow" },
                 () => (int)effect, i => effect = (Entrance)i);
-            Row("Start with", -129, new[] { "Normal start", "Pulse Titan", "Rocket Titan" },
+            Row("Start with", -129, new[] { "Normal start", "Titan Zombunny" },
                 () => (int)opener, i => opener = (OpeningTitan)i);
             Label(sheet, "Seed", -558, -226, 28, Pink, 300, true, TextAnchor.MiddleLeft);
             var field = Box(sheet, "Seed", -145, -226, 555, 86, Ink);
@@ -210,7 +210,7 @@ namespace Zombtoy.Arena
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
             Open("Test Results", $"{s.ModeName}    /    {s.LayoutName}    /    {s.Effect}    /    Seed {s.Seed}" +
-                (s.Opener == OpeningTitan.None ? "" : $"    /    {s.Opener} Titan"));
+                (s.Opener == OpeningTitan.None ? "" : $"    /    Titan Zombunny"));
             string[] labels = { "Score", "Kills", "Time", "Peak threat" };
             string[] values = { r.score.ToString("N0"), r.kills.ToString(), $"{r.activeSeconds:F1}s", r.peakLiveThreat.ToString() };
             for (int i = 0; i < 4; ++i)

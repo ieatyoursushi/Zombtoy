@@ -22,7 +22,7 @@ public sealed partial class Armory
         "A heavy pursuer. A direct rocket hit can push it back.",
         "A tough bear. Chain Lightning buys time when several rush you.",
         "Too heavy for rocket knockback. Use lightning to stop its advance.",
-        "Dodge the marked blast, then cut back inside the echo. Dash across the pulse. Lightning interrupts windup."
+        "Dodge the marked rockets and thrown Zomduck. A cyan shield at half HP unlocks the charged beam and blocks stuns."
     };
 
     void GuideTabs(int tab)

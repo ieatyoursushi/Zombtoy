@@ -1,4 +1,4 @@
-﻿using UnityEngine;
+using UnityEngine;
 using UnityEngine.UI;
 using System.Collections.Generic;
 using System.Linq;
@@ -295,9 +295,7 @@ public class EnemyManager : Singleton<EnemyManager>
         if (adopt && opener != OpeningTitan.None)
         {
             var row = enemyTypes.FirstOrDefault(r => r?.enemyPrefab && r.enemyPrefab.GetComponent<EnemyTargetShooting>());
-            // Both prefab variants share the same footprint, threat and one-Titan population cap.
-            if (row == null || !arena.AdmitSpatial(row.enemyPrefab, null, out _,
-                opener == OpeningTitan.Rocket ? EquipmentCatalog.Current.rocketTitan : null))
+            if (row == null || !arena.AdmitSpatial(row.enemyPrefab, null, out _))
                 Debug.LogWarning("No valid opening Titan spawn on this layout.");
         }
         if (SpatialMode)

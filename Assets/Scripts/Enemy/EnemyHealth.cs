@@ -1,4 +1,4 @@
-﻿using UnityEngine;
+using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.AI;
 using System.Collections.Generic;
@@ -40,9 +40,11 @@ public class EnemyHealth : MonoBehaviour
     float attackAfter;
     bool rewardSent;
     [SerializeField] bool resistImpact;
-    public bool ResistImpact => resistImpact;
+    EnemyTargetShooting titan;
+    public bool ImmuneToControl => titan && titan.ResistsControl;
+    public bool ResistImpact => resistImpact || ImmuneToControl;
     internal float stunnedUntil;
-    public bool Stunned => Time.time < stunnedUntil;
+    public bool Stunned => !ImmuneToControl && Time.time < stunnedUntil;
     internal bool CanAttack => !isDead && !Stunned && Time.time >= attackAfter;
 
     internal void BindArena(Action death, Action destroyed, float grace)
@@ -101,6 +103,7 @@ public class EnemyHealth : MonoBehaviour
         navMeshAgent = gameObject.GetComponent<UnityEngine.AI.NavMeshAgent>();
         if (navMeshAgent) navSpeed = NavAgent_Speed = navMeshAgent.speed;
         currentHealth = startingHealth;
+        titan = GetComponent<EnemyTargetShooting>();
 
         // Use safer lookups with null checks
         var zombieCountGO = GameObject.Find("ZombieCount");
@@ -138,13 +141,13 @@ public class EnemyHealth : MonoBehaviour
             Vector3 FacingDirection = Camera.transform.eulerAngles;
             EnemyBar.transform.rotation = Quaternion.Euler(FacingDirection);
         }
-        if (chillMultiplier < 1 && Time.time >= chillUntil)
+        if (chillMultiplier < 1 && (ImmuneToControl || Time.time >= chillUntil))
         {
             chillMultiplier = 1;
             if (frost) frost.enabled = false;
             SetMoveSpeed(navSpeed);
         }
-        if (slowMultiplier < 1 && Time.time >= slowUntil)
+        if (slowMultiplier < 1 && (ImmuneToControl || Time.time >= slowUntil))
         {
             slowMultiplier = 1;
             SetMoveSpeed(navSpeed);
@@ -181,6 +184,7 @@ public class EnemyHealth : MonoBehaviour
         }
 
 
+        if (titan && titan.Fortified) amount = Mathf.Max(1, Mathf.RoundToInt(amount * titan.DamageFactor));
         enemyAudio.Play();
         this.HPSlider.SetActive(true);
         currentHealth -= amount;
@@ -206,7 +210,7 @@ public class EnemyHealth : MonoBehaviour
     // Vortex and ice have independent expiry times. Use the strongest current slow.
     public void Chill(float multiplier, float seconds, GameObject flake)
     {
-        if (isDead || seconds <= 0 || multiplier >= 1) return;
+        if (isDead || ImmuneToControl || seconds <= 0 || multiplier >= 1) return;
         chillMultiplier = Mathf.Clamp01(multiplier);
         chillUntil = Time.time + seconds;
         SetMoveSpeed(navSpeed);
@@ -219,7 +223,7 @@ public class EnemyHealth : MonoBehaviour
 
     public void SlowEffect(float multiplier, float seconds)
     {
-        if (isDead || seconds <= 0) return;
+        if (isDead || ImmuneToControl || seconds <= 0) return;
         slowMultiplier = Mathf.Clamp01(multiplier);
         slowUntil = Time.time + seconds;
         SetMoveSpeed(navSpeed);

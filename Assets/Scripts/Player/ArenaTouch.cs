@@ -125,6 +125,12 @@ public sealed class ArenaTouch : MonoBehaviour
         if (t.phase==TouchPhase.Began)
         {
             if (Hits(menu,p)) { pause.pause(); ResetTouches(); return; }
+            if (spells && spells.Aiming && !Hits(pad,p))
+            {
+                if (Hits(reload,p)) spells.CancelAim();
+                else if (!Hits(fire,p)) spells.ConfirmTouch(p);
+                return;
+            }
             if (Hits(reload,p)) { weapons.TryReload(); return; }
             if (Hits(fire,p)) { fireId=id; fireStart=p; }
             else if (Hits(pad,p)) moveId=id;

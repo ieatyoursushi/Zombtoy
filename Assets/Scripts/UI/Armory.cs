@@ -281,14 +281,14 @@ public sealed partial class Armory : MenuSheet
         for (int i = 0; i < spellChoices.Length; ++i)
         {
             var spell = spells[i];
-            var button = spellChoices[i] = ButtonAt(page, spell.displayName, -634, 240 - i * 96, 432, 84,
+            var button = spellChoices[i] = ButtonAt(page, spell.displayName, -634, 244 - i * 83, 432, 72,
                 () => SelectSpell(spell));
             var icon = Box(button.transform, "Symbol", -165, 0, 65, 65, Color.white);
             icon.sprite = spell.icon;
             icon.preserveAspect = true;
             icon.raycastTarget = false;
             var text = button.GetComponentInChildren<Text>().rectTransform;
-            text.sizeDelta = new Vector2(316, 81);
+            text.sizeDelta = new Vector2(316, 69);
             text.anchoredPosition = new Vector2(43, -2);
         }
         Box(page, "Spell panel", 239, 93, 1220, 470, new Color32(13,22,30,240));

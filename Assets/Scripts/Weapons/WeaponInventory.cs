@@ -23,13 +23,26 @@ public sealed class WeaponInventory : MonoBehaviour
     Slot[] slots;
     PlayerHealth health;
     float readyAt;
+    bool aiming, waitForTriggerRelease;
+    public void SetSpellAim(bool active)
+    {
+        aiming = active;
+        if (ActiveIndex >= 0 && health && !health.isDead)
+        {
+            var ammo = AmmoAt(ActiveIndex);
+            if (active) ammo.CancelReload();
+            ammo.gameObject.SetActive(!active);
+            if (bar) bar.SetVisible(!active);
+        }
+        if (!active) waitForTriggerRelease = true;
+    }
     public int ActiveIndex { get; private set; } = -1;
     public bool IsConfigured => bar && bar.IsConfigured && ValidLoadout(loadout);
     public bool Drawing => Time.time < readyAt;
     public float DrawProgress => Drawing ? 1 - (readyAt - Time.time) / DefinitionAt(ActiveIndex).DrawDuration : 1;
     public WeaponDefinition DefinitionAt(int index) => slots[index]?.definition;
     public Ammo AmmoAt(int index) => slots[index]?.ammo;
-    bool CanAct => isActiveAndEnabled && health && !health.isDead && Time.timeScale > 0;
+    bool CanAct => isActiveAndEnabled && health && !health.isDead && Time.timeScale > 0 && !aiming;
 
     void Awake()
     {
@@ -128,7 +141,7 @@ public sealed class WeaponInventory : MonoBehaviour
 
     public bool TryFire()
     {
-        if (!CanAct || Drawing) return false;
+        if (!CanAct || Drawing || waitForTriggerRelease) return false;
         var slot = slots[ActiveIndex];
         if (Time.time < slot.nextShot || !slot.ammo.TryShoot()) return false;
         // Carry sub-frame overshoot while holding a stream, without banking shots while idle.
@@ -174,7 +187,9 @@ public sealed class WeaponInventory : MonoBehaviour
             if (Input.GetKeyDown(Binding(i))) Equip(i);
         if (Drawing) return;
         if (Input.GetKeyDown(Keybinds.reloadBind)) TryReload();
-        if (ArenaTouch.Current ? ArenaTouch.Current.Shooting : Input.GetButton("Fire1")) TryFire();
+        bool firing = ArenaTouch.Current ? ArenaTouch.Current.Shooting : Input.GetButton("Fire1");
+        if (!firing) waitForTriggerRelease = false;
+        if (firing) TryFire();
         if (AmmoAt(ActiveIndex).ammo == 0) TryReload();
     }
 }

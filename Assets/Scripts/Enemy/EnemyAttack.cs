@@ -1,4 +1,4 @@
-﻿using UnityEngine;
+using UnityEngine;
 using System.Collections;
 
 public class EnemyAttack : MonoBehaviour
@@ -8,6 +8,8 @@ public class EnemyAttack : MonoBehaviour
     [SerializeField] private EnemyHealth enemyHealth;
 
     Animator anim;
+    EnemyMovement movement;
+    float turretReach;
     [SerializeField] private GameObject player;
     [SerializeField] private PlayerHealth playerHealth;
     //EnemyHealth enemyHealth;
@@ -36,6 +38,9 @@ public class EnemyAttack : MonoBehaviour
 
     private void Start()
     {
+        movement = GetComponent<EnemyMovement>();
+        var reach = GetComponent<SphereCollider>();
+        turretReach = reach ? reach.radius * Mathf.Abs(transform.lossyScale.x) : .9f;
         if(enemyHealth == null)
         {
             enemyHealth = GetComponentInParent<EnemyHealth>();
@@ -70,9 +75,20 @@ public class EnemyAttack : MonoBehaviour
     {
         timer += Time.deltaTime;
 
-    if(timer >= timeBetweenAttacks && playerInRange && enemyHealth != null && enemyHealth.currentHealth > 0 && enemyHealth.CanAttack)
+        if (timer >= timeBetweenAttacks && enemyHealth && enemyHealth.CanAttack)
         {
-            Attack ();
+            var turret = movement && movement.isActiveAndEnabled ? movement.Turret : null;
+            if (turret)
+            {
+                var offset = Vector3.ProjectOnPlane(turret.transform.position - transform.position, Vector3.up);
+                if (offset.sqrMagnitude <= turretReach * turretReach)
+                {
+                    timer = 0;
+                    turret.Hit(attackDamage);
+                    Zombtoy.Arena.ArenaRun.Attack();
+                }
+            }
+            else if (playerInRange) Attack();
         }
 
     if(playerHealth != null && playerHealth.currentHealth <= 0)

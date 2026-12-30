@@ -66,44 +66,67 @@ try
     Object.Destroy(jack.gameObject);
     Object.Destroy(pickup.gameObject);
     await Seconds(.22f);
-    var energy = Boss("Titan Zombunny");
-    var health = energy.GetComponent<EnemyHealth>();
+    var boss = Boss("Titan Zombunny");
+    var health = boss.GetComponent<EnemyHealth>();
+    var chain = EquipmentCatalog.Current.FindSpell("chain");
+    var field = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+    var volley = boss.GetType().GetField("volley",field);
+    var single = boss.GetType().GetField("centeredRockets",field);
+    single.SetValue(boss, boss.barrageEvery - 1);
     int before = hero.currentHealth;
-    await Seconds(.42f);
-    Check(energy.groundTarget.activeSelf, "crosshair");
-    ArcStun.Apply(health, EquipmentCatalog.Current.FindSpell("chain"), false);
-    await Seconds(.18f);
-    Check(!energy.groundTarget.activeSelf && !GameObject.Find("Titan warnings"), "interrupted");
-    await Wait.Until(() => energy.groundTarget.activeSelf,timeoutMs:3000);
-    await Seconds(1.24f);
-    Check(!energy.groundTarget.activeSelf && GameObject.Find("Pulse bunny(Clone)"), "release");
-    await Seconds(.85f);
-    Check(hero.currentHealth == before-45, "orb hit " + (before-hero.currentHealth));
-    await Wait.Until(() => GameObject.Find("Titan ring"),timeoutMs:3000);
-    await Seconds(2.65f);
-    Check(hero.currentHealth == before-45, "gap safe");
-    health.currentHealth = 950;
-    await Wait.Until(() => energy.groundTarget.activeSelf,timeoutMs:3500);
-    await Seconds(1.18f);
-    rb.position = home + Vector3.right * 4;
-    await Seconds(.86f);
-    Check(hero.currentHealth == before-45, "dodge");
-    await Seconds(1);
-    Check(hero.currentHealth == before-90, "echo hit " + (before-hero.currentHealth));
-    Object.Destroy(energy.gameObject);
-    rb.position = home;
-    await Seconds(.15f);
-    Check(!GameObject.Find("Titan warnings"), "cleanup");
-    var battery = Boss("Titan Zombunny Battery");
+    await Wait.Until(() => boss.groundTarget.activeSelf, timeoutMs: 2500);
+    ArcStun.Apply(health, chain, false);
+    await Seconds(.17f);
+    Check(!boss.groundTarget.activeSelf && !GameObject.Find("Titan warnings"), "phase-one stun interrupt");
+    await Wait.Until(() => Object.FindObjectsByType<LineRenderer>(FindObjectsSortMode.None)
+        .Count(r => r.name == "Rocket lane") == boss.barrageCount, timeoutMs: 4500);
+    Check(Object.FindObjectsByType<EnemyProjectile>(FindObjectsSortMode.None).Any(r=>r.name.Contains("Rocket")), "large rocket");
+    await Wait.Until(() => Object.FindObjectsByType<TitanOrdnance>(FindObjectsSortMode.None).Length == boss.barrageCount,
+        timeoutMs: 2500);
+    await Wait.Until(() => GameObject.Find("Fused Zomduck(Clone)")?.GetComponent<TitanOrdnance>(), timeoutMs: 4500);
     before = hero.currentHealth;
-    await Seconds(1.19f);
-    Check(Object.FindObjectsByType<EnemyProjectile>(FindObjectsSortMode.None).Any(p => p.name.Contains("Rocket")), "rocket");
-    await Seconds(1.2f);
-    Check(hero.currentHealth == before-40, "rocket hit " + (before-hero.currentHealth));
-    await Seconds(1.65f);
-    Check(Object.FindObjectsByType<EnemyProjectile>(FindObjectsSortMode.None).Count(p => p.name.Contains("Rocket")) == 2, "flank salvo");
-    await Seconds(1.25f);
-    Check(hero.currentHealth == before-40, "safe lane");
-    return "PASS Jack supply commitment, Titan interrupt, 45 orb, safe wave gap, dodge, 45 echo, cleanup, 40 rocket, paired safe lane";
+    await Seconds(1);
+    Check(!GameObject.Find("Fused Zomduck(Clone)") && hero.currentHealth == before - boss.pulseDamage, "contact duck blast");
+    await Wait.Until(() => GameObject.Find("Titan ring"), timeoutMs: 3000);
+    before = hero.currentHealth;
+    await Seconds(2.45f);
+    Check(hero.currentHealth == before, "safe wave or flanking gap");
+
+    // Starting each phase at a known volley lets us exercise every socket quickly.
+    boss.enabled = false;
+    health.currentHealth = 980;
+    health.TakeDamage(100, boss.transform.position, boss);
+    Check(health.currentHealth == 905, "fortified 25% damage reduction");
+    ArcStun.Apply(health,chain,false);
+    var nav = health.GetComponent<UnityEngine.AI.NavMeshAgent>();
+    float pace = nav.speed;
+    health.SlowEffect(.25f,2);
+    health.Chill(.25f,2,null);
+    Check(!health.Stunned && health.ImmuneToControl && nav.speed == pace, "fortification blocks control");
+    volley.SetValue(boss,4);
+    boss.enabled = true;
+    await Wait.Until(() => GameObject.Find("Beam lane"), timeoutMs: 2200);
+    await Wait.Until(() => GameObject.Find("Titan shield"), timeoutMs: 1500);
+    before = hero.currentHealth;
+    await Seconds(1.53f);
+    Check(hero.currentHealth == before-55, "forehead beam");
+    boss.enabled = false;
+    await Task.Yield();
+    health.currentHealth = 490;
+    volley.SetValue(boss,5);
+    boss.enabled = true;
+    await Wait.Until(() => Object.FindObjectsByType<LineRenderer>(FindObjectsSortMode.None)
+        .Count(r=>r.name=="Beam lane") == 2, timeoutMs: 2200);
+    Check(health.ImmuneToControl, "full arsenal retains defense");
+    await Wait.Until(() => Object.FindObjectsByType<LineRenderer>(FindObjectsSortMode.None)
+        .Any(r=>r.name=="Beam lane" && Mathf.Abs(r.startWidth - .74f) < .01f), timeoutMs: 2200);
+    var lanes = Object.FindObjectsByType<LineRenderer>(FindObjectsSortMode.None).Where(r=>r.name=="Beam lane").ToArray();
+    Check(lanes.Any(r=>Vector3.Distance(r.GetPosition(0),boss.leftEye.position)<.05f), "eye discharge origin");
+    await Wait.Until(() => Object.FindObjectsByType<LineRenderer>(FindObjectsSortMode.None)
+        .Any(r=>r.name=="Beam lane" && r.positionCount==13), timeoutMs: 4000);
+    Object.Destroy(boss.gameObject);
+    await Seconds(.12f);
+    Check(!GameObject.Find("Titan shield") && !GameObject.Find("Titan warnings"), "death cleanup");
+    return "PASS Jack supply, center rocket and fan, contact duck, safe lanes, shield and control immunity, all energy mounts";
 }
 finally { Time.timeScale = 0; }

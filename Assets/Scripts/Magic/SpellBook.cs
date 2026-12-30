@@ -1,7 +1,7 @@
 using UnityEngine;
 
 // Slot clocks and the shared pool are owned by a single player for one run.
-[RequireComponent(typeof(PlayerHealth))]
+[DefaultExecutionOrder(-50), RequireComponent(typeof(PlayerHealth))]
 public sealed class SpellBook : MonoBehaviour
 {
     readonly float[] readyAt = new float[3];
@@ -11,6 +11,10 @@ public sealed class SpellBook : MonoBehaviour
     PlayerMovement movement;
     SpellActions actions;
     AudioSource sound;
+    SpellTargeting targeting;
+    int pending = -1, handledFrame = -1;
+    public bool Aiming => pending >= 0;
+    public bool BlocksWeapons => Aiming || handledFrame == Time.frameCount;
     public void PlayCue(AudioClip clip)
     {
         if (clip && sound) sound.PlayOneShot(clip, .58f);
@@ -35,6 +39,7 @@ public sealed class SpellBook : MonoBehaviour
         sound.outputAudioMixerGroup = GetComponent<AudioSource>()?.outputAudioMixerGroup;
         movement = GetComponent<PlayerMovement>();
         actions = gameObject.AddComponent<SpellActions>();
+        targeting = gameObject.AddComponent<SpellTargeting>();
         var saved = source.Read();
         for (int i = 0; i < slots.Length; i++)
         {
@@ -46,7 +51,11 @@ public sealed class SpellBook : MonoBehaviour
     }
 
     void OnEnable() => EnemyHealth.Defeated += Award;
-    void OnDisable() => EnemyHealth.Defeated -= Award;
+    void OnDisable()
+    {
+        EnemyHealth.Defeated -= Award;
+        CancelAim();
+    }
     void OnDestroy()
     {
         if (player) player.OnPlayerDeath -= EndRun;
@@ -69,11 +78,21 @@ public sealed class SpellBook : MonoBehaviour
 
     void Update()
     {
-        if (!player || player.isDead || Time.timeScale <= 0) return;
+        if (!player || player.isDead) return;
+        if (Aiming && (Locked || Time.timeScale <= 0)) CancelAim();
+        if (Time.timeScale <= 0) return;
         // A first frame can include time spent loading the previous scene.
         float now = Time.timeSinceLevelLoad;
         if (lastTick >= 0) Restore(catalog.manaPerSecond * (now - lastTick), false);
         lastTick = now;
+        if (Aiming)
+        {
+            if (Input.GetKeyDown(KeyCode.Escape) || Input.GetKeyDown(keys[pending]))
+                CancelAim();
+            else if (!ArenaTouch.Current && Input.GetMouseButtonDown(0) && targeting.TryCursor(out var offset))
+                ConfirmAim(offset);
+            return;
+        }
         for (int i = 0; i < slots.Length; i++)
             if (Input.GetKeyDown(keys[i])) TryCast(i, movement ? movement.CursorOffset() : transform.forward);
     }
@@ -82,12 +101,47 @@ public sealed class SpellBook : MonoBehaviour
     {
         if ((uint)i >= slots.Length || !isActiveAndEnabled || !player || player.isDead ||
             Time.timeScale <= 0 || !Ready(i)) return false;
+        if (BlocksWeapons) return false;
         var spell = slots[i];
+        if (spell.effect == SpellEffect.Grenade || spell.effect == SpellEffect.Turret)
+        {
+            pending = i;
+            targeting.Begin(spell);
+            return true;
+        }
+        return Commit(i, aim);
+    }
+
+    public bool ConfirmAim(Vector3 offset)
+    {
+        if (!Aiming || Locked || Time.timeScale <= 0 || !Ready(pending) ||
+            !targeting.TryDestination(offset, out var location)) return false;
+        int slot = pending;
+        if (!Commit(slot, location - transform.position)) return false;
+        CancelAim();
+        return true;
+    }
+
+    public bool ConfirmTouch(Vector2 screen) =>
+        Aiming && targeting.TryScreen(screen, out var offset) && ConfirmAim(offset);
+
+    public void CancelAim()
+    {
+        if (!Aiming) return;
+        pending = -1;
+        handledFrame = Time.frameCount;
+        targeting.End();
+    }
+
+    bool Commit(int i, Vector3 aim)
+    {
+        var spell = slots[i];
+        Vector3 offset = aim;
         aim.y = 0;
         if (aim.sqrMagnitude < .001f) aim = transform.forward;
         Mana -= spell.cost;
         readyAt[i] = Time.time + spell.cooldown;
-        if (!actions.Cast(spell, aim.normalized, aim.magnitude))
+        if (!actions.Cast(spell, aim.normalized, aim.magnitude, offset + transform.position))
         {
             Restore(spell.cost, false);
             readyAt[i] = 0;

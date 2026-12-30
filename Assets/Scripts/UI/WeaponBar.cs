@@ -7,6 +7,12 @@ public sealed class WeaponBar : MonoBehaviour
     [SerializeField] Text ammoText;
     [SerializeField] Text weaponText;
 
+    public void SetVisible(bool visible)
+    {
+        if (weaponText) weaponText.enabled = visible;
+        gameObject.SetActive(visible);
+    }
+
     public bool IsConfigured => ammoText && weaponText;
 
     static readonly Color Mint = new Color32(92, 252, 211, 255);

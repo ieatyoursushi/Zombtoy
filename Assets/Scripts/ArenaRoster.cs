@@ -72,20 +72,20 @@ namespace Zombtoy.Arena
             }
         }
 
-        public bool AdmitSpatial(GameObject prefab, Vector3? center, out Vector3 point, GameObject variant = null)
+        public bool AdmitSpatial(GameObject prefab, Vector3? center, out Vector3 point)
         {
             point = default;
             if (!Population.CanReserve(prefab.GetInstanceID()) ||
                 !Spatial.Choose(prefab, center, false, out point)) return false;
             Vector3 forward = player.position - point;
             forward.y = 0;
-            return Admit(prefab, point, Quaternion.LookRotation(forward), SpatialSpawner.Grace, variant);
+            return Admit(prefab, point, Quaternion.LookRotation(forward), SpatialSpawner.Grace);
         }
 
-        public bool Admit(GameObject prefab, Vector3 position, Quaternion rotation, float grace = 0, GameObject variant = null)
+        public bool Admit(GameObject prefab, Vector3 position, Quaternion rotation, float grace = 0)
         {
             var request = Population.TryReserve(prefab.GetInstanceID(),
-                new Spawn { Prefab = variant ? variant : prefab, Position = position, Rotation = rotation, Grace = grace });
+                new Spawn { Prefab = prefab, Position = position, Rotation = rotation, Grace = grace });
             if (request == null || !Population.Activate(request)) return false;
             Publish(request);
             return true;

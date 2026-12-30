@@ -10,6 +10,7 @@ public sealed class EmberBurn : MonoBehaviour, IPlayerDamage
 
     public void Ignite(EnemyHealth target, int tick, GameObject effect)
     {
+        if (target.ImmuneToControl) return;
         victim = target;
         damage = tick;
         until = Time.time + 2.05f;
@@ -22,7 +23,7 @@ public sealed class EmberBurn : MonoBehaviour, IPlayerDamage
 
     void Update()
     {
-        if (!victim || victim.isDead) { enabled = false; return; }
+        if (!victim || victim.isDead || victim.ImmuneToControl) { enabled = false; return; }
         if (Time.time < next) return;
         victim.TakeDamage(damage, transform.position + Vector3.up * .55f, this);
         next += .5f;

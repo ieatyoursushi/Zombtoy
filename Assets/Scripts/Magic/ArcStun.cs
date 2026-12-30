@@ -13,6 +13,7 @@ public sealed class ArcStun : MonoBehaviour
 
     public static void Apply(EnemyHealth victim, SpellDefinition spell, bool sound)
     {
+        if (victim.ImmuneToControl) return;
         float seconds = spell.stunSeconds * (victim.sizeClass == EnemyHealth.Weight.Titan ?
             spell.titanStun : victim.sizeClass == EnemyHealth.Weight.Giant ? spell.giantStun : 1);
         if (seconds <= 0) return;

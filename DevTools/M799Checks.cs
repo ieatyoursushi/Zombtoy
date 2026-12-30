@@ -107,7 +107,8 @@ try
     near.HPSlider.SetActive(true);
     Bar(near.EnemyBar);
     book.Restore(1000);
-    Check(book.TryCast(0, Vector3.forward * 5) && book.Mana == 740 && !book.TryCast(0, Vector3.forward), "grenade payment");
+    Check(book.TryCast(0, Vector3.forward * 5) && book.Mana == 1000 &&
+        book.ConfirmAim(Vector3.forward * 5) && book.Mana == 740 && !book.TryCast(0, Vector3.forward), "grenade payment");
     await Seconds(.95f);
     Check(near.isDead && far.currentHealth == 99, "grenade " + near.currentHealth + "/" + far.currentHealth);
     Check(covered.currentHealth == 99, "blast cover");

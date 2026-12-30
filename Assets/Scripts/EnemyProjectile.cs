@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
@@ -12,6 +12,7 @@ public struct ProjectileType
 }
 public class EnemyProjectile : MonoBehaviour
 {
+    [System.NonSerialized] public AudioClip impactCue;
     public int directHitDamage = 40;
     public int areaDamage = 20;
     private bool hasExploded = false;
@@ -84,6 +85,7 @@ public class EnemyProjectile : MonoBehaviour
             if (directHits.Length > 0)
             {
                 hasExploded = true;
+                if (impactCue) AudioSource.PlayClipAtPoint(impactCue, transform.position, .65f);
                 if (explosion != null)
                 {
                     explosion.transform.parent = null; // Detach from rocket

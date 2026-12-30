@@ -5,7 +5,7 @@ using UnityEngine.SceneManagement;
 
 namespace Zombtoy.Arena
 {
-    internal enum OpeningTitan { None, Pulse, Rocket }
+    internal enum OpeningTitan { None, Titan }
     public enum Entrance { Instant, Glow }
 
     // A null configuration is the standard route. Even the default choices
@@ -41,7 +41,7 @@ namespace Zombtoy.Arena
     {
         public string id, build, utc, mode, layout, entrance, reason;
         public string buildGuid;
-        public string kind = "Experiment", mapRevision = "M6.5", parameters = "M7.99", opener;
+        public string kind = "Experiment", mapRevision = "M6.5", parameters = "M7.99 Part 2", opener;
         public int seed, score, kills, peakLive, peakLiveThreat, peakCommittedThreat, arrivals, children,
             cancelledChildren, expiredChildren, deferred, wave, effects, peakEffects, frames;
         public double activeSeconds, firstAttackSeconds = -1, firstDamageSeconds = -1, meanFrameMs, maxFrameMs;

@@ -90,7 +90,7 @@ public class Tornado : MonoBehaviour, IPlayerDamage
 
     void Drag(EnemyHealth enemy)
     {
-        if (!spell || !enemy.TryGetComponent<NavMeshAgent>(out var nav) || !nav.isOnNavMesh || !nav.updatePosition) return;
+        if (!spell || enemy.ImmuneToControl || !enemy.TryGetComponent<NavMeshAgent>(out var nav) || !nav.isOnNavMesh || !nav.updatePosition) return;
         Vector3 toward = Vector3.ProjectOnPlane(transform.position - enemy.transform.position, Vector3.up);
         float strength = enemy.sizeClass == EnemyHealth.Weight.Titan ? spell.titanDrag : spell.giantDrag;
         float step = Tick * strength * Mathf.Clamp01(1 - toward.magnitude / 4);

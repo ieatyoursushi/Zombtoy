@@ -122,6 +122,10 @@ public static class ZombtoyValidation
             Require(boss.warning && boss.windUp && boss.release, context, "missing Titan signal", report);
             Require(boss.Projectile && boss.Projectile.TryGetComponent<EnemyProjectile>(out _) == boss.rocketBattery,
                 context, "wrong Titan projectile", report);
+            if (!boss.rocketBattery)
+                Require(boss.rocket && boss.smallRocket && boss.duck && boss.shieldShader &&
+                    boss.forehead && boss.leftEye && boss.rightEye && boss.leftEar && boss.rightEar,
+                    context, "missing unified Titan arsenal", report);
             Require(boss.shootPoint != null, context, "missing shootPoint", report);
             Require(boss.Range != null, context, "missing Range", report);
             Require(boss.cooldown > 0, context, "cooldown must be positive", report);
@@ -146,8 +150,6 @@ public static class ZombtoyValidation
         const string context = "ArenaEquipment";
         Require(catalog, context, "missing Resources catalog", report);
         if (!catalog) return;
-        Require(catalog.rocketTitan && catalog.rocketTitan.TryGetComponent<EnemyTargetShooting>(out var battery)
-            && battery.rocketBattery, context, "invalid Game Testing rocket Titan", report);
         Require(catalog.manaBottle && catalog.manaBottle.TryGetComponent<Collider>(out var trigger) && trigger.isTrigger,
             context, "missing mana pickup trigger", report);
         var ids = new HashSet<string>(StringComparer.Ordinal);

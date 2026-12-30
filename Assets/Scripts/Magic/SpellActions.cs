@@ -24,7 +24,7 @@ public sealed class SpellActions : MonoBehaviour, IPlayerDamage
     public int AfterShield(int incoming) => Protected ?
         Mathf.CeilToInt(incoming * (1 - shield.reduction)) : incoming;
 
-    public bool Cast(SpellDefinition spell, Vector3 aim, float distance = float.PositiveInfinity)
+    public bool Cast(SpellDefinition spell, Vector3 aim, float distance = float.PositiveInfinity, Vector3 location = default)
     {
         switch (spell.effect)
         {
@@ -39,6 +39,10 @@ public sealed class SpellActions : MonoBehaviour, IPlayerDamage
             case SpellEffect.Grenade:
                 var shell = Instantiate(spell.prefab, transform.position, Quaternion.LookRotation(aim));
                 shell.AddComponent<Grenade>().Throw(GetComponent<SpellBook>(), spell, aim, distance);
+                return true;
+            case SpellEffect.Turret:
+                var sentry = Instantiate(spell.prefab, location, Quaternion.LookRotation(aim));
+                sentry.AddComponent<SpellTurret>().Deploy(GetComponent<SpellBook>(), spell);
                 return true;
             case SpellEffect.Chain:
                 return Lightning(spell, aim);

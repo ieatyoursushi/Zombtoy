@@ -1,4 +1,4 @@
-﻿using UnityEngine;
+using UnityEngine;
 using System.Collections;
 public class EnemyMovement : MonoBehaviour
 {
@@ -22,6 +22,7 @@ public class EnemyMovement : MonoBehaviour
         {
             enemyHealth = GetComponent<EnemyHealth>();
         }
+        titan = GetComponent<EnemyTargetShooting>();
         if (nav == null)
         {
             nav = GetComponent<UnityEngine.AI.NavMeshAgent>();
@@ -29,16 +30,24 @@ public class EnemyMovement : MonoBehaviour
     }
 
 
+    EnemyTargetShooting titan;
+
+    public SpellTurret Turret { get; private set; }
+
     void Update ()
     {
         if (enemyHealth != null && playerHealth != null && nav != null && player != null)
         {
             if (enemyHealth.currentHealth > 0 && playerHealth.currentHealth > 0)
             {
+                if (titan && titan.Braced) return;
                 // Only set destination if NavMeshAgent is enabled and on NavMesh
+                Turret = null;
                 if (nav.enabled && nav.isOnNavMesh)
                 {
-                    nav.SetDestination(player.position);
+                    Turret = enemyHealth.sizeClass == EnemyHealth.Weight.Titan ? null :
+                        SpellTurret.CloserTarget(transform.position, player.position);
+                    nav.SetDestination(Turret ? Turret.transform.position : player.position);
                 }
             }
             else

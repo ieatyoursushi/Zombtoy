@@ -14,8 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SpellDefinition
   id: grenade
   displayName: Grenade
-  description: Lob a toy bomb up to 12 m. After 0.75 s it blasts a 3.6 m radius for
-    120 damage. Walls block the blast.
+  description: Ready a grenade, then click the floor within 12 m. The lob deals 120
+    blast damage within 3.6 m. Cover blocks splash.
   prefab: {fileID: 2252492027731396443, guid: 18edc82550d7a422caf4e9d8634ecc99, type: 3}
   icon: {fileID: 21300000, guid: 21f17942cc5234f22bec751538e2780f, type: 3}
   castSound: {fileID: 0}
@@ -38,9 +38,14 @@ MonoBehaviour:
   giantDrag: 1.6
   titanDrag: 0.65
   blastRadius: 3.6
-  detonation: {fileID: 8300000, guid: 100df35aadd7a4bad8b036adaea0933f, type: 3}
-  dome: {fileID: 0}
   explosion: {fileID: 100008, guid: 8f611da60097c85438a2947021f045cf, type: 3}
+  detonation: {fileID: 8300000, guid: 100df35aadd7a4bad8b036adaea0933f, type: 3}
+  turretHealth: 100
+  turretReach: 8
+  shotInterval: 0.45
+  shotSound: {fileID: 0}
+  dome: {fileID: 0}
+  emberPrefab: {fileID: 0}
   trailSeconds: 2.5
   burnTick: 9
   duration: 0.75
