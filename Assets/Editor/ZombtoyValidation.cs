@@ -124,6 +124,7 @@ public static class ZombtoyValidation
                 context, "wrong Titan projectile", report);
             if (!boss.rocketBattery)
                 Require(boss.rocket && boss.smallRocket && boss.duck && boss.shieldShader &&
+                    boss.beamShader && boss.charge && boss.discharge && boss.incoming &&
                     boss.forehead && boss.leftEye && boss.rightEye && boss.leftEar && boss.rightEar,
                     context, "missing unified Titan arsenal", report);
             Require(boss.shootPoint != null, context, "missing shootPoint", report);

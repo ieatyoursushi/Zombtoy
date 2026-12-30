@@ -8,19 +8,17 @@ public sealed class TitanOrdnance : MonoBehaviour
     Vector3 start, end;
     float age, travelTime, radius;
     int damage;
-    bool lobbed;
     Action<Vector3> landed;
     static int CollisionMask => ArenaAim.Mask | LayerMask.GetMask("Floor");
 
     public void Launch(EnemyTargetShooting owner, PlayerHealth target, Vector3 destination, float duration,
-        bool lob, float splash, int amount, Action<Vector3> impact = null)
+        float splash, int amount, Action<Vector3> impact = null)
     {
         boss = owner;
         hero = target;
         start = transform.position;
         end = destination;
         travelTime = duration;
-        lobbed = lob;
         radius = splash;
         damage = amount;
         landed = impact;
@@ -37,12 +35,12 @@ public sealed class TitanOrdnance : MonoBehaviour
         age += Time.deltaTime;
         float t = Mathf.Clamp01(age / travelTime);
         var next = Vector3.Lerp(start, end, t);
-        if (lobbed) next += Vector3.up * (8 * t * (1 - t));
+        next += Vector3.up * (8 * t * (1 - t));
         var delta = next - transform.position;
         float length = delta.magnitude;
         float distance = length;
         bool hit = false, direct = false;
-        foreach (var contact in Physics.SphereCastAll(transform.position, lobbed ? .29f : .14f,
+        foreach (var contact in Physics.SphereCastAll(transform.position, .29f,
                      delta.normalized, length, CollisionMask, QueryTriggerInteraction.Ignore))
         {
             var collider = contact.collider;
@@ -52,8 +50,8 @@ public sealed class TitanOrdnance : MonoBehaviour
             direct = collider.GetComponentInParent<PlayerHealth>() == hero;
         }
         transform.position += delta.normalized * distance;
-        if (lobbed) transform.Rotate(0, 420 * Time.deltaTime, 180 * Time.deltaTime);
-        if (hit || (t >= 1 && lobbed))
+        transform.Rotate(0, 420 * Time.deltaTime, 180 * Time.deltaTime);
+        if (hit || t >= 1)
         {
             Vector3 point = transform.position;
             Vector3 offset = Vector3.ProjectOnPlane(hero.transform.position - point, Vector3.up);
@@ -65,6 +63,5 @@ public sealed class TitanOrdnance : MonoBehaviour
             landed?.Invoke(point);
             Destroy(gameObject);
         }
-        else if (t >= 1) Destroy(gameObject);
     }
 }

@@ -5625,6 +5625,14 @@ MonoBehaviour:
   barrageEvery: 2
   barrageCount: 6
   barrageAngle: 110
+  barrageFlight: 0.88
+  barrageLift: 4.8
+  blastRadius: 1.12
+  beamWarning: 0.68
+  beamShader: {fileID: 4800000, guid: 2072988dd494448aacf084a2f9386687, type: 3}
+  incoming: {fileID: 8300000, guid: 887e98b972694aa5a107b8176b8be901, type: 3}
+  charge: {fileID: 8300000, guid: 887e98b972694aa5a107b8176b8be902, type: 3}
+  discharge: {fileID: 8300000, guid: 887e98b972694aa5a107b8176b8be903, type: 3}
   fullArsenalAt: 0.25
   shieldReduction: 0.25
   shieldStatusImmunity: 1

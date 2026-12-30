@@ -78,11 +78,37 @@ try
     ArcStun.Apply(health, chain, false);
     await Seconds(.17f);
     Check(!boss.groundTarget.activeSelf && !GameObject.Find("Titan warnings"), "phase-one stun interrupt");
-    await Wait.Until(() => Object.FindObjectsByType<LineRenderer>(FindObjectsSortMode.None)
-        .Count(r => r.name == "Rocket lane") == boss.barrageCount, timeoutMs: 4500);
+    hero.currentHealth = 1000;
+    GameObject[] Named(string name) => Object.FindObjectsByType<Transform>(FindObjectsSortMode.None)
+        .Where(t=>t.name == name).Select(t=>t.gameObject).ToArray();
+    async Task ResetVolley(int index)
+    {
+        boss.enabled = false;
+        await Task.Yield();
+        await Task.Yield();
+        rb.position = home;
+        Physics.SyncTransforms();
+        volley.SetValue(boss,index);
+        boss.enabled = true;
+    }
+    const string mini = "Small Titan Rocket(Clone)";
+    await Wait.Until(() => GameObject.Find("Rocket mark"), timeoutMs: 5500, because:"rocket follow-up");
     Check(Object.FindObjectsByType<EnemyProjectile>(FindObjectsSortMode.None).Any(r=>r.name.Contains("Rocket")), "large rocket");
-    await Wait.Until(() => Object.FindObjectsByType<TitanOrdnance>(FindObjectsSortMode.None).Length == boss.barrageCount,
-        timeoutMs: 2500);
+    for (int wave=0; wave<3; wave++)
+    {
+        await Wait.Until(() => GameObject.Find(mini), timeoutMs: 2000, because:"pair "+wave);
+        var pair = Named(mini);
+        Check(pair.Length == 2 && pair.All(r=>r.transform.position.y > home.y + 4.5f), "high pair");
+        var mark = pair[0].transform.parent;
+        var point = mark.position;
+        await Seconds(.23f);
+        Check(pair[0].transform.position.y > boss.shootPoint.position.y, "ascending");
+        await Seconds(.46f);
+        Check(pair[0].transform.forward.y < 0 && mark.position == point, "fixed dive");
+        before = hero.currentHealth;
+        await Wait.Until(()=>!mark,timeoutMs:1600);
+        Check(hero.currentHealth == before-22, "one splash per pair "+wave+" "+before+" -> "+hero.currentHealth);
+    }
     await Wait.Until(() => GameObject.Find("Fused Zomduck(Clone)")?.GetComponent<TitanOrdnance>(), timeoutMs: 4500);
     before = hero.currentHealth;
     await Seconds(1);
@@ -103,30 +129,63 @@ try
     health.SlowEffect(.25f,2);
     health.Chill(.25f,2,null);
     Check(!health.Stunned && health.ImmuneToControl && nav.speed == pace, "fortification blocks control");
-    volley.SetValue(boss,4);
-    boss.enabled = true;
-    await Wait.Until(() => GameObject.Find("Beam lane"), timeoutMs: 2200);
-    await Wait.Until(() => GameObject.Find("Titan shield"), timeoutMs: 1500);
-    before = hero.currentHealth;
-    await Seconds(1.53f);
-    Check(hero.currentHealth == before-55, "forehead beam");
-    boss.enabled = false;
-    await Task.Yield();
-    health.currentHealth = 490;
-    volley.SetValue(boss,5);
-    boss.enabled = true;
-    await Wait.Until(() => Object.FindObjectsByType<LineRenderer>(FindObjectsSortMode.None)
-        .Count(r=>r.name=="Beam lane") == 2, timeoutMs: 2200);
-    Check(health.ImmuneToControl, "full arsenal retains defense");
-    await Wait.Until(() => Object.FindObjectsByType<LineRenderer>(FindObjectsSortMode.None)
-        .Any(r=>r.name=="Beam lane" && Mathf.Abs(r.startWidth - .74f) < .01f), timeoutMs: 2200);
-    var lanes = Object.FindObjectsByType<LineRenderer>(FindObjectsSortMode.None).Where(r=>r.name=="Beam lane").ToArray();
-    Check(lanes.Any(r=>Vector3.Distance(r.GetPosition(0),boss.leftEye.position)<.05f), "eye discharge origin");
-    await Wait.Until(() => Object.FindObjectsByType<LineRenderer>(FindObjectsSortMode.None)
-        .Any(r=>r.name=="Beam lane" && r.positionCount==13), timeoutMs: 4000);
+    single.SetValue(boss, boss.barrageEvery - 1);
+    await ResetVolley(0);
+    await Wait.Until(()=>Named(mini).Length==6,timeoutMs:3500,because:"simultaneous six");
+    var gap = home + Vector3.back * 2.5f;
+    Check(Named(mini).All(r=>Vector3.Distance(r.transform.parent.position,gap)>boss.blastRadius),"escape gap");
+    rb.position=gap;
+    await Seconds(.55f);
+    before=hero.currentHealth;
+    await Seconds(.5f);
+    Check(hero.currentHealth==before, "simultaneous dodge");
+    await ResetVolley(4);
+    await Wait.Until(()=>GameObject.Find("Beam mark"),timeoutMs:2200);
+    await Wait.Until(()=>GameObject.Find("Titan shield"),timeoutMs:1500);
+    var shell=GameObject.Find("Titan shield");
+    var skin=boss.GetComponentInChildren<SkinnedMeshRenderer>();
+    Check(shell.GetComponent<MeshFilter>().sharedMesh.vertexCount == skin.sharedMesh.vertexCount &&
+        shell.GetComponent<Renderer>().bounds.size.magnitude < skin.bounds.size.magnitude * 1.25f &&
+        shell.GetComponent<Renderer>().bounds.size.magnitude > skin.bounds.size.magnitude * .75f &&
+        shell.transform.parent == skin.transform && !shell.GetComponent<Collider>(), "pose coat");
+    before=hero.currentHealth;
+    await Wait.Until(()=>GameObject.Find("Titan discharge"),timeoutMs:2200);
+    var ray=GameObject.Find("Titan discharge").GetComponent<LineRenderer>();
+    Check(Vector3.Distance(ray.GetPosition(1),ray.transform.parent.position)<.01f &&
+        Vector3.Distance(ray.GetPosition(0),boss.forehead.position)<.25f, "endpoint and mount");
+    await Seconds(.48f);
+    Check(hero.currentHealth==before-55, "forehead hits once");
+    await ResetVolley(4);
+    await Seconds(.86f);
+    var locked = GameObject.Find("Beam mark").transform.position;
+    rb.position = home + Vector3.forward*3;
+    before=hero.currentHealth;
+    await Wait.Until(()=>GameObject.Find("Titan discharge"),timeoutMs:1800);
+    Check(hero.currentHealth==before && GameObject.Find("Beam mark").transform.position == locked, "cross under beam");
+    health.currentHealth=490;
+    await ResetVolley(5);
+    foreach (var mount in new[]{boss.leftEye,boss.rightEye})
+    {
+        await Wait.Until(()=>GameObject.Find("Titan discharge"),timeoutMs:2400,because:"eye");
+        var eye=GameObject.Find("Titan discharge").GetComponent<LineRenderer>();
+        Check(Vector3.Distance(eye.GetPosition(0),mount.position)<.25f, "alternating eye");
+        await Wait.Until(()=>!eye,timeoutMs:1500);
+    }
+    Check(health.ImmuneToControl && hero.currentHealth==before-64,"eye damage and immunity");
+    await ResetVolley(6);
+    await Wait.Until(()=>Named("Titan discharge").Length==2, timeoutMs:2400,because:"ear lightning");
+    Check(Named("Titan discharge").All(r=>r.GetComponent<LineRenderer>().positionCount==17),"jagged arcs");
+    var wall=GameObject.CreatePrimitive(PrimitiveType.Cube);
+    wall.transform.position=home+new Vector3(0,3,4);
+    wall.transform.localScale=new Vector3(8,8,.3f);
+    before=hero.currentHealth;
+    await ResetVolley(4);
+    await Seconds(1.5f);
+    Check(hero.currentHealth==before && !GameObject.Find("Titan discharge"),"cover");
+    Object.Destroy(wall);
     Object.Destroy(boss.gameObject);
     await Seconds(.12f);
     Check(!GameObject.Find("Titan shield") && !GameObject.Find("Titan warnings"), "death cleanup");
-    return "PASS Jack supply, center rocket and fan, contact duck, safe lanes, shield and control immunity, all energy mounts";
+    return "PASS Jack, center rocket, 3 pairs, duck, wave, simultaneous escape, coat, forehead, eyes, ears, cover and cleanup";
 }
 finally { Time.timeScale = 0; }

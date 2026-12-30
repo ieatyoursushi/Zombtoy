@@ -26,7 +26,21 @@ public class EnemyTargetShooting : MonoBehaviour
     public bool Fortified => !rocketBattery && rocket && Charged;
     public bool ResistsControl => Fortified && shieldStatusImmunity;
     public float DamageFactor => Fortified ? 1 - shieldReduction : 1;
-    int centeredRockets;
+    [Header("Diving rockets and energy strikes")]
+    [Min(.6f)] public float barrageFlight = .88f;
+    [Min(2)] public float barrageLift = 4.8f;
+    [Range(.65f, 1.6f)] public float blastRadius = 1.12f;
+    [Min(.45f)] public float beamWarning = .68f;
+    public Shader beamShader;
+    public AudioClip incoming, charge, discharge;
+    internal Material BeamMaterial { get; private set; }
+    internal Material FlareMaterial { get; private set; }
+    SkinnedMeshRenderer skin;
+    Mesh coat;
+    readonly System.Collections.Generic.List<Vector3> pose = new();
+    Transform[] sockets;
+    int[] anchors;
+    int centeredRockets, fortifiedBarrages;
     internal bool Braced { get; private set; }
     GameObject shield;
     Material shieldMaterial;
@@ -72,7 +86,31 @@ public class EnemyTargetShooting : MonoBehaviour
             enabled = false;
             return;
         }
+        if (beamShader)
+        {
+            BeamMaterial = new Material(beamShader);
+            FlareMaterial = new Material(beamShader);
+            FlareMaterial.SetFloat("_Flare", 1);
+        }
+        skin = GetComponentInChildren<SkinnedMeshRenderer>();
         groundTarget.SetActive(false);
+        if (skin && !rocketBattery)
+        {
+            sockets = new[] { forehead, leftEye, rightEye, leftEar, rightEar };
+            // Nearest surface points in the Zombunny model's rest pose.
+            // Resolve once so mesh import vertex reordering won't move a mount.
+            var bind = new[] { new Vector3(0,1.16f,.12f), new Vector3(-.27f,.98f,.27f),
+                new Vector3(.27f,.98f,.27f), new Vector3(-.6f,1.48f,0), new Vector3(.6f,1.48f,0) };
+            if (skin.sharedMesh.isReadable)
+            {
+                anchors = new int[bind.Length];
+                var points = skin.sharedMesh.vertices;
+                for (int i=0; i<bind.Length; i++)
+                    for (int j=1; j<points.Length; j++)
+                        if ((points[j]-bind[i]).sqrMagnitude < (points[anchors[i]]-bind[i]).sqrMagnitude)
+                            anchors[i] = j;
+            }
+        }
         sight = new MaterialPropertyBlock();
         reticle = groundTarget.GetComponent<Renderer>();
         speaker = gameObject.AddComponent<AudioSource>();
@@ -167,10 +205,10 @@ public class EnemyTargetShooting : MonoBehaviour
         Fire();
         if (rockets)
         {
-            RocketAt(first.transform.position);
+            var primary = RocketAt(first.transform.position);
             if (second) RocketAt(second.transform.position);
             if (!rocketBattery && !pair && smallRocket && barrageCount > 0 && ++centeredRockets % barrageEvery == 0)
-                yield return Barrage(mark);
+                yield return Barrage(first, primary);
             else yield return new WaitForSeconds(1.18f);
             yield break;
         }
@@ -179,7 +217,7 @@ public class EnemyTargetShooting : MonoBehaviour
         {
             CombatFx.Trail(bomb, warning, Cyan);
             var shot = bomb.AddComponent<TitanOrdnance>();
-            shot.Launch(this, target, mark, flight, true, Radius, pulseDamage, point => mark = point);
+            shot.Launch(this, target, mark, flight, Radius, pulseDamage, point => mark = point);
             yield return new WaitWhile(() => shot && Alive);
             if (!Alive || !Fortified) yield break;
             mark.y = target.transform.position.y + .12f;
@@ -226,12 +264,14 @@ public class EnemyTargetShooting : MonoBehaviour
         if (release) speaker.PlayOneShot(release, .4f);
     }
 
-    void RocketAt(Vector3 point)
+    EnemyProjectile RocketAt(Vector3 point)
     {
         var direction = point - shootPoint.position;
         var projectile = Instantiate(rocket ? rocket : Projectile, shootPoint.position, Quaternion.LookRotation(direction));
         if (launch) speaker.PlayOneShot(launch, .6f);
-        if (blast && projectile.TryGetComponent<EnemyProjectile>(out var legacy)) legacy.impactCue = blast;
+        var legacy = projectile.GetComponent<EnemyProjectile>();
+        if (blast && legacy) legacy.impactCue = blast;
+        return legacy;
     }
 
     IEnumerator Wave()
@@ -268,139 +308,178 @@ public class EnemyTargetShooting : MonoBehaviour
         }
     }
 
-    IEnumerator Barrage(Vector3 mark)
+    void Brace()
     {
-        // Even counts leave a lane through the centre. The entire fan locks together.
-        Vector3 center = transform.position + Vector3.up * .14f;
-        Vector3 forward = Vector3.ProjectOnPlane(mark - center, Vector3.up).normalized;
-        if (forward == Vector3.zero) forward = transform.forward;
-        var lane = new Vector3[barrageCount];
-        for (int i = 0; i < lane.Length; i++)
-        {
-            float angle = lane.Length == 1 ? 0 : Mathf.Lerp(-barrageAngle / 2, barrageAngle / 2, i / (lane.Length - 1f));
-            lane[i] = Quaternion.AngleAxis(angle, Vector3.up) * forward;
-            Line("Rocket lane", center + lane[i] * 1.5f, center + lane[i] * 17,
-                new Color(Amber.r, Amber.g, Amber.b, .64f), .38f);
-        }
-        yield return new WaitForSeconds(.65f);
-        if (!Alive) yield break;
-        if (launch) speaker.PlayOneShot(launch, .72f);
-        for (int i = 0; i < lane.Length; i++)
-        {
-            Vector3 origin = center + Vector3.up * .60f + lane[i] * 1.45f;
-            var round = Instantiate(smallRocket, origin, Quaternion.LookRotation(lane[i]), effects.transform);
-            CombatFx.Trail(round, warning, Amber);
-            round.AddComponent<TitanOrdnance>().Launch(this, target, origin + lane[i] * 16, .98f, false, .7f, 22);
-        }
-        yield return new WaitForSeconds(1.02f);
+        Braced = true;
+        if (TryGetComponent<UnityEngine.AI.NavMeshAgent>(out var agent) && agent.isOnNavMesh)
+            agent.ResetPath();
+        var heading = Vector3.ProjectOnPlane(target.transform.position - transform.position, Vector3.up);
+        if (heading.sqrMagnitude > .001f) transform.rotation = Quaternion.LookRotation(heading);
     }
 
-    LineRenderer Line(string label, Vector3 start, Vector3 end, Color tint, float width)
+    IEnumerator Track(TitanStrike[] strikes, float duration)
     {
-        var line = new GameObject(label).AddComponent<LineRenderer>();
-        line.transform.SetParent(effects.transform, false);
-        line.sharedMaterial = warning;
-        line.startWidth = line.endWidth = width;
-        line.startColor = line.endColor = tint;
-        line.SetPosition(0, start);
-        line.SetPosition(1, end);
-        return line;
+        for (float t=0; t<duration && CanAim; t+=Time.deltaTime)
+        {
+            foreach (var strike in strikes) strike.Track(t/duration);
+            yield return null;
+        }
+        if (!CanAim) yield break;
+        foreach (var strike in strikes) strike.Lock();
+    }
+
+    IEnumerator Barrage(LineRenderer main, EnemyProjectile primary)
+    {
+        Brace();
+        // Alternate patterns once fortified. Each new pair gets a fresh aim.
+        bool simultaneous = Fortified && fortifiedBarrages++ % 2 == 0;
+        int count = barrageCount;
+        int batch = simultaneous ? count : 2;
+        for (int start=0; start<count; start+=batch)
+        {
+            int n = Mathf.Min(batch, count-start);
+            if (!primary || primary.hit) main.enabled = false;
+            var strikes = new TitanStrike[n];
+            for (int i=0; i<n; i++)
+            {
+                // One direct mark. The rest form a horseshoe, open away from the boss.
+                Vector3 offset = Vector3.zero;
+                if (i > 0)
+                {
+                    float angle = n == 2 ? (start % 4 == 0 ? -1 : 1) * barrageAngle*.67f :
+                        Mathf.Lerp(-barrageAngle, barrageAngle, (i-1f)/(n-2));
+                    offset = Quaternion.AngleAxis(angle, Vector3.up) * -transform.forward * (2.7f * blastRadius);
+                }
+                strikes[i] = new TitanStrike(this, effects.transform, target, forehead, offset,
+                    blastRadius, Amber, true);
+            }
+            float tracking = start == 0 ? .44f : .24f;
+            yield return Track(strikes, tracking);
+            if (!CanAim) yield break;
+            if (!System.Array.Exists(strikes, s => s.Valid)) continue;
+            if (launch) speaker.PlayOneShot(launch, .36f);
+            if (incoming) speaker.PlayOneShot(incoming, .62f);
+            foreach (var s in strikes) if (s.Valid) s.Launch();
+            // Locks are final. A stun may cancel the next pair, never an airborne round.
+            for (float t=0; t<barrageFlight; t+=Time.deltaTime)
+            {
+                if (!Alive) yield break;
+                if (!primary || primary.hit) main.enabled = false;
+                foreach (var s in strikes) if (s.Valid) s.Fly(t/barrageFlight);
+                yield return null;
+            }
+            if (!Alive) yield break;
+            bool hit = false;
+            foreach (var s in strikes)
+            {
+                if (!s.Valid) continue;
+                s.Fly(1);
+                hit |= s.Hits();
+                s.Explode();
+            }
+            if (hit) target.TakeDamage(22, gameObject);
+            if (blast) speaker.PlayOneShot(blast, .46f);
+            ExplosionShake.Emit(.045f);
+            if (!CanAim) yield break;
+        }
     }
 
     IEnumerator Beam(Transform left, Transform right, Color tint, bool lightning)
     {
         if (!left) { volley++; yield break; }
-        var body = Vector3.ProjectOnPlane(target.transform.position - transform.position, Vector3.up).normalized;
-        if (body == Vector3.zero) body = transform.forward;
-        Braced = true;
-        if (TryGetComponent<UnityEngine.AI.NavMeshAgent>(out var agent) && agent.isOnNavMesh)
-            agent.ResetPath();
-        transform.rotation = Quaternion.LookRotation(body);
-        var center = transform.position + Vector3.up * .14f;
-        Vector3 a = right ? Quaternion.AngleAxis(-16, Vector3.up) * body : body;
-        Vector3 b = Quaternion.AngleAxis(16, Vector3.up) * body;
-        const float length = 15;
-        var tell = new Color(tint.r, tint.g, tint.b, .47f);
-        var first = Line("Beam lane", center, center + a * length, tell, 1.25f);
-        var second = right ? Line("Beam lane", center, center + b * length, tell, 1.25f) : null;
-        yield return new WaitForSeconds(lockTime + .2f);
-        if (!CanAim) yield break;
-        Fire();
-        if (beamCue) speaker.PlayOneShot(beamCue, .72f);
-        first.startColor = first.endColor = tint;
-        first.startWidth = first.endWidth = .74f;
-        first.SetPosition(0, left.position);
-        if (second)
+        Brace();
+        int shots = right && !lightning ? 2 : 1;
+        for (int shot=0; shot<shots; shot++)
         {
-            second.startColor = second.endColor = tint;
-            second.startWidth = second.endWidth = .74f;
-            second.SetPosition(0, right.position);
-        }
-        bool hit = false;
-        for (float t = 0; t < (lightning ? .55f : .3f) && Alive; t += Time.deltaTime)
-        {
-            var delta = Vector3.ProjectOnPlane(target.transform.position - center, Vector3.up);
-            if (!hit && (InLane(delta, a, length) || (right && InLane(delta, b, length))) &&
-                !ArenaAim.Covered(center + Vector3.up * .7f, delta))
+            var strikes = new TitanStrike[lightning && right ? 2 : 1];
+            strikes[0] = new TitanStrike(this, effects.transform, target, shot == 0 ? left : right,
+                Vector3.zero, right ? 1.14f : 1.48f, tint, false);
+            if (strikes.Length == 2)
+                strikes[1] = new TitanStrike(this, effects.transform, target, right,
+                    transform.right * 2.9f, 1.14f, tint, false);
+            yield return Track(strikes, shot == 0 ? lockTime*.55f : .24f);
+            if (!CanAim) yield break;
+            if (!System.Array.Exists(strikes, s => s.Valid))
             {
-                target.TakeDamage(lightning ? 48 : 55, gameObject);
-                hit = true;
+                if (shot == 0) volley++;
+                yield break;
             }
-            if (lightning)
+            if (charge) speaker.PlayOneShot(charge, .58f);
+            for (float t=0; t<beamWarning; t+=Time.deltaTime)
             {
-                Jagged(first, left.position, center + a * length, t);
-                if (second) Jagged(second, right.position, center + b * length, t);
+                if (!CanAim) yield break;
+                foreach (var s in strikes) if (s.Valid) s.Countdown(t/beamWarning);
+                yield return null;
             }
-            yield return null;
+            if (!CanAim) yield break;
+            if (shot == 0) Fire();
+            if (beamCue) speaker.PlayOneShot(beamCue, lightning ? .58f : .24f);
+            if (discharge) speaker.PlayOneShot(discharge, .69f);
+            if (System.Array.Exists(strikes, s => s.Valid && s.Hits()))
+                target.TakeDamage(lightning ? 48 : right ? 32 : 55, gameObject);
+            ExplosionShake.Emit(.05f);
+            float duration = lightning ? .46f : .39f;
+            for (float t=0; t<duration && Alive; t+=Time.deltaTime)
+            {
+                foreach (var s in strikes) if (s.Valid) s.Discharge(lightning, t/duration);
+                yield return null;
+            }
+            foreach (var s in strikes) s.Dispose();
+            if (!CanAim) yield break;
         }
     }
 
-    static bool InLane(Vector3 delta, Vector3 along, float length)
+    // This prefab uses an optimized rig without exposed bones. Reuse one dynamic
+    // mesh so every submesh of the coat follows the actual final animation pose.
+    void LateUpdate()
     {
-        float distance = Vector3.Dot(delta, along);
-        return distance > 1.5f && distance < length &&
-            (delta - along * distance).sqrMagnitude < .68f * .68f;
-    }
-
-    static void Jagged(LineRenderer line, Vector3 from, Vector3 to, float time)
-    {
-        line.positionCount = 13;
-        line.startWidth = .29f;
-        line.endWidth = .12f;
-        for (int i = 0; i < line.positionCount; i++)
+        if (speaker && Alive && skin && (Fortified || Braced))
         {
-            float t = i / 12f;
-            line.SetPosition(i, Vector3.Lerp(from, to, t) + Vector3.up *
-                (Mathf.Sin(i * 5.7f + time * 40) * Mathf.Sin(Mathf.PI * t) * .47f));
+            if (!coat)
+            {
+                coat = new Mesh { name = "Titan coat" };
+                coat.MarkDynamic();
+            }
+            // Account for inherited prefab scale once, in the renderer transform.
+            skin.BakeMesh(coat, true);
+            if (anchors != null)
+            {
+                coat.GetVertices(pose);
+                for (int i=0; i<anchors.Length; i++)
+                    if (sockets[i]) sockets[i].position = skin.transform.TransformPoint(pose[anchors[i]]) +
+                        transform.forward * .09f;
+            }
         }
-    }
-
-    void Update()
-    {
-        if (!speaker || !Alive || !Fortified || !shieldShader)
+        if (!speaker || !Alive || !Fortified || !shieldShader || !skin)
         {
             if (shield) Destroy(shield);
             return;
         }
-        if (shield) return;
-        if (shieldCue) speaker.PlayOneShot(shieldCue, .75f);
-        shield = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-        shield.name = "Titan shield";
-        shield.GetComponent<Collider>().enabled = false;
-        shield.transform.SetParent(transform, false);
-        shield.transform.localPosition = Vector3.up * .74f;
-        shield.transform.localScale = new Vector3(1.45f, 1.72f, 1.25f);
-        if (!shieldMaterial) shieldMaterial = new Material(shieldShader);
-        shield.GetComponent<Renderer>().sharedMaterial = shieldMaterial;
+        if (!shield)
+        {
+            if (shieldCue) speaker.PlayOneShot(shieldCue, .75f);
+            shield = new GameObject("Titan shield");
+            shield.transform.SetParent(skin.transform, false);
+            if (!shieldMaterial) shieldMaterial = new Material(shieldShader);
+            shield.AddComponent<MeshFilter>().sharedMesh = coat;
+            var shell = shield.AddComponent<MeshRenderer>();
+            shell.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            shell.receiveShadows = false;
+            var layers = new Material[skin.sharedMesh.subMeshCount];
+            for (int i=0; i<layers.Length; i++) layers[i] = shieldMaterial;
+            shell.sharedMaterials = layers;
+        }
     }
 
-    internal void Impact(Vector3 position)
+    internal void Impact(Vector3 position, bool mini = false)
     {
         if (detonation)
         {
             var fx = Instantiate(detonation, position, Quaternion.identity);
+            if (mini) fx.transform.localScale *= .4f;
             Destroy(fx, 2);
         }
+        if (mini) return;
         if (blast) AudioSource.PlayClipAtPoint(blast, position, .63f);
         ExplosionShake.Emit(.07f);
     }
@@ -422,7 +501,13 @@ public class EnemyTargetShooting : MonoBehaviour
             groundTarget.SetActive(false);
     }
 
-    void OnDestroy() { if (shieldMaterial) Destroy(shieldMaterial); }
+    void OnDestroy()
+    {
+        if (shieldMaterial) Destroy(shieldMaterial);
+        if (coat) Destroy(coat);
+        if (BeamMaterial) Destroy(BeamMaterial);
+        if (FlareMaterial) Destroy(FlareMaterial);
+    }
 
     void OnDisable()
     {
