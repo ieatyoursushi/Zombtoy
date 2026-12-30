@@ -18,11 +18,11 @@ public sealed partial class Armory
         "Explodes at close range. Break away before it reaches you.",
         "Immune to rocket blasts. Use bullets or lightning and dodge the fireballs.",
         "Small and blast-immune. Take out groups with a sweep of flame.",
-        "Dodge the ring. Night Knit stuns and drains mana. Classic drops mines and weakens your attacks.",
+        "Jack can target nearby supplies. Dodge the ring. Night Knit stuns and drains mana. Classic drops mines and weakens your attacks.",
         "A heavy pursuer. A direct rocket hit can push it back.",
         "A tough bear. Chain Lightning buys time when several rush you.",
         "Too heavy for rocket knockback. Use lightning to stop its advance.",
-        "A boss with a huge health pool. Rockets damage it but cannot push it back."
+        "Dodge the marked blast, then cut back inside the echo. Dash across the pulse. Lightning interrupts windup."
     };
 
     void GuideTabs(int tab)

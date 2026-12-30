@@ -290,6 +290,16 @@ public class EnemyManager : Singleton<EnemyManager>
         overlay?.Dispose();
         overlay = SpatialMode ? new SpawnOverlay(arena.Spatial) : null;
         if (adopt) arena.AdoptSceneActors(enemyTypes);
+        // Admit the selected opening fixture before the director computes its initial threat budget.
+        var opener = ArenaRun.Settings?.Opener ?? OpeningTitan.None;
+        if (adopt && opener != OpeningTitan.None)
+        {
+            var row = enemyTypes.FirstOrDefault(r => r?.enemyPrefab && r.enemyPrefab.GetComponent<EnemyTargetShooting>());
+            // Both prefab variants share the same footprint, threat and one-Titan population cap.
+            if (row == null || !arena.AdmitSpatial(row.enemyPrefab, null, out _,
+                opener == OpeningTitan.Rocket ? EquipmentCatalog.Current.rocketTitan : null))
+                Debug.LogWarning("No valid opening Titan spawn on this layout.");
+        }
         if (SpatialMode)
             arena.Director = new EncounterDirector(arena, playerHealth, enemyTypes, seed,
                 baseSpawnTime, minimumSpawnTime, spawnTimeReduction);

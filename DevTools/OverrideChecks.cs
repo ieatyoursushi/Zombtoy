@@ -82,6 +82,7 @@ try
     var rigid = enemy.GetComponent<Rigidbody>();
     rigid.constraints = RigidbodyConstraints.FreezeAll;
     Check(b.TryCast(0, Vector3.forward) && b.TryCast(0, Vector3.forward) && b.Mana == 500, "two zero-cooldown casts");
+    await Seconds(.4f);
     var swirls = Object.FindObjectsByType<Tornado>(FindObjectsSortMode.None);
     Check(swirls.Length == 2, "two instances");
     foreach (var swirl in swirls)

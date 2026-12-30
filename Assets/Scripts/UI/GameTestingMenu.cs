@@ -24,6 +24,7 @@ namespace Zombtoy.Arena
         CanvasGroup underlying;
         GameObject entry;
         ProgressionMode mode;
+        OpeningTitan opener;
         ArenaLayout.Room room;
         Entrance effect;
         InputField seed;
@@ -132,7 +133,7 @@ namespace Zombtoy.Arena
             for (int i = 0; i < labels.Length; ++i)
             {
                 int value = i;
-                var button = Button(sheet, labels[i], -430 + (i + .5f) * step, y, step - 14, 96,
+                var button = Button(sheet, labels[i], -430 + (i + .5f) * step, y, step - 14, 80,
                     () => { choose(value); refresh(); });
                 refresh += () => Style(button, index() == value);
             }
@@ -145,13 +146,16 @@ namespace Zombtoy.Arena
             mode = previous?.Mode ?? ProgressionMode.Hybrid;
             room = previous?.Room == ArenaLayout.Room.DistributedCover ? ArenaLayout.Room.DistributedCover : ArenaLayout.Room.MostlyOpen;
             effect = previous?.Effect ?? Entrance.Instant;
+            opener = previous?.Opener ?? OpeningTitan.None;
             refresh = null;
-            Row("Progression", 152, new[] { "Hybrid", "Continuous", "Waves", "Adaptive" },
+            Row("Progression", 165, new[] { "Hybrid", "Continuous", "Waves", "Adaptive" },
                 () => (int)mode - 1, i => mode = (ProgressionMode)(i + 1));
-            Row("Layout", 25, new[] { "Mostly Open", "Distributed Cover" },
+            Row("Layout", 67, new[] { "Mostly Open", "Distributed Cover" },
                 () => (int)room, i => room = (ArenaLayout.Room)i);
-            Row("Entrance", -102, new[] { "Instant", "Glow" },
+            Row("Entrance", -31, new[] { "Instant", "Glow" },
                 () => (int)effect, i => effect = (Entrance)i);
+            Row("Start with", -129, new[] { "Normal start", "Pulse Titan", "Rocket Titan" },
+                () => (int)opener, i => opener = (OpeningTitan)i);
             Label(sheet, "Seed", -558, -226, 28, Pink, 300, true, TextAnchor.MiddleLeft);
             var field = Box(sheet, "Seed", -145, -226, 555, 86, Ink);
             seed = field.gameObject.AddComponent<InputField>();
@@ -175,7 +179,7 @@ namespace Zombtoy.Arena
                 hint.color = Pink;
                 return;
             }
-            previous = new RunConfiguration(mode, room, effect, number);
+            previous = new RunConfiguration(mode, room, effect, number, opener);
             ArenaRun.Play(previous);
         }
 
@@ -205,7 +209,8 @@ namespace Zombtoy.Arena
             var r = ArenaRun.Record;
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
-            Open("Test Results", $"{s.ModeName}    /    {s.LayoutName}    /    {s.Effect}    /    Seed {s.Seed}");
+            Open("Test Results", $"{s.ModeName}    /    {s.LayoutName}    /    {s.Effect}    /    Seed {s.Seed}" +
+                (s.Opener == OpeningTitan.None ? "" : $"    /    {s.Opener} Titan"));
             string[] labels = { "Score", "Kills", "Time", "Peak threat" };
             string[] values = { r.score.ToString("N0"), r.kills.ToString(), $"{r.activeSeconds:F1}s", r.peakLiveThreat.ToString() };
             for (int i = 0; i < 4; ++i)

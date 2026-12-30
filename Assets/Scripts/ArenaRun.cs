@@ -5,6 +5,7 @@ using UnityEngine.SceneManagement;
 
 namespace Zombtoy.Arena
 {
+    internal enum OpeningTitan { None, Pulse, Rocket }
     public enum Entrance { Instant, Glow }
 
     // A null configuration is the standard route. Even the default choices
@@ -15,13 +16,15 @@ namespace Zombtoy.Arena
         public readonly ArenaLayout.Room Room;
         public readonly Entrance Effect;
         public readonly int Seed;
+        public readonly OpeningTitan Opener;
 
-        public RunConfiguration(ProgressionMode mode, ArenaLayout.Room room, Entrance effect, int seed)
+        public RunConfiguration(ProgressionMode mode, ArenaLayout.Room room, Entrance effect, int seed, OpeningTitan opener = OpeningTitan.None)
         {
             Mode = mode;
             Room = room;
             Effect = effect;
             Seed = seed;
+            Opener = opener;
         }
 
         public string LayoutName => Room switch
@@ -38,7 +41,7 @@ namespace Zombtoy.Arena
     {
         public string id, build, utc, mode, layout, entrance, reason;
         public string buildGuid;
-        public string kind = "Experiment", mapRevision = "M6.5", parameters = "M6.7-jack-v1";
+        public string kind = "Experiment", mapRevision = "M6.5", parameters = "M7.99", opener;
         public int seed, score, kills, peakLive, peakLiveThreat, peakCommittedThreat, arrivals, children,
             cancelledChildren, expiredChildren, deferred, wave, effects, peakEffects, frames;
         public double activeSeconds, firstAttackSeconds = -1, firstDamageSeconds = -1, meanFrameMs, maxFrameMs;
@@ -133,7 +136,7 @@ namespace Zombtoy.Arena
             {
                 id = Guid.NewGuid().ToString("N"), build = Application.version, buildGuid = Application.buildGUID,
                 utc = DateTime.UtcNow.ToString("O"), seed = s.Seed, mode = s.Mode.ToString(),
-                layout = s.Room.ToString(), entrance = s.Effect.ToString()
+                layout = s.Room.ToString(), entrance = s.Effect.ToString(), opener = s.Opener.ToString()
             };
             UnityEngine.Random.InitState(s.Seed);
         }

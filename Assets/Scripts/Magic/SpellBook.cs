@@ -75,7 +75,7 @@ public sealed class SpellBook : MonoBehaviour
         if (lastTick >= 0) Restore(catalog.manaPerSecond * (now - lastTick), false);
         lastTick = now;
         for (int i = 0; i < slots.Length; i++)
-            if (Input.GetKeyDown(keys[i])) TryCast(i, movement ? movement.CursorDirection() : transform.forward);
+            if (Input.GetKeyDown(keys[i])) TryCast(i, movement ? movement.CursorOffset() : transform.forward);
     }
 
     public bool TryCast(int i, Vector3 aim)
@@ -87,7 +87,7 @@ public sealed class SpellBook : MonoBehaviour
         if (aim.sqrMagnitude < .001f) aim = transform.forward;
         Mana -= spell.cost;
         readyAt[i] = Time.time + spell.cooldown;
-        if (!actions.Cast(spell, aim.normalized))
+        if (!actions.Cast(spell, aim.normalized, aim.magnitude))
         {
             Restore(spell.cost, false);
             readyAt[i] = 0;

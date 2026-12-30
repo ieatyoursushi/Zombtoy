@@ -115,8 +115,8 @@ try
             Check(!b.TryCast(0, Vector3.forward), "not enough mana");
             b.Restore(1000);
             Check(!b.TryCast(1, Vector3.forward) && b.TryCast(0, Vector3.forward), "independent cooldowns");
-            Check(b.Remaining(0) > 44 && b.Remaining(1) > b.At(1).cooldown - .25f && b.Remaining(2) > 10, "simultaneous clocks");
-            await Seconds(6.1f);
+            Check(b.Remaining(0) > b.At(0).cooldown - .25f && b.Remaining(1) > b.At(1).cooldown - .25f && b.Remaining(2) > 10, "simultaneous clocks");
+            await Seconds(b.At(2).duration + .15f);
             Check(!b.GetComponent<SpellActions>().Protected && b.Remaining(1) == 0 && b.Remaining(2) > 0, "expiry");
         }
         else

@@ -5173,6 +5173,7 @@ MonoBehaviour:
   enemyAttributes:
   - keyAttribute: blast_immunity
     isActive: 0
+  sizeClass: 1
   startingHealth: 810
   currentHealth: 0
   sinkSpeed: 2.5

@@ -281,7 +281,7 @@ public sealed partial class Armory : MenuSheet
         for (int i = 0; i < spellChoices.Length; ++i)
         {
             var spell = spells[i];
-            var button = spellChoices[i] = ButtonAt(page, spell.displayName, -634, 230 - i * 112, 432, 92,
+            var button = spellChoices[i] = ButtonAt(page, spell.displayName, -634, 240 - i * 96, 432, 84,
                 () => SelectSpell(spell));
             var icon = Box(button.transform, "Symbol", -165, 0, 65, 65, Color.white);
             icon.sprite = spell.icon;

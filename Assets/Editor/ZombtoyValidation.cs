@@ -119,6 +119,9 @@ public static class ZombtoyValidation
             string context = asset + ":" + ObjectPath(boss.transform);
             Require(boss.GetComponent<EnemyHealth>() != null, context, "missing EnemyHealth", report);
             Require(boss.Projectile != null, context, "missing Projectile", report);
+            Require(boss.warning && boss.windUp && boss.release, context, "missing Titan signal", report);
+            Require(boss.Projectile && boss.Projectile.TryGetComponent<EnemyProjectile>(out _) == boss.rocketBattery,
+                context, "wrong Titan projectile", report);
             Require(boss.shootPoint != null, context, "missing shootPoint", report);
             Require(boss.Range != null, context, "missing Range", report);
             Require(boss.cooldown > 0, context, "cooldown must be positive", report);
@@ -143,6 +146,8 @@ public static class ZombtoyValidation
         const string context = "ArenaEquipment";
         Require(catalog, context, "missing Resources catalog", report);
         if (!catalog) return;
+        Require(catalog.rocketTitan && catalog.rocketTitan.TryGetComponent<EnemyTargetShooting>(out var battery)
+            && battery.rocketBattery, context, "invalid Game Testing rocket Titan", report);
         Require(catalog.manaBottle && catalog.manaBottle.TryGetComponent<Collider>(out var trigger) && trigger.isTrigger,
             context, "missing mana pickup trigger", report);
         var ids = new HashSet<string>(StringComparer.Ordinal);
@@ -163,7 +168,7 @@ public static class ZombtoyValidation
         {
             Require(spell && !string.IsNullOrEmpty(spell.id) && ids.Add(spell.id) && spell.prefab &&
                 spell.icon && spell.cost >= 0 && spell.cost <= SpellBook.MaxMana && spell.cooldown >= 0 &&
-                (spell.effect == SpellEffect.Vortex || spell.arcMaterial), context, "invalid or repeated spell", report);
+                spell.arcMaterial && (spell.effect != SpellEffect.Grenade || (spell.explosion && spell.detonation)), context, "invalid or repeated spell", report);
         }
     }
 

@@ -24,6 +24,8 @@ public class EnemyHealth : MonoBehaviour
         new EnemyAttributeEntry { keyAttribute = "blast_immunity", isActive = false }
 
     };
+    public enum Weight { Normal, Giant, Titan }
+    public Weight sizeClass;
     public int startingHealth = 100;
     public int currentHealth;
     public float sinkSpeed = 2.5f;
@@ -120,11 +122,8 @@ public class EnemyHealth : MonoBehaviour
                 DeathParticle.particleEffect.gameObject.SetActive(false);
             }
         }
-        if (EnemyBar != null)
-        {
-            EnemyBar.maxValue = currentHealth;
-        }
-        this.HPSlider.SetActive(false);
+        HealthBar.Configure(EnemyBar, startingHealth, currentHealth);
+        HPSlider.SetActive(!isDead && currentHealth < startingHealth);
  
     }
 

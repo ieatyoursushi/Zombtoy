@@ -5457,6 +5457,7 @@ MonoBehaviour:
   enemyAttributes:
   - keyAttribute: blast_immunity
     isActive: 0
+  sizeClass: 2
   startingHealth: 2000
   currentHealth: 0
   sinkSpeed: 2
@@ -5517,7 +5518,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e15099f5ee559584089d5851df572def, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  timeBetweenAttacks: 0.4
+  timeBetweenAttacks: 1
   attackDamage: 90
   enemyHealth: {fileID: 0}
   player: {fileID: 0}
@@ -5599,8 +5600,15 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f14ce9881c3ae4c2e833ce4368fb0f38, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  Projectile: {fileID: 1853803921971979803, guid: 49c93289c70934d538239dbced3c2fb3,
-    type: 3}
+  Projectile: {fileID: 3971285952243835994, guid: ff46594300b964ea8aa283855bd1678c, type: 3}
+  warning: {fileID: 2100000, guid: fe26cd452f6534322ae1ae6cbe98cfb7, type: 2}
+  windUp: {fileID: 8300000, guid: a8bed0606d5104c01bdc01123ea3c9a4, type: 3}
+  release: {fileID: 8300000, guid: 100df35aadd7a4bad8b036adaea0933f, type: 3}
+  rocketBattery: 0
+  lockTime: 1
+  flight: 0.8
+  pulseDamage: 45
+  overdrive: 0.5
   shootPoint: {fileID: 621786824255763080}
   cooldown: 2
   Range: {fileID: 4747254025776632122}

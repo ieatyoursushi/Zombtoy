@@ -4794,7 +4794,7 @@ MonoBehaviour:
   lifespan: 6.2
   speed: 4
   inZone: 0
-  damageDrain: 1
+  damageDrain: 3
   pullStrength: 125
 --- !u!54 &54399850517968686
 Rigidbody:

@@ -49,6 +49,9 @@ public class EnemyAttack : MonoBehaviour
     {
         if(other.gameObject == player)
         {
+            // A fresh entry into the Titan's wide melee trigger gives time to break contact.
+            if (enemyHealth && enemyHealth.sizeClass == EnemyHealth.Weight.Titan)
+                timer = Mathf.Min(timer, timeBetweenAttacks - .4f);
             playerInRange = true;
         }
     }

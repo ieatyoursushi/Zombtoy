@@ -15,6 +15,7 @@ public sealed class EquipmentCatalog : ScriptableObject
     public SpellDefinition[] spells;
     public ManaItem manaBottle;
     public GameObject[] guideModels;
+    public GameObject rocketTitan;
     [Min(0)] public float manaPerSecond = 10;
     public SpellDefinition FindSpell(string id) =>
         Array.Find(spells, s => s && s.id == id && s.prefab);

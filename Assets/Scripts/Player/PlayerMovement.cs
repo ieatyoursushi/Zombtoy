@@ -45,18 +45,20 @@ public class PlayerMovement : MonoBehaviour
         Animating(h, v);
 	}
     
-    public Vector3 CursorDirection()
+    public Vector3 CursorDirection() => CursorOffset().normalized;
+
+    public Vector3 CursorOffset()
     {
         var touch=ArenaTouch.Current;
-        if (touch && !touch.HasAim) return transform.forward;
+        if (touch && !touch.HasAim) return transform.forward * camRayLength;
         var ray = Camera.main.ScreenPointToRay(touch ? (Vector3)touch.Aim : Input.mousePosition);
         if (Physics.Raycast(ray, out var hit, camRayLength, floorMask))
         {
             var aim = hit.point - playerRigidbody.position;
             aim.y = 0;
-            if (aim.sqrMagnitude > .0001f) return aim.normalized;
+            if (aim.sqrMagnitude > .0001f) return aim;
         }
-        return transform.forward;
+        return transform.forward * camRayLength;
     }
 
     void Turning() => playerRigidbody.MoveRotation(Quaternion.LookRotation(CursorDirection()));

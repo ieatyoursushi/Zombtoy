@@ -36,7 +36,7 @@ EnemyHealth Target(Vector3 position)
     inactive.SetActive(false);
     var root = Object.Instantiate(prefab, position, Quaternion.identity, inactive.transform);
     foreach (var behaviour in root.GetComponents<Behaviour>())
-        if (!(behaviour is EnemyHealth)) behaviour.enabled = false;
+        if (!(behaviour is EnemyHealth) && !(behaviour is AudioSource)) behaviour.enabled = false;
     root.GetComponent<Rigidbody>().isKinematic = true;
     root.transform.SetParent(null, true);
     Object.Destroy(inactive);
@@ -79,7 +79,7 @@ try
         float before = book.Mana;
         victim.TakeDamage(120, victim.transform.position, book);
         victim.TakeDamage(120, victim.transform.position, book);
-        Check(Mathf.Abs(book.Mana - before - 30) < .01f, "one reward " + book.Mana);
+        Check(Mathf.Abs(book.Mana - before - victim.manaReward) < .01f, "one reward " + book.Mana);
         supplies.SendMessage("Spawn");
         var bottle = Object.FindFirstObjectByType<ManaItem>();
         before = book.Mana;
@@ -92,10 +92,11 @@ try
         if (tornado)
         {
             book.Restore(1000);
-            Check(book.Mana == 1000 && book.TryCast(0, Vector3.forward) && book.Mana == 300 &&
-                  Object.FindFirstObjectByType<Tornado>(), "cost and vortex");
+            Check(book.Mana == 1000 && book.TryCast(0, Vector3.forward) && book.Mana == 300, "cost");
+            await Seconds(.42f);
+            Check(Object.FindFirstObjectByType<Tornado>(), "vortex");
             book.Restore(1000);
-            Check(!book.TryCast(0, Vector3.forward) && book.Remaining(0) > 44.9f, "full mana still locked");
+            Check(!book.TryCast(0, Vector3.forward) && book.Remaining(0) > book.At(0).cooldown - 1f, "full mana still locked");
             var pause = Object.FindFirstObjectByType<Pause>();
             pause.pause();
             await Task.Yield();

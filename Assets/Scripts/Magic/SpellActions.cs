@@ -5,6 +5,15 @@ using UnityEngine;
 public sealed class SpellActions : MonoBehaviour, IPlayerDamage
 {
     SpellDefinition shield;
+    Animator caster;
+    int breathLayer = -1;
+    float breathAt;
+
+    void Awake()
+    {
+        caster = GetComponent<Animator>();
+        if (caster && caster.runtimeAnimatorController) breathLayer = caster.GetLayerIndex("Gale");
+    }
     GameObject flames;
     Material domeMaterial;
     float expires, nextBurn;
@@ -15,12 +24,21 @@ public sealed class SpellActions : MonoBehaviour, IPlayerDamage
     public int AfterShield(int incoming) => Protected ?
         Mathf.CeilToInt(incoming * (1 - shield.reduction)) : incoming;
 
-    public bool Cast(SpellDefinition spell, Vector3 aim)
+    public bool Cast(SpellDefinition spell, Vector3 aim, float distance = float.PositiveInfinity)
     {
         switch (spell.effect)
         {
             case SpellEffect.Vortex:
-                Instantiate(spell.prefab, transform.position, Quaternion.LookRotation(aim));
+                if (breathLayer >= 0)
+                {
+                    breathAt = Time.time;
+                    caster.Play("Gale.Breath", breathLayer, 0);
+                }
+                StartCoroutine(Blow(spell, aim));
+                return true;
+            case SpellEffect.Grenade:
+                var shell = Instantiate(spell.prefab, transform.position, Quaternion.LookRotation(aim));
+                shell.AddComponent<Grenade>().Throw(GetComponent<SpellBook>(), spell, aim, distance);
                 return true;
             case SpellEffect.Chain:
                 return Lightning(spell, aim);
@@ -32,6 +50,32 @@ public sealed class SpellActions : MonoBehaviour, IPlayerDamage
             default:
                 return false;
         }
+    }
+
+    System.Collections.IEnumerator Blow(SpellDefinition spell, Vector3 aim)
+    {
+        var wind = CombatFx.Ring("Draw breath", spell.arcMaterial, transform.position, 1, Color.cyan, .055f);
+        wind.transform.SetParent(transform, true);
+        float start = Time.time;
+        var owner = GetComponent<SpellBook>();
+        while (Time.time - start < .32f)
+        {
+            if (!isActiveAndEnabled || !owner.isActiveAndEnabled)
+            {
+                Destroy(wind.gameObject);
+                yield break;
+            }
+            float t = (Time.time - start) / .32f;
+            float blow = Mathf.InverseLerp(.58f, 1, t);
+            wind.transform.SetPositionAndRotation(transform.position + Vector3.up * 1.22f +
+                aim * (.32f + 1.4f * blow), Quaternion.LookRotation(aim) * Quaternion.Euler(90, 0, 0));
+            wind.transform.localScale = Vector3.one * (.08f + Mathf.Abs(t - .58f) * 1.45f);
+            yield return null;
+        }
+        Destroy(wind.gameObject);
+        if (!isActiveAndEnabled || !owner.isActiveAndEnabled) yield break;
+        var vortex = Instantiate(spell.prefab, transform.position, Quaternion.LookRotation(aim));
+        vortex.GetComponent<Tornado>().Bind(owner, spell);
     }
 
     void Ignite(SpellDefinition spell)
@@ -89,6 +133,12 @@ public sealed class SpellActions : MonoBehaviour, IPlayerDamage
 
     void Update()
     {
+        if (breathLayer >= 0 && breathAt > 0)
+        {
+            float t = Time.time - breathAt;
+            caster.SetLayerWeight(breathLayer, Mathf.Clamp01(Mathf.Min(t / .06f, (.55f - t) / .14f)));
+            if (t >= .55f) breathAt = 0;
+        }
         if (!flames || Time.timeScale == 0) return;
         if (!Protected) { ClearShield(); return; }
         flames.transform.Rotate(Vector3.up, 105 * Time.deltaTime);
@@ -104,7 +154,12 @@ public sealed class SpellActions : MonoBehaviour, IPlayerDamage
         }
     }
 
-    void OnDisable() => ClearShield();
+    void OnDisable()
+    {
+        if (caster && breathLayer >= 0) caster.SetLayerWeight(breathLayer, 0);
+        breathAt = 0;
+        ClearShield();
+    }
 
     void ClearShield()
     {

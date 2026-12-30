@@ -1,6 +1,6 @@
 using UnityEngine;
 
-public enum SpellEffect { Vortex, Chain, Shield, Dash }
+public enum SpellEffect { Vortex, Chain, Shield, Dash, Grenade }
 
 [CreateAssetMenu(menuName = "Zombtoy/Spell")]
 public sealed class SpellDefinition : ScriptableObject
@@ -22,6 +22,15 @@ public sealed class SpellDefinition : ScriptableObject
     [Min(.1f)] public float jumpRange = 4;
     [Range(0, 1)] public float retention = .75f;
     [Min(.1f)] public float stunSeconds = 2.25f;
+    [Range(0, 1)] public float giantStun = .5f, titanStun = .2f;
+    [Header("Tornado")]
+    [Min(0)] public float manaPerHit = 6;
+    [Min(0)] public int manaCap = 150;
+    [Min(0)] public float giantDrag = 1.6f, titanDrag = .65f;
+    [Header("Grenade")]
+    [Min(.1f)] public float blastRadius = 3.6f;
+    public GameObject explosion;
+    public AudioClip detonation;
     [Header("Fire Shield")]
     public Shader dome;
     public GameObject emberPrefab;

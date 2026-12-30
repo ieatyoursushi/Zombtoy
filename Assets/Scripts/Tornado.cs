@@ -1,148 +1,109 @@
-﻿using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.AI;
+using System.Collections.Generic;
 
-public class Tornado : MonoBehaviour, IPlayerDamage {
-    // Helper: returns true if the transform or any ancestor is named "Environment"
-    private bool IsUnderEnvironment(Transform t)
-    {
-        while (t != null)
-        {
-            if (t.name == "Environment") return true;
-            t = t.parent;
-        }
-        return false;
-    }
-    bool inTornado = false;
-    // Toggle for new pull effect (set to false to disable)
+public class Tornado : MonoBehaviour, IPlayerDamage
+{
     public bool pullEnemies = true;
-    // Track enemies being pulled by this tornado
-    private HashSet<GameObject> pulledEnemies = new HashSet<GameObject>();
     public GameObject coll;
-    public float lifespan;
-    public float speed = 4f;
-    public bool inZone;
+    public float lifespan, speed = 4f;
     public int damageDrain;
-    public float pullStrength = 15f; // Adjustable pull force
-    GameObject fireBall;
-	// Use this for initialization
-	void Start () {
-        InvokeRepeating("Twist", 0.1f, 0.20f);
+    public float pullStrength = 15f;
+
+    readonly HashSet<GameObject> carried = new();
+    readonly HashSet<EnemyHealth> hit = new();
+    readonly Dictionary<EnemyProjectile, float> deflected = new();
+    SpellBook caster;
+    SpellDefinition spell;
+    float returned;
+    const float Tick = .2f;
+
+    public void Bind(SpellBook owner, SpellDefinition definition)
+    {
+        caster = owner;
+        spell = definition;
+    }
+
+    void Start()
+    {
+        InvokeRepeating(nameof(Twist), .1f, Tick);
         Destroy(gameObject, lifespan);
         GetComponent<AudioSource>().Play();
-	}
-	
-	// Update is called once per frame
-	void Update () {
-        transform.Translate(new Vector3(0, 0, speed * Time.deltaTime));
-        if(inZone && fireBall != null)
-        {
-            Vector3 lookDirection = transform.position - fireBall.transform.position;
-            lookDirection.y = 0f;
-            fireBall.transform.localRotation = Quaternion.LookRotation(lookDirection);
-        }else
-        {
+    }
 
-        }
-	}
-    private void OnTriggerEnter(Collider col)
+    void Update()
     {
-        // ignore any environmental colliders (designer parent object named "Environment")
-        if (IsUnderEnvironment(col.transform)) return;
-
-        EnemyProjectile enemyProjectile = col.GetComponent<EnemyProjectile>();
-        fireBall = col.gameObject;
-        if (enemyProjectile != null) {
-            enemyProjectile.speed = 2.7f;
-            inZone = true;
-        }
-        
-        // Only the body counts. A separate proximity trigger can enter and leave first.
-        if (pullEnemies && col is CapsuleCollider && col.TryGetComponent<EnemyHealth>(out var health)
-            && !health.isDead && health.startingHealth <= 200 && pulledEnemies.Add(col.gameObject))
+        transform.Translate(Vector3.forward * (speed * Time.deltaTime));
+        foreach (var shot in deflected.Keys)
         {
-            if (!col.TryGetComponent<TornadoPull>(out var pull)) pull = col.gameObject.AddComponent<TornadoPull>();
-            pull.Enter();
+            if (!shot || shot.hit) continue;
+            Vector3 toward = Vector3.ProjectOnPlane(transform.position - shot.transform.position, Vector3.up);
+            if (toward.sqrMagnitude > .001f) shot.transform.rotation = Quaternion.LookRotation(toward);
         }
     }
-    private void OnTriggerExit(Collider col)
+
+    void OnTriggerEnter(Collider col)
     {
-        // ignore environment colliders
-        if (IsUnderEnvironment(col.transform)) return;
+        if (col.TryGetComponent<EnemyProjectile>(out var shot) && deflected.TryAdd(shot, shot.speed))
+            shot.speed = 2.7f;
+        if (!pullEnemies || !(col is CapsuleCollider) || !col.TryGetComponent<EnemyHealth>(out var health)
+            || health.isDead || health.sizeClass != EnemyHealth.Weight.Normal || !carried.Add(col.gameObject)) return;
+        if (!col.TryGetComponent<TornadoPull>(out var pull)) pull = col.gameObject.AddComponent<TornadoPull>();
+        pull.Enter();
+    }
 
-        EnemyProjectile enemyProjectile = col.GetComponent<EnemyProjectile>();
-        if (enemyProjectile != null)
-        {
-            enemyProjectile.speed = 3.8f;
-            inZone = false;
-        }
-
-        if (col is CapsuleCollider && pulledEnemies.Remove(col.gameObject) &&
+    void OnTriggerExit(Collider col)
+    {
+        if (col.TryGetComponent<EnemyProjectile>(out var shot) && deflected.Remove(shot, out float original)
+            && !shot.hit) shot.speed = original;
+        if (col is CapsuleCollider && carried.Remove(col.gameObject) &&
             col.TryGetComponent<TornadoPull>(out var pull)) pull.Exit();
     }
+
     void Twist()
     {
-        LayerMask mask = LayerMask.GetMask("Shootable");
-        Collider[] enemies = Physics.OverlapSphere(transform.position, 4f, mask);
-        foreach(Collider col in enemies)
+        hit.Clear();
+        var center = transform.position;
+        foreach (var col in Physics.OverlapSphere(center, 10, LayerMask.GetMask("Shootable"), QueryTriggerInteraction.Collide))
         {
-            // skip environment objects
-            if (IsUnderEnvironment(col.transform)) continue;
-
-            EnemyHealth enemyHealth = col.GetComponent<EnemyHealth>();
-            if (enemyHealth != null)
+            if (!(col is CapsuleCollider) || !col.TryGetComponent<EnemyHealth>(out var enemy) ||
+                enemy.isDead || !hit.Add(enemy)) continue;
+            // One payment per body per damaging core tick. The wide fringe never refunds.
+            bool core = (col.ClosestPoint(center) - center).sqrMagnitude <= 16;
+            int before = enemy.currentHealth;
+            enemy.TakeDamage(2 + (core ? damageDrain : 0), col.ClosestPoint(center), this);
+            if (!core || enemy.currentHealth == before) continue;
+            if (caster && caster.isActiveAndEnabled && returned < spell.manaCap)
             {
-                // Always deal damage to all enemies
-                enemyHealth.TakeDamage(damageDrain, col.transform.position, this);
-                enemyHealth.SlowEffect(.2f,.3f);
+                float payment = Mathf.Min(spell.manaPerHit, spell.manaCap - returned);
+                caster.Restore(payment);
+                returned += payment;
             }
+            if (enemy.isDead) continue;
+            enemy.SlowEffect(.2f, .3f);
+            if (pullEnemies && enemy.sizeClass != EnemyHealth.Weight.Normal) Drag(enemy);
         }
-        
-        // Apply pull forces to tracked enemies
-        if (pullEnemies)
-        {
-            foreach(GameObject enemy in new List<GameObject>(pulledEnemies))
-            {
-                if (enemy != null)
-                {
-                    // do not affect environment objects
-                    if (IsUnderEnvironment(enemy.transform)) continue;
-                    ApplyPullForce(enemy, pullStrength);
-                }
-            }
-        }
-        
-        Collider[] ndSphere = Physics.OverlapSphere(transform.position, 10f, mask);
-        foreach(Collider col in ndSphere)
-        {
-            if (IsUnderEnvironment(col.transform)) continue;
-
-            EnemyHealth enemyHealth = col.GetComponent<EnemyHealth>();
-            if (enemyHealth != null)
-            {
-                enemyHealth.TakeDamage(2, col.transform.position, this);
-            }
-        }
+        foreach (var enemy in carried)
+            if (enemy && enemy.TryGetComponent<Rigidbody>(out var body) && !body.isKinematic)
+                body.AddForce((center - enemy.transform.position).normalized * pullStrength, ForceMode.Acceleration);
     }
-    
-    private void ApplyPullForce(GameObject enemy, float pullStrength)
+
+    void Drag(EnemyHealth enemy)
     {
-        Rigidbody rb = enemy.GetComponent<Rigidbody>();
-        if (rb != null)
-        {
-            Vector3 pullDir = (transform.position - enemy.transform.position).normalized;
-            rb.AddForce(pullDir * pullStrength, ForceMode.Acceleration);
-        }
+        if (!spell || !enemy.TryGetComponent<NavMeshAgent>(out var nav) || !nav.isOnNavMesh || !nav.updatePosition) return;
+        Vector3 toward = Vector3.ProjectOnPlane(transform.position - enemy.transform.position, Vector3.up);
+        float strength = enemy.sizeClass == EnemyHealth.Weight.Titan ? spell.titanDrag : spell.giantDrag;
+        float step = Tick * strength * Mathf.Clamp01(1 - toward.magnitude / 4);
+        if (step <= 0) return;
+        var delta = Vector3.ClampMagnitude(toward, step);
+        if (!nav.Raycast(enemy.transform.position + delta, out _)) nav.Move(delta);
     }
-    
+
     void OnDestroy()
     {
-        foreach (var enemy in pulledEnemies)
+        foreach (var enemy in carried)
             if (enemy && enemy.TryGetComponent<TornadoPull>(out var pull)) pull.Exit();
-        pulledEnemies.Clear();
+        foreach (var pair in deflected)
+            if (pair.Key && !pair.Key.hit) pair.Key.speed = pair.Value;
     }
-}
-public class Vornado : MonoBehaviour 
-{
-     
 }

@@ -61,6 +61,7 @@ public class PlayerHealth : MonoBehaviour
         playerMovement = GetComponent <PlayerMovement> ();
         playerShooting = GetComponentInChildren <PlayerShooting> ();
         currentHealth = startingHealth;
+        HealthBar.Configure(healthSlider, startingHealth, currentHealth);
         StaminaSliderWhole = GameObject.Find("StaminaSlider");
         flashSpeed = 0.5f;
     }

@@ -8,11 +8,16 @@ public sealed class ManaItem : MonoBehaviour
     [System.NonSerialized] public Transform point;
     bool consumed;
 
-    void OnTriggerEnter(Collider other)
+    void OnTriggerEnter(Collider other) => TryCollect(other);
+    // The player may have arrived full, or before the spell book initialized.
+    void OnTriggerStay(Collider other) => TryCollect(other);
+
+    void TryCollect(Collider other)
     {
-        if (consumed || !other.CompareTag("Player")) return;
+        if (consumed) return;
         var spells = other.GetComponentInParent<SpellBook>();
-        if (!spells || !spells.enabled || spells.Mana >= SpellBook.MaxMana) return;
+        if (!spells || !spells.isActiveAndEnabled || !spells.TryGetComponent<PlayerHealth>(out var player) ||
+            player.isDead || spells.Mana >= SpellBook.MaxMana) return;
         consumed = true;
         spells.Restore(amount);
         ScoreManager.Instance.AddScore(2);

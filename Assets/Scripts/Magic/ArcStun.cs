@@ -13,8 +13,11 @@ public sealed class ArcStun : MonoBehaviour
 
     public static void Apply(EnemyHealth victim, SpellDefinition spell, bool sound)
     {
+        float seconds = spell.stunSeconds * (victim.sizeClass == EnemyHealth.Weight.Titan ?
+            spell.titanStun : victim.sizeClass == EnemyHealth.Weight.Giant ? spell.giantStun : 1);
+        if (seconds <= 0) return;
         if (!victim.TryGetComponent<ArcStun>(out var stun)) stun = victim.gameObject.AddComponent<ArcStun>();
-        victim.stunnedUntil = Time.time + spell.stunSeconds;
+        victim.stunnedUntil = Mathf.Max(victim.stunnedUntil, Time.time + seconds);
         stun.StartStun(victim,spell,sound);
     }
 

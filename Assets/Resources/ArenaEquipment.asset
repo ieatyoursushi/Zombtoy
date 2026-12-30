@@ -29,8 +29,10 @@ MonoBehaviour:
   - {fileID: 11400000, guid: d547c44f7528a4ce297172277efa1394, type: 2}
   - {fileID: 11400000, guid: 4f451f2d31ba54fec8800910b79c874a, type: 2}
   - {fileID: 11400000, guid: 7249354ed76ab444682f99a9f4f7937a, type: 2}
+  - {fileID: 11400000, guid: 5667172c02adb42658eaaa9b5b73888d, type: 2}
   manaBottle: {fileID: 4102556526432574617, guid: 795473fc23d544fe299089cdf77b44d4,
     type: 3}
+  rocketTitan: {fileID: 6744356478511784121, guid: 71c4d4310defa4ab09071edd95ed010a, type: 3}
   guideModels:
   - {fileID: 1907874210931316, guid: 4bc891fedf5d5ff4b96cb2cb31365814, type: 3}
   - {fileID: 1640633572309532, guid: ab679a667fb71b24f8c6e33409e5c213, type: 3}

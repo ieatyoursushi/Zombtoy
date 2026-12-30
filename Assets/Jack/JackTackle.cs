@@ -20,6 +20,7 @@ namespace Zombtoy.Jack
         public GameObject classicModel;
         [Range(0, 1)] public float nightChance = .5f;
         [Min(0)] public float lockWeight = 1, trackWeight = 1, leadWeight = 1;
+        [Min(0)] public float supplyWeight = 1, supplyRadius = 3.5f;
         [Min(0)] public float leadSeconds = .48f, maxLead = 2.8f;
         public AudioClip winding, spring, drain;
         [Range(0, 1)] public float cueVolume = .7f;
@@ -34,7 +35,7 @@ namespace Zombtoy.Jack
         [Min(.1f)] public float mineRadius = 2.2f, mineTrigger = .83f;
         [Min(0)] public float armDelay = .65f;
 
-        enum AimMode { Lock, Track, Lead }
+        enum AimMode { Lock, Track, Lead, Supply }
         AimMode aimMode;
         public bool Night { get; private set; }
         Vector3 lastPlayer, velocity;
@@ -163,7 +164,7 @@ namespace Zombtoy.Jack
                 case Phase.Winding:
                     float close = Mathf.Clamp01(elapsed / windUp);
                     toy.Sample(close < .7f ? 8 + close / .7f : 1 + 2 * (close - .7f) / .3f);
-                    if (aimMode != AimMode.Lock && (Time.time >= nextPlan || close >= 1)) Retarget();
+                    if ((aimMode == AimMode.Track || aimMode == AimMode.Lead) && (Time.time >= nextPlan || close >= 1)) Retarget();
                     if (close >= 1) Launch();
                     break;
                 case Phase.Leap:
@@ -196,11 +197,17 @@ namespace Zombtoy.Jack
 
             if (Time.time >= nextLeap && delta.magnitude <= range && Plan(target.position))
             {
+                float standard = lockWeight + trackWeight + leadWeight;
+                if (supplyWeight > 0 && Random.value * (standard + supplyWeight) < supplyWeight &&
+                    TrySupply(target.position)) aimMode = AimMode.Supply;
+                else
+                {
+                    float roll = Random.value * standard;
+                    aimMode = roll < lockWeight ? AimMode.Lock :
+                        roll < lockWeight + trackWeight ? AimMode.Track : AimMode.Lead;
+                }
                 transform.rotation = Quaternion.LookRotation(Flat(Landing - start));
                 Enter(Phase.Winding);
-                float roll = Random.value * (lockWeight + trackWeight + leadWeight);
-                aimMode = roll < lockWeight ? AimMode.Lock :
-                    roll < lockWeight + trackWeight ? AimMode.Track : AimMode.Lead;
                 nextPlan = 0;
                 if (speaker && winding) speaker.PlayOneShot(winding, cueVolume);
                 MarkLanding();
@@ -216,6 +223,20 @@ namespace Zombtoy.Jack
             float stop = count == 2 && path.status == NavMeshPathStatus.PathComplete ? 1.2f : 0;
             hopDistance = Mathf.Clamp(delta.magnitude - stop, 0, hopLength);
             Enter(Phase.Hop);
+        }
+
+        // Commit the marked spot even if the player collects the pickup mid-windup.
+        bool TrySupply(Vector3 center)
+        {
+            foreach (var c in Physics.OverlapSphere(center, supplyRadius + 1, ~0, QueryTriggerInteraction.Collide))
+            {
+                if (!c.isTrigger || (!c.TryGetComponent<AmmoItem>(out _) &&
+                    !c.TryGetComponent<ManaItem>(out _) && !c.TryGetComponent<HealthPotion>(out _))) continue;
+                var point = c.transform.position;
+                if (Flat(point - center).sqrMagnitude <= supplyRadius * supplyRadius && Plan(point, true))
+                    return true;
+            }
+            return false;
         }
 
         void Retarget()
@@ -239,15 +260,17 @@ namespace Zombtoy.Jack
 
         // Try the near side first, then flank or jump beyond a crowded player.
         static readonly int[] Angles = { 0, 60, -60, 120, -120, 180 };
-        bool Plan(Vector3 target)
+        bool Plan(Vector3 target, bool exact = false)
         {
             start = transform.position;
             var previous = Landing;
             var facing = Flat(target - start).normalized;
             foreach (int angle in Angles)
             {
-                var point = target - Quaternion.Euler(0, angle, 0) * facing * 1.28f;
-                if (!NavMesh.SamplePosition(point, out var hit, .35f, ArenaSurface.Walkable)) continue;
+                if (exact && angle != 0) break;
+                var point = exact ? target : target - Quaternion.Euler(0, angle, 0) * facing * 1.28f;
+                if (!NavMesh.SamplePosition(point, out var hit, exact ? 1.25f : .35f, ArenaSurface.Walkable)) continue;
+                if (exact && Flat(hit.position - target).sqrMagnitude > .35f * .35f) continue;
                 float span = Flat(hit.position - start).magnitude;
                 if (span < 2 || span > range || !Vacant(hit.position) ||
                     !agent.CalculatePath(hit.position, path) || path.status != NavMeshPathStatus.PathComplete) continue;

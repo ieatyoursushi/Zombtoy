@@ -32,8 +32,8 @@ public sealed class SpellBar : MonoBehaviour
         track.anchorMin = new Vector2(0, 1);
         track.anchorMax = Vector2.one;
         var area = (RectTransform)hp.fillRect.parent;
-        track.offsetMin = new Vector2(area.offsetMin.x + hp.fillRect.offsetMin.x, 1);
-        track.offsetMax = new Vector2(area.offsetMax.x + hp.fillRect.offsetMax.x, 10);
+        track.offsetMin = new Vector2(area.offsetMin.x, 1);
+        track.offsetMax = new Vector2(area.offsetMax.x, 10);
         book.Collected += Pulse;
         halo = Band(track, "Glow", Color.clear).GetComponent<Image>();
         halo.rectTransform.anchorMin = Vector2.zero;
@@ -120,7 +120,7 @@ public sealed class SpellBar : MonoBehaviour
             if (!book.At(i)) continue;
             var center=(Vector2)icons[i].rectTransform.position;
             if (Vector2.Distance(center,screen)>Screen.height*.058f) continue;
-            book.TryCast(i,book.GetComponent<PlayerMovement>().CursorDirection());
+            book.TryCast(i,book.GetComponent<PlayerMovement>().CursorOffset());
             return true;
         }
         return false;
