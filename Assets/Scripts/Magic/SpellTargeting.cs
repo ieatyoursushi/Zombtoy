@@ -20,8 +20,8 @@ public sealed class SpellTargeting : MonoBehaviour
         held = Instantiate(spell.prefab, transform, false);
         held.transform.localPosition = new Vector3(.31f, .83f, .51f);
         if (spell.effect == SpellEffect.Turret) held.transform.localScale *= .65f;
-        ring = CombatFx.Ring("Spell target", spell.arcMaterial, transform.position,
-            spell.effect == SpellEffect.Grenade ? spell.blastRadius : .62f, ReadyColor);
+        if (spell.effect == SpellEffect.Turret)
+            ring = CombatFx.Ring("Spell target", spell.arcMaterial, transform.position, .62f, ReadyColor);
         hud = new GameObject("Targeting prompt", typeof(Canvas), typeof(CanvasScaler));
         var canvas = hud.GetComponent<Canvas>();
         canvas.renderMode = RenderMode.ScreenSpaceOverlay;
@@ -90,9 +90,12 @@ public sealed class SpellTargeting : MonoBehaviour
         if (!spell) return;
         bool aimed = TryCursor(out var offset);
         bool valid = TryDestination(offset, out var point) && aimed;
-        ring.enabled = aimed;
-        ring.transform.position = point + Vector3.up * .16f;
-        ring.startColor = ring.endColor = valid ? ReadyColor : BlockedColor;
+        if (ring)
+        {
+            ring.enabled = aimed;
+            ring.transform.position = point + Vector3.up * .16f;
+            ring.startColor = ring.endColor = valid ? ReadyColor : BlockedColor;
+        }
         prompt.color = valid ? Color.white : BlockedColor;
         string confirm = ArenaTouch.Current ? "Tap floor to confirm   •   Reload to cancel" :
             "Click to confirm   •   Esc to cancel";

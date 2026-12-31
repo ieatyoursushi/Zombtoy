@@ -5650,6 +5650,8 @@ MonoBehaviour:
   barrageCount: 6
   barrageAngle: 110
   barrageFlight: 0.88
+  rocketSpeedMultipliers: {x: 1, y: 1.25, z: 1.65, w: 4.5}
+  criticalRocketAt: 0.1
   barrageLift: 4.8
   blastRadius: 1.12
   beamWarning: 0.68

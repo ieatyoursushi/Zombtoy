@@ -82,7 +82,7 @@ try
  var c=EquipmentCatalog.Current;
  if(!c.spells.Contains(sentry)) c.spells=c.spells.Append(sentry).ToArray();
  EditorUtility.SetDirty(c);
- var grenade=c.FindSpell("grenade");grenade.description="Ready a grenade, then click the floor within 12 m. The lob deals 120 blast damage within 3.6 m. Cover blocks splash.";
+ var grenade=c.FindSpell("grenade");grenade.description="Ready a grenade, then click the floor within 12 m. It bounces before dealing 120 blast damage within 3.6 m. Cover blocks splash.";
  EditorUtility.SetDirty(grenade);
 
  var d=Load<GameObject>("Assets/ZomDuckk.prefab").GetComponentInChildren<SkinnedMeshRenderer>(true);

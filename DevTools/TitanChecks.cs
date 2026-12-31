@@ -103,6 +103,7 @@ try
                 new object[]{System.Enum.Parse(kind,channel),0f}));
     }
 
+    Check(boss.RocketSpeedTier==1 && boss.RocketSpeedMultiplier==1,"opening speed");
     boss.rocketsEvery=Vector3.one*30;
     single.SetValue(boss,boss.barrageEvery-1);
     await Isolate("Rockets");
@@ -167,6 +168,7 @@ try
     health.currentHealth=1000;
     health.TakeDamage(100, boss.transform.position, boss);
     Check(health.currentHealth==925 && boss.Phase==2 && boss.RocketRange==29 && boss.EnergyRange==19,"phase two");
+    Check(boss.RocketSpeedTier==2 && boss.RocketSpeedMultiplier>1,"shield speed");
     ArcStun.Apply(health,chain,false);
     var nav=health.GetComponent<UnityEngine.AI.NavMeshAgent>();
     float pace=nav.speed;
@@ -206,6 +208,7 @@ try
     health.currentHealth=500;
     health.TakeDamage(100,boss.transform.position,boss);
     Check(health.currentHealth==440 && boss.Phase==3 && float.IsPositiveInfinity(boss.RocketRange) && boss.EnergyRange==25,"final protection and range");
+    Check(boss.RocketSpeedTier==3 && boss.RocketSpeedMultiplier>boss.RocketSpeedMultipliers.y,"overload speed");
     health.currentHealth=499;
     var mob=Spawn("Zombunny",origin+Vector3.right*5);
     mob.GetComponent<EnemyMovement>().enabled=false;
@@ -237,6 +240,30 @@ try
     Check(new[]{"Rockets","Duck","Forehead","Eyes","Wave"}.All(n=>GameObject.Find("Titan "+n)),"concurrent channels");
     await Seconds(.22f);
     Check(GameObject.Find("Titan Ears") && GameObject.Find("Titan Eyes") && GameObject.Find("Titan Forehead"),"concurrent energy");
+    await Isolate(null);
+    health.currentHealth=201;
+    await Seconds(.08f);
+    Check(boss.RocketSpeedTier==3, "no early speed boost");
+    health.currentHealth=200;
+    await Seconds(.08f);
+    health.currentHealth+=boss.selfHeal;
+    Check(boss.RocketSpeedTier==4 && boss.RocketSpeedMultiplier>boss.RocketSpeedMultipliers.z &&
+          boss.Phase==3 && Mathf.Approximately(boss.DamageFactor,.6f) && boss.EnergyRange==25,
+          "critical speed survives healing without changing combat phase");
+    boss.GetType().GetField("flanks",field).SetValue(boss,false);
+    single.SetValue(boss,boss.barrageEvery-1);
+    await Isolate("Rockets");
+    before=hero.currentHealth;
+    await Wait.Until(()=>Object.FindFirstObjectByType<EnemyProjectile>(),timeoutMs:2200);
+    var fastRound=Object.FindFirstObjectByType<EnemyProjectile>();
+    float release=Time.time;
+    await Wait.Until(()=>!fastRound,timeoutMs:1100);
+    Check(hero.currentHealth==before-40 && Time.time-release<.35f,"critical rocket speed + damage");
+    await Wait.Until(()=>GameObject.Find(mini),timeoutMs:2200);
+    var fastMini=GameObject.Find(mini);
+    release=Time.time;
+    await Wait.Until(()=>!fastMini,timeoutMs:1100);
+    Check(hero.currentHealth==before-62 && Time.time-release<.32f,"critical barrage speed + damage");
     boss.enabled=false;
     await Seconds(.18f);
     rb.isKinematic=true;
@@ -255,6 +282,6 @@ try
     await Seconds(.19f);
     Check(!GameObject.Find("Titan shield") && !GameObject.Find("Beam mark") && !GameObject.Find("Repair wave") &&
           !GameObject.Find("Titan ring") && !Object.FindFirstObjectByType<EnemyProjectile>(),"cleanup");
-    return "PASS Jack, high pairs, main blast, splash, shake, range, duck, cannons, dodge, cover, shield, phase locks, eyes, ears, repair, wave gap, overlap and cleanup";
+    return "PASS Jack, high pairs, main blast, splash, shake, range, duck, cannons, dodge, cover, shield, phase locks, four speed tiers, eyes, ears, repair, wave gap, overlap and cleanup";
 }
 finally { Time.timeScale=0; }

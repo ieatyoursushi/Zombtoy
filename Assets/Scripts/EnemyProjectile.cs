@@ -46,7 +46,7 @@ public class EnemyProjectile : MonoBehaviour
         aim = transform.forward;
         remaining = Vector3.Distance(transform.position, marker.transform.position);
         // Keep long range rockets dodgeable without leaving stale rings for ten seconds.
-        speed = Mathf.Sqrt(Mathf.Max(speed*speed, remaining/1.9f));
+        speed = Mathf.Sqrt(Mathf.Max(speed*speed, remaining/1.9f) * owner.RocketSpeedMultiplier);
     }
 
     void OnDestroy()

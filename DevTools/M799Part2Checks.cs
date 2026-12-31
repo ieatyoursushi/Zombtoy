@@ -63,11 +63,14 @@ try
     book.Restore(1000);
     Check(book.TryCast(0,Vector3.forward) && book.Aiming && book.Mana == 1000 &&
         book.Remaining(0) == 0, "ready grenade without spending");
+    await Task.Yield();
+    Check(!GameObject.Find("Spell target") && GameObject.Find("Targeting prompt"), "grenade prompt without circle");
     Check(!inventory.AmmoAt(inventory.ActiveIndex).gameObject.activeSelf && !inventory.TryFire(), "weapon hidden");
     book.CancelAim();
     Check(!book.Aiming && book.Mana == 1000 && inventory.AmmoAt(inventory.ActiveIndex).gameObject.activeSelf, "cancel");
     await Task.Yield();
     Check(book.TryCast(1,Vector3.forward) && !book.ConfirmAim(Vector3.forward * 8) && book.Aiming, "reject out-of-range placement");
+    Check(GameObject.Find("Spell target"), "turret retains placement ring");
     Check(book.Mana == 1000 && !Object.FindFirstObjectByType<SpellTurret>(), "no failed-placement charge");
     Check(book.ConfirmAim(Vector3.forward * 2.6f) && book.Mana == 580, "place turret");
     var turret = Object.FindFirstObjectByType<SpellTurret>();
@@ -88,9 +91,43 @@ try
     await Task.Yield();
     book.Restore(1000);
     Check(book.TryCast(0,Vector3.forward) && book.ConfirmAim(Vector3.forward * 5) &&
-        book.Mana == 740 && book.Remaining(0) > 4, "confirm grenade once");
+        book.Mana == 740 && Mathf.Approximately(book.Remaining(0),6), "confirm grenade once");
     Check(!inventory.TryFire(), "confirm click cannot fire weapon");
-    await Seconds(1);
-    return "PASS two-stage mana and cooldown, cancel and range, turret model/fire/aggro/damage/expiry on death, grenade";
+    var shell = Object.FindFirstObjectByType<Grenade>();
+    Check(shell && !GameObject.Find("Grenade radius"), "live grenade without fixed blast prediction");
+    var last = shell.transform.position;
+    int rebounds = 0;
+    bool descending = false;
+    await Wait.Until(() => {
+        if (!shell) return true;
+        var next = shell.transform.position;
+        if (next.y < last.y) descending = true;
+        if (descending && next.y > last.y) { rebounds++; descending = false; }
+        last = next;
+        return false;
+    }, timeoutMs:3500, because:"grenade detonation");
+    Check(rebounds == 2 && Vector3.Distance(last, home + Vector3.forward * 5) < .8f,
+        "floor rebounds " + rebounds + " at " + (last-home));
+    Check(!book.TryCast(0,Vector3.forward), "cooldown after explosion");
+
+    // Throw at a wall using the same launch path without waiting for a second charge.
+    await Task.Yield();
+    var wall = GameObject.CreatePrimitive(PrimitiveType.Cube);
+    wall.transform.position = home + new Vector3(0, 2, 3);
+    wall.transform.localScale = new Vector3(5, 6, .2f);
+    Physics.SyncTransforms();
+    book.GetComponent<SpellActions>().Cast(book.At(0), Vector3.forward, 8);
+    shell = Object.FindFirstObjectByType<Grenade>();
+    Check(shell, "banked grenade spawned");
+    float furthest = 0;
+    await Wait.Until(() => {
+        if (!shell) return true;
+        last = shell.transform.position;
+        furthest = Mathf.Max(furthest, last.z - home.z);
+        return false;
+    }, timeoutMs:3500, because:"banked grenade detonation");
+    Check(furthest > 2 && furthest < 3 && last.z - home.z < furthest - .15f, "reflected off wall, peak " + furthest + " final " + (last-home));
+    Object.Destroy(wall);
+    return "PASS two-stage mana and cooldown, cancel and range, turret model/fire/aggro/damage/expiry on death, grenade rebounds and wall reflection";
 }
 finally { Time.timeScale = 0; }

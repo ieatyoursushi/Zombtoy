@@ -5,43 +5,67 @@ public sealed class Grenade : MonoBehaviour, IBlast, IPlayerDamage
 {
     SpellDefinition spell;
     SpellBook owner;
-    Vector3 origin, destination;
-    LineRenderer warning;
+    const float Radius = .16f;
+    const float Gravity = 27f;
+    const float FloorRetention = .36f;
+    const float Rebound = .52f;
+    const float Fuse = 1.85f;
+    const float Skin = .015f;
+
+    Vector3 velocity;
     float age;
+    int worldMask, floorContacts;
     bool spent;
 
     public void Throw(SpellBook caster, SpellDefinition definition, Vector3 aim, float distance)
     {
+        worldMask = ArenaAim.Mask | LayerMask.GetMask("Floor");
         owner = caster;
         spell = definition;
-        origin = caster.transform.position + Vector3.up;
-        destination = origin + aim * Mathf.Clamp(distance, 1, spell.range) - Vector3.up * .75f;
-        transform.position = origin;
-        var amber = new Color(1, .74f, .14f);
-        warning = CombatFx.Ring("Grenade radius", spell.arcMaterial, destination, spell.blastRadius, amber);
-        CombatFx.Trail(gameObject, spell.arcMaterial, amber);
+        transform.position = caster.transform.position + Vector3.up;
+        float approachTime = Mathf.Max(.1f, spell.duration);
+        float riseSpeed = Gravity * approachTime * .5f - .75f / approachTime;
+        float firstHopTime = (Gravity * approachTime - riseSpeed) * Rebound * 2f / Gravity;
+        // Budget horizontal travel through two damped hops so an unobstructed throw finishes near the click.
+        float equivalentTravelTime = approachTime + firstHopTime * FloorRetention *
+            (1f + Rebound * FloorRetention);
+        velocity = aim * (Mathf.Clamp(distance, 1, spell.range) / equivalentTravelTime) +
+            Vector3.up * riseSpeed;
+        CombatFx.Trail(gameObject, spell.arcMaterial, new Color(1, .74f, .14f));
     }
 
-    void Update()
+    void FixedUpdate()
     {
-        if (spent || Time.deltaTime <= 0) return;
-        age += Time.deltaTime;
-        float t = Mathf.Clamp01(age / Mathf.Max(.1f, spell.duration));
-        var next = Vector3.Lerp(origin, destination, t) + Vector3.up * (9 * t * (1 - t));
-        // Clear low props. A high wall detonates the shell on the near side.
-        var delta = next - transform.position;
+        if (spent || !spell) return;
+        float step = Time.fixedDeltaTime;
+        age += step;
+        var gravity = Vector3.down * Gravity;
+        var delta = (velocity + gravity * (.5f * step)) * step;
         float travel = delta.magnitude;
-        bool blocked = false;
-        foreach (var hit in Physics.SphereCastAll(transform.position, .16f, delta.normalized, travel,
-                     ArenaAim.Mask, QueryTriggerInteraction.Ignore))
+        Vector3 direction = delta.normalized;
+        Vector3 normal = Vector3.zero;
+        foreach (var hit in Physics.SphereCastAll(transform.position, Radius, direction, travel,
+                     worldMask, QueryTriggerInteraction.Ignore))
         {
-            if (hit.distance >= travel || !ArenaAim.Solid(hit.collider, out var enemy) || enemy) continue;
+            if (hit.distance >= travel || Vector3.Dot(direction, hit.normal) >= 0 ||
+                !ArenaAim.Solid(hit.collider, out var enemy) || enemy) continue;
             travel = hit.distance;
-            blocked = true;
+            normal = hit.normal;
         }
-        transform.position += delta.normalized * travel;
-        transform.Rotate(460 * Time.deltaTime, 0, 0);
-        if (blocked || t >= 1) Explode();
+
+        transform.position += direction * travel + normal * Skin;
+        velocity += gravity * step;
+        transform.Rotate(460 * step, 0, 0);
+        if (normal != Vector3.zero)
+        {
+            bool ground = normal.y > .55f;
+            if (ground) floorContacts++;
+            Vector3 tangent = Vector3.ProjectOnPlane(velocity, normal);
+            velocity = tangent * (ground ? FloorRetention : .72f) -
+                Vector3.Project(velocity, normal) * Rebound;
+        }
+
+        if (floorContacts >= 3 || age >= Fuse) Explode();
     }
 
     public void Explode()
@@ -63,10 +87,5 @@ public sealed class Grenade : MonoBehaviour, IBlast, IPlayerDamage
         Destroy(burst, 2);
         ExplosionShake.Emit(.09f);
         Destroy(gameObject);
-    }
-
-    void OnDestroy()
-    {
-        if (warning) Destroy(warning.gameObject);
     }
 }

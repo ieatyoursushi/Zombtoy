@@ -109,7 +109,7 @@ try
     book.Restore(1000);
     Check(book.TryCast(0, Vector3.forward * 5) && book.Mana == 1000 &&
         book.ConfirmAim(Vector3.forward * 5) && book.Mana == 740 && !book.TryCast(0, Vector3.forward), "grenade payment");
-    await Seconds(.95f);
+    await Wait.Until(() => !Object.FindFirstObjectByType<Grenade>(),timeoutMs:3500,because:"grenade bounce and blast");
     Check(near.isDead && far.currentHealth == 99, "grenade " + near.currentHealth + "/" + far.currentHealth);
     Check(covered.currentHealth == 99, "blast cover");
     Object.Destroy(wall);

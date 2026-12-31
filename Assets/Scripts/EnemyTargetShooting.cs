@@ -52,6 +52,7 @@ public class EnemyTargetShooting : MonoBehaviour
     enum Weapon { Rockets, Duck, Wave, Forehead, Eyes, Ears }
     readonly List<GameObject> active = new();
     int phase = 1;
+    bool criticalRockets;
     bool flanks, recoveryWave = true;
     float braceUntil;
     TitanCannon port, starboard, centre;
@@ -60,6 +61,18 @@ public class EnemyTargetShooting : MonoBehaviour
     public int Phase => rocketBattery ? 1 : Mathf.Max(phase,
         health.currentHealth <= health.startingHealth * Mathf.Min(fullArsenalAt,overdrive) ? 3 :
         health.currentHealth <= health.startingHealth * overdrive ? 2 : 1);
+    public Vector4 RocketSpeedMultipliers
+    {
+        get => rocketSpeedMultipliers;
+        set => rocketSpeedMultipliers = value;
+    }
+    bool CriticalHealth => health && health.startingHealth > 0 && health.currentHealth <=
+        health.startingHealth * Mathf.Min(criticalRocketAt, Mathf.Min(fullArsenalAt, overdrive));
+    // Speed is independent of the three weapon schedules and defense tiers.
+    public int RocketSpeedTier => rocketBattery || !health ? 1 :
+        criticalRockets || CriticalHealth ? 4 : Phase;
+    public float RocketSpeedMultiplier => rocketBattery ? 1f :
+        Mathf.Max(.01f, rocketSpeedMultipliers[RocketSpeedTier - 1]);
     public bool Fortified => Phase >= 2;
     public bool ResistsControl => Fortified && shieldStatusImmunity;
     public float DamageFactor => Phase == 3 ? 1 - Mathf.Max(finalReduction,shieldReduction) :
@@ -90,6 +103,9 @@ public class EnemyTargetShooting : MonoBehaviour
     }
     [Header("Diving rockets and energy strikes")]
     [Min(.6f)] public float barrageFlight = .88f;
+    [SerializeField, Tooltip("Rocket flight speed multipliers at the three arsenal phases and at critical health.")]
+    Vector4 rocketSpeedMultipliers = new(1f, 1.25f, 1.65f, 4.5f);
+    [SerializeField, Range(0f, .25f)] float criticalRocketAt = .1f;
     [Min(2)] public float barrageLift = 4.8f;
     [Range(.65f, 1.6f)] public float blastRadius = 1.12f;
     [Min(.45f)] public float beamWarning = .68f;
@@ -273,6 +289,8 @@ public class EnemyTargetShooting : MonoBehaviour
     void Advance()
     {
         int next = Phase;
+        // Latch the critical speed tier even if no rocket is ready to launch.
+        if (!rocketBattery && CriticalHealth) criticalRockets = true;
         if (next <= phase) return;
         // Healing never removes an unlocked attack or replays a threshold sting.
         if (phase == 1 && shieldCue) speaker.PlayOneShot(shieldCue, .92f);
@@ -564,10 +582,11 @@ public class EnemyTargetShooting : MonoBehaviour
             port?.Recoil();
             starboard?.Recoil();
             // Locks are final. A stun may cancel the next pair, never an airborne round.
-            for (float t=0; t<barrageFlight; t+=Time.deltaTime)
+            float flightTime = barrageFlight / RocketSpeedMultiplier;
+            for (float t=0; t<flightTime; t+=Time.deltaTime)
             {
                 if (!Alive) yield break;
-                foreach (var s in strikes) if (s.Valid) s.Fly(t/barrageFlight);
+                foreach (var s in strikes) if (s.Valid) s.Fly(t/flightTime);
                 yield return null;
             }
             if (!Alive) yield break;
