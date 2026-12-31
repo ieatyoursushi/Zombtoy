@@ -125,6 +125,8 @@ public static class ZombtoyValidation
             if (!boss.rocketBattery)
                 Require(boss.rocket && boss.smallRocket && boss.duck && boss.shieldShader &&
                     boss.beamShader && boss.charge && boss.discharge && boss.incoming &&
+                    boss.cannonPrefab && boss.rocketExplosion && boss.rocketBoom && boss.medic &&
+                    boss.shieldCue && boss.servo && boss.overload &&
                     boss.forehead && boss.leftEye && boss.rightEye && boss.leftEar && boss.rightEar,
                     context, "missing unified Titan arsenal", report);
             Require(boss.shootPoint != null, context, "missing shootPoint", report);

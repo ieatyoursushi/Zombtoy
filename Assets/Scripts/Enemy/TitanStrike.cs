@@ -15,16 +15,19 @@ internal sealed class TitanStrike
     readonly Transform mount;
     readonly PlayerHealth player;
     readonly Vector3 offset;
-    readonly bool missile;
+    public bool Missile { get; }
+    readonly float beamWidth;
     readonly LineRenderer flare;
     LineRenderer beam, flash;
     Transform rocket;
     Vector3 origin;
     public Vector3 Point => root.position;
+    Vector3 Bow => Vector3.up * boss.barrageLift + offset * .52f;
+    public Vector3 AscentAim => Point + Bow * 4;
     public bool Valid { get; private set; }
 
     public TitanStrike(EnemyTargetShooting owner, Transform parent, PlayerHealth victim,
-        Transform socket, Vector3 spread, float size, Color tint, bool isRocket)
+        Transform socket, Vector3 spread, float size, Color tint, bool isRocket, float width = 1.72f)
     {
         boss = owner;
         mount = socket;
@@ -32,8 +35,9 @@ internal sealed class TitanStrike
         radius = size;
         color = tint;
         offset = spread;
-        missile = isRocket;
-        root = new GameObject(missile ? "Rocket mark" : "Beam mark").transform;
+        Missile = isRocket;
+        beamWidth = width;
+        root = new GameObject(Missile ? "Rocket mark" : "Beam mark").transform;
         root.SetParent(parent, false);
         boundary = CombatFx.Ring("Impact radius", owner.warning, Vector3.zero, radius, color, .075f);
         boundary.transform.SetParent(root, false);
@@ -41,7 +45,7 @@ internal sealed class TitanStrike
         crosshair.transform.localPosition = Vector3.zero;
         crosshair.transform.localScale = Vector3.one * (1.94f * radius);
         crosshair.gameObject.SetActive(true);
-        if (!missile) flare = Line("Charge", boss.FlareMaterial);
+        if (!Missile) flare = Line("Charge", boss.FlareMaterial);
         Track(0);
     }
 
@@ -103,9 +107,8 @@ internal sealed class TitanStrike
     {
         // Parabolic ascent, then a steep dive onto the committed crosshair.
         var delta = Point - origin;
-        float lift = boss.barrageLift;
         // Fan out in the air before converging on the small impact pattern.
-        var bow = Vector3.up * lift + offset * .52f;
+        var bow = Bow;
         var tangent = delta + bow * (4 * (1 - 2*t));
         rocket.SetPositionAndRotation(origin + delta*t + bow*(4*t*(1-t)),
             Quaternion.LookRotation(tangent));
@@ -137,7 +140,7 @@ internal sealed class TitanStrike
         // Open close to full width on the impact frame. Collapse to a filament.
         float pulse = Mathf.Lerp(.68f, 1.24f, Mathf.SmoothStep(0,1,t*9)) *
             (1 - Mathf.SmoothStep(0,1,(t-.24f)/.76f));
-        float width = (lightning ? .86f : 1.72f) * pulse;
+        float width = (lightning ? .86f : beamWidth) * pulse;
         beam.startWidth = width;
         beam.endWidth = width * .82f;
         beam.startColor = beam.endColor = new Color(color.r,color.g,color.b,Mathf.Min(1,pulse*2));

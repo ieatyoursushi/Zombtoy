@@ -158,6 +158,14 @@ public class EnemyHealth : MonoBehaviour
         }
     }
 
+    internal void RestoreFromWave(int amount)
+    {
+        if (amount <= 0 || isDead || currentHealth <= 0 || currentHealth >= startingHealth) return;
+        currentHealth = Mathf.Min(startingHealth, currentHealth + amount);
+        if (EnemyBar) EnemyBar.value = currentHealth;
+        if (HPSlider) HPSlider.SetActive(currentHealth < startingHealth);
+    }
+
 //new parameter, weapon type, weapon type third parameter should be in an overload method
     public void TakeDamage(int amount, Vector3 hitPoint, object damageSource = null)
     {

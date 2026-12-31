@@ -30,6 +30,69 @@ public class EnemyProjectile : MonoBehaviour
         new ProjectileType { projectileName = "Rocket", isActive = false },
         new ProjectileType { projectileName = "Fireball", isActive = false }
     };
+    EnemyTargetShooting titan;
+    PlayerHealth victim;
+    GameObject blastMark;
+    Vector3 aim;
+    bool titanRound;
+    float remaining;
+
+    public void ArmTitanRocket(EnemyTargetShooting owner, PlayerHealth target, GameObject marker)
+    {
+        titanRound = true;
+        titan = owner;
+        victim = target;
+        blastMark = marker;
+        aim = transform.forward;
+        remaining = Vector3.Distance(transform.position, marker.transform.position);
+        // Keep long range rockets dodgeable without leaving stale rings for ten seconds.
+        speed = Mathf.Sqrt(Mathf.Max(speed*speed, remaining/1.9f));
+    }
+
+    void OnDestroy()
+    {
+        if (blastMark) Destroy(blastMark);
+    }
+
+    void FlyTitanRocket()
+    {
+        if (!titan || !titan.isActiveAndEnabled || !victim || victim.isDead || titan.GetComponent<EnemyHealth>().isDead)
+        {
+            Destroy(gameObject);
+            return;
+        }
+        var axis = transform.forward;
+        if (blastMark && Vector3.Dot(axis,aim) < .998f)
+        {
+            // Tornado has redirected this round. Its original aim is no longer valid.
+            Destroy(blastMark);
+            remaining = float.PositiveInfinity;
+        }
+        float travel = Mathf.Min(remaining, speed*speed*Time.fixedDeltaTime);
+        bool direct = false;
+        bool impact = remaining <= travel;
+        foreach (var wall in Physics.SphereCastAll(transform.position, .17f, axis, travel,
+            ArenaAim.Mask | LayerMask.GetMask("Floor"), QueryTriggerInteraction.Ignore))
+        {
+            if (wall.distance > travel || wall.collider.GetComponentInParent<EnemyHealth>()) continue;
+            travel = wall.distance;
+            direct = wall.collider.GetComponentInParent<PlayerHealth>() == victim;
+            impact = true;
+        }
+        transform.position += axis * travel;
+        remaining -= travel;
+        if (!impact) return;
+
+        hit = true;
+        var point = transform.position;
+        var delta = Vector3.ProjectOnPlane(victim.transform.position - point, Vector3.up);
+        if (direct || (delta.sqrMagnitude <= 9 && Mathf.Abs(victim.transform.position.y-point.y) < 3 &&
+            !ArenaAim.Covered(point + Vector3.up*.38f, delta)))
+            victim.TakeDamage(direct ? directHitDamage : areaDamage, titan.gameObject);
+        titan.RocketBurst(point, false);
+        Destroy(gameObject);
+    }
+
     // Use this for initialization
     void Start()
     {
@@ -129,6 +192,11 @@ public class EnemyProjectile : MonoBehaviour
     // Update is called once per frame
     void FixedUpdate()
     {
+        if (titanRound)
+        {
+            if (!hit) FlyTitanRocket();
+            return;
+        }
         bulletMovement.Set(0f, 0f, speed);
         transform.Translate(bulletMovement * speed * Time.deltaTime);
         attack();
