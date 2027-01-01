@@ -25346,7 +25346,7 @@ AudioSource:
   m_audioClip: {fileID: 0}
   m_Resource: {fileID: 8300000, guid: 9d09f2b39197c474fa892dddb20b9379, type: 3}
   m_PlayOnAwake: 0
-  m_Volume: 1
+  m_Volume: 0.403
   m_Pitch: 1
   Loop: 0
   Mute: 0
@@ -25467,11 +25467,11 @@ MonoBehaviour:
   explodeParticles: {fileID: 198165563587799394}
   explosionParticles: {fileID: 1793443004564992}
   enemyHealth: {fileID: 0}
-  BlaseDamage: 200
+  BlaseDamage: 150
   BlastAudio: {fileID: 0}
-  ignite: 0.75
-  activationRadius: 1.8
-  blastRadius: 3
+  ignite: 0.5
+  activationRadius: 3.1
+  blastRadius: 3.1
   fuseSound: {fileID: 8300000, guid: 0b1c5139a71c44098687be1d9d2c69b2, type: 3}
   key: {fileID: 4611256535780230}
   head: {fileID: 4995749129183104}

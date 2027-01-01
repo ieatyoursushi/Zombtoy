@@ -14,36 +14,36 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SpellDefinition
   id: turret
   displayName: Turret
-  description: Place a 500 HP sentry within 4 m. It fires for 14 s and can distract
+  description: Place a 315  HP sentry within 4 m. It fires for 14 s and can distract
     nearby enemies, including ranged attackers.
   prefab: {fileID: 3345758458229607144, guid: 6cf39e640942f4abf835fa5951d18f47, type: 3}
   icon: {fileID: 21300000, guid: 4e40677ae2b444e7791eedda2d501454, type: 3}
   castSound: {fileID: 8300000, guid: 4a5f43173445f47979f12ee8c7ee7268, type: 3}
   accent: {fileID: 0}
-  cost: 420
-  cooldown: 20
+  cost: 517
+  cooldown: 60
   effect: 5
   arcMaterial: {fileID: 2100000, guid: fe26cd452f6534322ae1ae6cbe98cfb7, type: 2}
   visualScale: 1
   range: 4
-  damage: 15
+  damage: 5
   targets: 5
   jumpRange: 4
   retention: 0.75
   stunSeconds: 2.25
   giantStun: 0.5
   titanStun: 0.2
+  giantSlow: 0.3
+  giantSlowSeconds: 8
   manaPerHit: 6
   manaCap: 150
-  giantDrag: 1.6
-  titanDrag: 0.65
   blastRadius: 3.6
   explosion: {fileID: 0}
   detonation: {fileID: 8300000, guid: 100df35aadd7a4bad8b036adaea0933f, type: 3}
   tauntChance: 0.35
-  turretHealth: 500
+  turretHealth: 315
   turretReach: 8
-  shotInterval: 0.45
+  shotInterval: 0.1
   shotSound: {fileID: 8300000, guid: fa7f046ce321d4021b5e753bf1152916, type: 3}
   dome: {fileID: 0}
   emberPrefab: {fileID: 0}

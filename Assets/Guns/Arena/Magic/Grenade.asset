@@ -20,7 +20,7 @@ MonoBehaviour:
   icon: {fileID: 21300000, guid: 21f17942cc5234f22bec751538e2780f, type: 3}
   castSound: {fileID: 0}
   accent: {fileID: 0}
-  cost: 30
+  cost: 300
   cooldown: 6
   effect: 4
   arcMaterial: {fileID: 2100000, guid: fe26cd452f6534322ae1ae6cbe98cfb7, type: 2}
