@@ -70,7 +70,7 @@ internal sealed class TitanStrike
 
     public void Track(float progress)
     {
-        root.position = player.transform.position + offset + Vector3.up * .105f;
+        root.position = boss.AimPoint + offset + Vector3.up * .105f;
         Countdown(0, false);
         if (flare) Glow(flare, mount.position, Mathf.Lerp(.1f, 1.25f, progress));
     }
@@ -100,6 +100,7 @@ internal sealed class TitanStrike
     {
         rocket = Object.Instantiate(boss.smallRocket, origin, Quaternion.identity, root).transform;
         CombatFx.Trail(rocket.gameObject, boss.warning, color);
+        rocket.position = origin;
         Fly(0);
     }
 
@@ -110,14 +111,24 @@ internal sealed class TitanStrike
         // Fan out in the air before converging on the small impact pattern.
         var bow = Bow;
         var tangent = delta + bow * (4 * (1 - 2*t));
-        rocket.SetPositionAndRotation(origin + delta*t + bow*(4*t*(1-t)),
-            Quaternion.LookRotation(tangent));
+        var next = origin + delta*t + bow*(4*t*(1-t));
+        var vortex = Tornado.Intercept(rocket.position, next-rocket.position);
+        if (vortex)
+        {
+            Valid = false;
+            vortex.Consume(rocket);
+            Dispose();
+            return;
+        }
+        rocket.SetPositionAndRotation(next, Quaternion.LookRotation(tangent));
         Countdown(t);
     }
 
-    public bool Hits()
+    public bool Hits() => Hits(player.transform.position);
+
+    public bool Hits(Vector3 position)
     {
-        var delta = Vector3.ProjectOnPlane(player.transform.position - Point, Vector3.up);
+        var delta = Vector3.ProjectOnPlane(position - Point, Vector3.up);
         return delta.sqrMagnitude <= radius * radius &&
             !ArenaAim.Covered(Point + Vector3.up * .55f, delta);
     }

@@ -71,10 +71,10 @@ try
  var sentry=Load<SpellDefinition>(path+"Turret.asset");
  if(!sentry){sentry=ScriptableObject.CreateInstance<SpellDefinition>();AssetDatabase.CreateAsset(sentry,path+"Turret.asset");}
  sentry.id="turret";sentry.displayName="Turret";sentry.effect=SpellEffect.Turret;
- sentry.description="Place a 100 HP sentry within 4 m. It fires for 14 s and draws nearby melee enemies.";
+ sentry.description="Place a 500 HP sentry within 4 m. It fires for 14 s and can distract nearby enemies, including ranged attackers.";
  sentry.prefab=prefab;sentry.icon=Load<Sprite>(path+"Turret.png");sentry.arcMaterial=Load<Material>("Assets/Jack/Landing.mat");
  sentry.cost=420;sentry.cooldown=20;sentry.range=4;sentry.damage=15;sentry.duration=14;
- sentry.turretHealth=100;sentry.turretReach=8;sentry.shotInterval=.45f;
+ sentry.turretHealth=500;sentry.tauntChance=.35f;sentry.turretReach=8;sentry.shotInterval=.45f;
  sentry.castSound=Load<AudioClip>(path+"Sentry deploy.mp3");
  sentry.shotSound=Load<AudioClip>("Assets/Audio/Effects/Player GunShot.wav");
  sentry.detonation=Load<AudioClip>(path+"Pop.mp3");

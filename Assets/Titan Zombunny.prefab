@@ -5622,43 +5622,9 @@ MonoBehaviour:
   blast: {fileID: 8300000, guid: 65060a89d13cca24b851fca75eaae87b, type: 3}
   beamCue: {fileID: 8300000, guid: 71a64c19d999d47f5b91b3590a32faf4, type: 3}
   shieldCue: {fileID: 8300000, guid: e56a08da63f24cf5b1213ea9aeeb3c41, type: 3}
-  overload: {fileID: 8300000, guid: e56a08da63f24cf5b1213ea9aeeb3c42, type: 3}
-  medic: {fileID: 8300000, guid: e56a08da63f24cf5b1213ea9aeeb3c43, type: 3}
-  servo: {fileID: 8300000, guid: e56a08da63f24cf5b1213ea9aeeb3c44, type: 3}
-  rocketBoom: {fileID: 8300000, guid: 69fd0be61b4fa0048b049226f7c5ce1d, type: 3}
-  rocketExplosion: {fileID: 100012, guid: 3364c97de68d3a147af572d1c71c6455, type: 3}
-  cannonPrefab: {fileID: 8671494586180639689, guid: 9afba399180944fa4949f051a4c9179e, type: 3}
-  retractableCannons: 1
-  finalReduction: 0.4
-  selfHeal: 22
-  mobHeal: 30
-  finalFlameScale: 1.23
-  rocketReach: {x: 14, y: 29}
-  arenaWideFinal: 1
-  finalRocketReach: 52
-  energyReach: {x: 13.5, y: 19, z: 25}
-  duckReach: 14
-  waveReach: 15
-  rocketsEvery: {x: 5.4, y: 4.25, z: 3.25}
-  duckEvery: {x: 6.2, y: 5.2, z: 3.9}
-  ringEvery: {x: 11, y: 8.8, z: 4.4}
-  foreheadEvery: {x: 14, y: 7, z: 4.6}
-  eyesEvery: {x: 9, y: 5.6}
-  earsEvery: {x: 10, y: 6.4}
-  foreheadWidth: {x: 2.45, y: 3.15, z: 3.9}
   barrageEvery: 2
-  barrageCount: 6
+  barrageCount: 10
   barrageAngle: 110
-  barrageFlight: 0.88
-  rocketSpeedMultipliers: {x: 1, y: 1.25, z: 1.65, w: 4.5}
-  criticalRocketAt: 0.1
-  barrageLift: 4.8
-  blastRadius: 1.12
-  beamWarning: 0.68
-  beamShader: {fileID: 4800000, guid: 2072988dd494448aacf084a2f9386687, type: 3}
-  incoming: {fileID: 8300000, guid: 887e98b972694aa5a107b8176b8be901, type: 3}
-  charge: {fileID: 8300000, guid: 887e98b972694aa5a107b8176b8be902, type: 3}
-  discharge: {fileID: 8300000, guid: 887e98b972694aa5a107b8176b8be903, type: 3}
   fullArsenalAt: 0.25
   shieldReduction: 0.25
   shieldStatusImmunity: 1
@@ -5668,13 +5634,49 @@ MonoBehaviour:
   leftEye: {fileID: 2076380565204710414}
   rightEye: {fileID: 4438565327662194015}
   shieldShader: {fileID: 4800000, guid: e7e0c15ac76d64370a86268276cb7ba5, type: 3}
+  rocketsEvery: {x: 5.4, y: 4.25, z: 3.25}
+  duckEvery: {x: 6.2, y: 5.2, z: 2.5}
+  ringEvery: {x: 11, y: 8.8, z: 4.4}
+  foreheadEvery: {x: 10, y: 7, z: 3}
+  eyesEvery: {x: 9, y: 5.6}
+  earsEvery: {x: 11, y: 6.2}
+  rocketReach: {x: 14, y: 29}
+  arenaWideFinal: 1
+  finalRocketReach: 52
+  energyReach: {x: 13.5, y: 19, z: 25}
+  duckReach: 14
+  waveReach: 15
+  finalReduction: 0.7
+  selfHeal: 22
+  mobHeal: 30
+  finalFlameScale: 1.23
+  foreheadWidth: {x: 2.45, y: 3.15, z: 3.9}
+  cannonPrefab: {fileID: 8671494586180639689, guid: 9afba399180944fa4949f051a4c9179e,
+    type: 3}
+  rocketExplosion: {fileID: 100012, guid: 3364c97de68d3a147af572d1c71c6455, type: 3}
+  servo: {fileID: 8300000, guid: e56a08da63f24cf5b1213ea9aeeb3c44, type: 3}
+  medic: {fileID: 8300000, guid: e56a08da63f24cf5b1213ea9aeeb3c43, type: 3}
+  overload: {fileID: 8300000, guid: e56a08da63f24cf5b1213ea9aeeb3c42, type: 3}
+  rocketBoom: {fileID: 8300000, guid: 69fd0be61b4fa0048b049226f7c5ce1d, type: 3}
+  retractableCannons: 1
+  barrageFlight: 0.88
+  rocketSpeedMultipliers: {x: 1, y: 1.25, z: 1.65, w: 4}
+  criticalRocketAt: 0.1
+  barrageLift: 4.8
+  blastRadius: 1.5
+  beamWarning: 0.5
+  beamShader: {fileID: 4800000, guid: 2072988dd494448aacf084a2f9386687, type: 3}
+  incoming: {fileID: 8300000, guid: 887e98b972694aa5a107b8176b8be901, type: 3}
+  charge: {fileID: 8300000, guid: 887e98b972694aa5a107b8176b8be902, type: 3}
+  discharge: {fileID: 8300000, guid: 887e98b972694aa5a107b8176b8be903, type: 3}
   warning: {fileID: 2100000, guid: fe26cd452f6534322ae1ae6cbe98cfb7, type: 2}
   windUp: {fileID: 8300000, guid: a8bed0606d5104c01bdc01123ea3c9a4, type: 3}
   release: {fileID: 8300000, guid: 100df35aadd7a4bad8b036adaea0933f, type: 3}
   lockTime: 1
   flight: 0.8
-  pulseDamage: 45
+  pulseDamage: 50
   overdrive: 0.5
+  zomDuckDamage: 110
 --- !u!1 &2485544252098000478
 GameObject:
   m_ObjectHideFlags: 0

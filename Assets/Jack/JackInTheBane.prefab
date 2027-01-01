@@ -224,18 +224,21 @@ MonoBehaviour:
   damage: 75
   range: 11
   windUp: 0.65
-  flight: 1.25
+  flight: 0.65
   recovery: 0.95
   arcHeight: 6
   blastRadius: 2.35
   cooldown: 3.5
   shockWave: {fileID: 1714681308540598, guid: 5cbc537826220e04592d5a41a0dd985f, type: 3}
   warningMaterial: {fileID: 2100000, guid: fe26cd452f6534322ae1ae6cbe98cfb7, type: 2}
-  classicModel: {fileID: 6307562112383820393, guid: f5211193414d2493b8ae1721c834a178, type: 3}
+  classicModel: {fileID: 6307562112383820393, guid: f5211193414d2493b8ae1721c834a178,
+    type: 3}
   nightChance: 0.5
   lockWeight: 1
   trackWeight: 1
   leadWeight: 1
+  supplyWeight: 1
+  supplyRadius: 3.5
   leadSeconds: 0.48
   maxLead: 2.8
   winding: {fileID: 8300000, guid: e9d9a53106d3480fbf76070901d43da4, type: 3}
@@ -246,7 +249,8 @@ MonoBehaviour:
   manaDrain: 150
   reduction: 0.5
   weakenTime: 3
-  mineModel: {fileID: 3936408603736466853, guid: 41029c2b20456483c98d42af671278b2, type: 3}
+  mineModel: {fileID: 3936408603736466853, guid: 41029c2b20456483c98d42af671278b2,
+    type: 3}
   mineCap: 12
   mineDamage: 40
   mineRadius: 2.2

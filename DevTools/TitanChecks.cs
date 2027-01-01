@@ -112,7 +112,7 @@ try
     Check(GameObject.Find("Port launcher") && Object.FindFirstObjectByType<EnemyProjectile>(),"launcher and main round");
     await Wait.Until(()=>hero.currentHealth<before,timeoutMs:1600);
     Check(hero.currentHealth==before-40 && GameObject.Find(boss.rocketExplosion.name+"(Clone)"),"rocket hit + launcher burst");
-    for (int i=0;i<3;i++)
+    for (int i=0;i<boss.barrageCount/2;i++)
     {
         await Wait.Until(()=>GameObject.Find(mini),timeoutMs:2200,because:"pair "+i);
         var pair=Named(mini);
@@ -141,7 +141,7 @@ try
     before=hero.currentHealth;
     await Wait.Until(()=>GameObject.Find("Fused Zomduck(Clone)")?.GetComponent<TitanOrdnance>(),timeoutMs:2300);
     await Seconds(1);
-    Check(!GameObject.Find("Fused Zomduck(Clone)") && hero.currentHealth==before-boss.pulseDamage,"duck");
+    Check(!GameObject.Find("Fused Zomduck(Clone)") && hero.currentHealth==before-boss.zomDuckDamage,"duck");
     await Isolate("Forehead");
     before=hero.currentHealth;
     await Wait.Until(()=>GameObject.Find("Titan discharge"),timeoutMs:2300);
@@ -178,8 +178,8 @@ try
     boss.GetType().GetField("flanks",field).SetValue(boss,false);
     single.SetValue(boss,boss.barrageEvery-1);
     await Isolate("Rockets");
-    await Wait.Until(()=>Named(mini).Length==6,timeoutMs:3500,because:"six rockets");
-    var gap=home+Vector3.back*2.5f;
+    await Wait.Until(()=>Named(mini).Length==boss.barrageCount,timeoutMs:3500,because:"six rockets");
+    var gap=home+Vector3.back*3f;
     Check(Named(mini).All(r=>Vector3.Distance(r.transform.parent.position,gap)>boss.blastRadius),"escape gap");
     rb.position=gap;
     await Seconds(.55f);
@@ -207,7 +207,7 @@ try
     await Isolate(null);
     health.currentHealth=500;
     health.TakeDamage(100,boss.transform.position,boss);
-    Check(health.currentHealth==440 && boss.Phase==3 && float.IsPositiveInfinity(boss.RocketRange) && boss.EnergyRange==25,"final protection and range");
+    Check(health.currentHealth==470 && boss.Phase==3 && float.IsPositiveInfinity(boss.RocketRange) && boss.EnergyRange==25,"final protection and range");
     Check(boss.RocketSpeedTier==3 && boss.RocketSpeedMultiplier>boss.RocketSpeedMultipliers.y,"overload speed");
     health.currentHealth=499;
     var mob=Spawn("Zombunny",origin+Vector3.right*5);
@@ -248,7 +248,7 @@ try
     await Seconds(.08f);
     health.currentHealth+=boss.selfHeal;
     Check(boss.RocketSpeedTier==4 && boss.RocketSpeedMultiplier>boss.RocketSpeedMultipliers.z &&
-          boss.Phase==3 && Mathf.Approximately(boss.DamageFactor,.6f) && boss.EnergyRange==25,
+          boss.Phase==3 && Mathf.Approximately(boss.DamageFactor,.3f) && boss.EnergyRange==25,
           "critical speed survives healing without changing combat phase");
     boss.GetType().GetField("flanks",field).SetValue(boss,false);
     single.SetValue(boss,boss.barrageEvery-1);

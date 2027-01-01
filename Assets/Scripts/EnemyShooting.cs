@@ -44,21 +44,31 @@ public class EnemyShooting : MonoBehaviour {
 	}
  
     // Update is called once per frame
+    bool CanReach()
+    {
+        var turret = enemyHealth.Turret;
+        if (!turret) return Range.inRange;
+        var sphere = Range.GetComponent<SphereCollider>();
+        float radius = sphere ? sphere.radius * Mathf.Abs(sphere.transform.lossyScale.x) : 7;
+        return (turret.transform.position - transform.position).sqrMagnitude <= radius*radius;
+    }
+
+    void Aim()
+    {
+        var aim = enemyHealth.AimPoint - shootPoint.position;
+        aim.y = 0;
+        if (aim.sqrMagnitude > .001f) shootPoint.rotation = Quaternion.LookRotation(aim);
+    }
+
     void Update () {
-        if(!Range.inRange)
+        if(!CanReach())
         {
             if (navMeshAgent != null && navMeshAgent.enabled)
             {
                 enemyHealth.SetMoveSpeed(4f);
             }
         }
-        else if(Range.inRange)
-        {
-            Vector3 AimLine = Player.transform.position - shootPoint.position;
-            AimLine.y = 0f;
-            Debug.DrawLine(Player.transform.position, shootPoint.position);
-            shootPoint.rotation = Quaternion.LookRotation(AimLine);
-        }
+        else Aim();
 
         if(!explosionShield.isPlaying)
         {
@@ -74,9 +84,10 @@ public class EnemyShooting : MonoBehaviour {
     void shoot()
     {
          
-        if (!playerHealth.isDead && Range.inRange && enemyHealth.CanAttack)
+        if (!playerHealth.isDead && CanReach() && enemyHealth.CanAttack)
         {
             Zombtoy.Arena.ArenaRun.Attack();
+            Aim();
             Instantiate(Projectile, shootPoint.position, shootPoint.rotation);
             if (navMeshAgent != null && navMeshAgent.enabled)
             {

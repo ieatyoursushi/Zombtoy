@@ -21,6 +21,7 @@ public sealed class SpellTurret : MonoBehaviour, IPlayerDamage
         owner = caster;
         head = transform.Find("Swivel");
         hp = spell.turretHealth;
+        TauntChance = spell.tauntChance;
         expires = Time.time + spell.duration;
         nextShot = Time.time + .35f;
         speaker = gameObject.AddComponent<AudioSource>();
@@ -38,13 +39,42 @@ public sealed class SpellTurret : MonoBehaviour, IPlayerDamage
         Destroy(gameObject, spell.duration);
     }
 
-    public static SpellTurret CloserTarget(Vector3 enemy, Vector3 player)
+    internal static IReadOnlyList<SpellTurret> Targets => Active;
+    internal bool Alive => isActiveAndEnabled && hp > 0 && Time.time < expires;
+    public float TauntChance
+    {
+        get => tauntChance;
+        set => tauntChance = Mathf.Clamp01(value);
+    }
+    float tauntChance;
+    // A stable roll per pair avoids frame-by-frame rerolls and leaves the spawn RNG alone.
+    bool Taunts(EnemyHealth actor)
+    {
+        uint seed = unchecked((uint)actor.GetInstanceID() * 2654435761u + (uint)GetInstanceID());
+        seed ^= seed >> 16;
+        seed = unchecked(seed * 2246822519u);
+        return (seed >> 8) < tauntChance * 16777216f;
+    }
+
+    internal static void Splash(Vector3 center, float radius, int damage)
+    {
+        foreach (var turret in Active)
+        {
+            if (!turret || !turret.Alive) continue;
+            var delta = turret.transform.position + Vector3.up * .45f - center;
+            if (Mathf.Abs(delta.y) > radius) continue;
+            if (delta.x*delta.x + delta.z*delta.z <= radius*radius && !ArenaAim.Covered(center,delta))
+                turret.Hit(damage);
+        }
+    }
+
+    public static SpellTurret CloserTarget(Vector3 enemy, Vector3 player, EnemyHealth actor = null)
     {
         float best = (enemy - player).sqrMagnitude;
         SpellTurret choice = null;
         foreach (var turret in Active)
         {
-            if (!turret || !turret.isActiveAndEnabled || turret.hp <= 0 || Time.time >= turret.expires) continue;
+            if (!turret || !turret.Alive || (actor && !turret.Taunts(actor))) continue;
             var delta = turret.transform.position - enemy;
             float distance = delta.sqrMagnitude;
             if (distance >= best || distance > turret.spell.turretReach * turret.spell.turretReach ||
@@ -60,7 +90,7 @@ public sealed class SpellTurret : MonoBehaviour, IPlayerDamage
         if (hp <= 0) return;
         hp = Mathf.Max(0, hp - damage);
         if (hp > 0) return;
-        owner.PlayCue(spell.detonation);
+        if (owner) owner.PlayCue(spell.detonation);
         Destroy(gameObject);
     }
 

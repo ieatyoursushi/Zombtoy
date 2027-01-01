@@ -4792,10 +4792,9 @@ MonoBehaviour:
   pullEnemies: 1
   coll: {fileID: 0}
   lifespan: 6.2
-  speed: 4
-  inZone: 0
+  speed: 5
   damageDrain: 3
-  pullStrength: 125
+  pullStrength: 150
 --- !u!54 &54399850517968686
 Rigidbody:
   m_ObjectHideFlags: 0

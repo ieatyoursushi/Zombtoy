@@ -95,7 +95,7 @@ namespace Zombtoy.Jack
         void Start()
         {
             player = GameObject.FindGameObjectWithTag("Player").GetComponent<PlayerHealth>();
-            lastPlayer = player.transform.position;
+            lastPlayer = health.AimPoint;
         }
 
         void Enter(Phase phase)
@@ -127,9 +127,9 @@ namespace Zombtoy.Jack
                 Enter(Phase.Recover);
                 interrupted = false;
             }
-            var movement = Flat(player.transform.position - lastPlayer) / Time.deltaTime;
+            var movement = Flat(health.AimPoint - lastPlayer) / Time.deltaTime;
             velocity = Vector3.Lerp(velocity, movement, 1 - Mathf.Exp(-12 * Time.deltaTime));
-            lastPlayer = player.transform.position;
+            lastPlayer = health.AimPoint;
             idle += Time.deltaTime;
             if (State != Phase.Winding && State != Phase.Leap)
                 toy.Sample(5 + Mathf.PingPong(idle, 2.9f));
@@ -155,7 +155,7 @@ namespace Zombtoy.Jack
                     if (swing >= 1)
                     {
                         if (InReach(transform.position, reach) &&
-                            Vector3.Dot(direction, Flat(player.transform.position - transform.position)) >= 0)
+                            Vector3.Dot(direction, Flat(health.AimPoint - transform.position)) >= 0)
                             Hit(strikeDamage, false);
                         Enter(Phase.Waiting);
                         elapsed = -strikeRecovery;
@@ -184,7 +184,7 @@ namespace Zombtoy.Jack
         void Aim()
         {
             elapsed = 0;
-            if (!NavMesh.SamplePosition(player.transform.position, out var target, 2, ArenaSurface.Walkable)) return;
+            if (!NavMesh.SamplePosition(health.AimPoint, out var target, 2, ArenaSurface.Walkable)) return;
             var delta = Flat(target.position - transform.position);
             direction = delta.sqrMagnitude < .0001f ? transform.forward : delta.normalized;
             if (InReach(transform.position, reach))
@@ -198,7 +198,7 @@ namespace Zombtoy.Jack
             if (Time.time >= nextLeap && delta.magnitude <= range && Plan(target.position))
             {
                 float standard = lockWeight + trackWeight + leadWeight;
-                if (supplyWeight > 0 && Random.value * (standard + supplyWeight) < supplyWeight &&
+                if (!health.Turret && supplyWeight > 0 && Random.value * (standard + supplyWeight) < supplyWeight &&
                     TrySupply(target.position)) aimMode = AimMode.Supply;
                 else
                 {
@@ -243,7 +243,7 @@ namespace Zombtoy.Jack
         {
             // Always take a final sample on launch, even between planning ticks.
             nextPlan = Time.time + .075f;
-            var target = player.transform.position;
+            var target = health.AimPoint;
             if (aimMode == AimMode.Lead)
                 target += Vector3.ClampMagnitude(velocity * leadSeconds, maxLead);
             if (!NavMesh.SamplePosition(target, out var hit, .75f, ArenaSurface.Walkable)) return;
@@ -329,7 +329,7 @@ namespace Zombtoy.Jack
 
         bool InReach(Vector3 center, float radius)
         {
-            var delta = Flat(player.transform.position - center);
+            var delta = Flat(health.AimPoint - center);
             if (delta.sqrMagnitude > radius * radius) return false;
             return !Blocked(Physics.RaycastNonAlloc(center + Vector3.up * .55f, delta.normalized,
                 hits, delta.magnitude, ~0, QueryTriggerInteraction.Ignore));
@@ -412,6 +412,8 @@ namespace Zombtoy.Jack
 
         void Hit(int amount, bool landing)
         {
+            var turret = health.Turret;
+            if (turret) { turret.Hit(amount); return; }
             player.TakeDamage(amount, gameObject);
             if (!Night) player.Weaken(weakenTime, reduction);
             else if (landing) player.Freeze(freezeTime, manaDrain, drain);

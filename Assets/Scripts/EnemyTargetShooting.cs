@@ -129,9 +129,11 @@ public class EnemyTargetShooting : MonoBehaviour
     [Min(.4f)] public float flight = .8f;
     [Min(1)] public int pulseDamage = 45;
     [Range(0, 1)] public float overdrive = .5f;
+    public int zomDuckDamage = 110;
 
     EnemyHealth health;
     PlayerHealth target;
+    internal Vector3 AimPoint => health.AimPoint;
     AudioSource speaker;
     Renderer reticle;
     bool Alive => target && !target.isDead && !health.isDead;
@@ -227,7 +229,7 @@ public class EnemyTargetShooting : MonoBehaviour
     bool Ready(Weapon weapon)
     {
         if (!CanAim) return false;
-        if (rocketBattery) return Range.inRange;
+        if (rocketBattery) return health.Turret || Range.inRange;
         if ((weapon is Weapon.Eyes or Weapon.Ears) && !Fortified) return false;
         float range = weapon switch
         {
@@ -236,7 +238,7 @@ public class EnemyTargetShooting : MonoBehaviour
             Weapon.Wave => waveReach,
             _ => EnergyRange
         };
-        return Vector3.ProjectOnPlane(target.transform.position - transform.position, Vector3.up).sqrMagnitude
+        return Vector3.ProjectOnPlane(AimPoint - transform.position, Vector3.up).sqrMagnitude
             <= range * range;
     }
 
@@ -340,7 +342,7 @@ public class EnemyTargetShooting : MonoBehaviour
         for (float t = 0; t < lockTime; t += Time.deltaTime)
         {
             if (!CanAim) yield break;
-            mark = target.transform.position + Vector3.up * .12f;
+            mark = AimPoint + Vector3.up * .12f;
             if (bomb)
             {
                 float raise = Mathf.SmoothStep(0, 1, t / lockTime);
@@ -391,7 +393,7 @@ public class EnemyTargetShooting : MonoBehaviour
         {
             CombatFx.Trail(bomb, warning, Cyan);
             var shot = bomb.AddComponent<TitanOrdnance>();
-            shot.Launch(this, target, mark, flight, Radius, pulseDamage, point => mark = point);
+            shot.Launch(this, target, mark, flight, Radius, zomDuckDamage, point => mark = point);
             yield return new WaitWhile(() => shot && Alive);
             if (!Alive || !Fortified) yield break;
             mark.y = target.transform.position.y + .12f;
@@ -433,7 +435,7 @@ public class EnemyTargetShooting : MonoBehaviour
     IEnumerator Wave(GameObject fx, bool healing)
     {
         Vector3 center = transform.position + Vector3.up * .14f;
-        Vector3 axis = Vector3.ProjectOnPlane(target.transform.position - center, Vector3.up).normalized;
+        Vector3 axis = Vector3.ProjectOnPlane(AimPoint - center, Vector3.up).normalized;
         if (axis == Vector3.zero) axis = transform.forward;
         float gap = Phase == 3 ? 19 : Fortified ? 24 : 34;
         Color tint = healing ? new Color(.32f,1,.35f) : Cyan;
@@ -483,6 +485,7 @@ public class EnemyTargetShooting : MonoBehaviour
             if (medic) speaker.PlayOneShot(medic,.81f);
         }
         var recipients = healing ? FindObjectsByType<EnemyHealth>(FindObjectsSortMode.None) : null;
+        var struck = new HashSet<SpellTurret>();
         bool hit = false;
         float radius = 2.7f;
         while (Alive && radius < waveReach)
@@ -496,6 +499,12 @@ public class EnemyTargetShooting : MonoBehaviour
                 return delta.magnitude >= previous-.32f && delta.magnitude <= radius+.32f &&
                     Vector3.Angle(axis,delta)>gap && !ArenaAim.Covered(center+Vector3.up*.58f,delta);
             }
+            foreach (var turret in SpellTurret.Targets)
+                if (turret && turret.Alive && !struck.Contains(turret) && Swept(turret.transform.position))
+                {
+                    struck.Add(turret);
+                    turret.Hit(pulseDamage);
+                }
             if (!hit && Swept(target.transform.position))
             {
                 target.TakeDamage(pulseDamage, gameObject);
@@ -525,7 +534,7 @@ public class EnemyTargetShooting : MonoBehaviour
         braceUntil = Time.time + .45f;
         if (TryGetComponent<UnityEngine.AI.NavMeshAgent>(out var agent) && agent.isOnNavMesh)
             agent.ResetPath();
-        var heading = Vector3.ProjectOnPlane(target.transform.position - transform.position, Vector3.up);
+        var heading = Vector3.ProjectOnPlane(AimPoint - transform.position, Vector3.up);
         if (heading.sqrMagnitude > .001f) transform.rotation = Quaternion.LookRotation(heading);
     }
 
@@ -590,11 +599,13 @@ public class EnemyTargetShooting : MonoBehaviour
                 yield return null;
             }
             if (!Alive) yield break;
+            foreach (var s in strikes) if (s.Valid) s.Fly(1);
+            if (!System.Array.Exists(strikes, s => s.Valid)) continue;
+            HitTurrets(strikes, 22);
             bool hit = false;
             foreach (var s in strikes)
             {
                 if (!s.Valid) continue;
-                s.Fly(1);
                 hit |= s.Hits();
                 s.Explode();
             }
@@ -605,13 +616,27 @@ public class EnemyTargetShooting : MonoBehaviour
         }
     }
 
+    static void HitTurrets(TitanStrike[] strikes, int damage)
+    {
+        foreach (var turret in SpellTurret.Targets)
+        {
+            if (!turret || !turret.Alive) continue;
+            foreach (var strike in strikes)
+                if (strike.Valid && strike.Hits(turret.transform.position))
+                {
+                    turret.Hit(damage);
+                    break;
+                }
+        }
+    }
+
     IEnumerator Beam(GameObject effects, Transform left, Transform right, Color tint, bool lightning)
     {
         if (!left) yield break;
         bool heavy = !right;
         if (heavy && centre != null)
         {
-            centre.Aim(target.transform.position);
+            centre.Aim(AimPoint);
             left = centre.muzzle;
             if (servo) speaker.PlayOneShot(servo,.54f);
         }
@@ -642,6 +667,7 @@ public class EnemyTargetShooting : MonoBehaviour
             if (heavy) centre?.Recoil();
             if (beamCue) speaker.PlayOneShot(beamCue, lightning ? .58f : .24f);
             if (discharge) speaker.PlayOneShot(discharge, .69f);
+            HitTurrets(strikes, lightning ? 48 : right ? 32 : 55);
             if (System.Array.Exists(strikes, s => s.Valid && s.Hits()))
                 target.TakeDamage(lightning ? 48 : right ? 32 : 55, gameObject);
             ExplosionShake.Emit(.05f);
@@ -730,6 +756,13 @@ public class EnemyTargetShooting : MonoBehaviour
 
     void Hurt(Vector3 center, float inner, float outer)
     {
+        foreach (var turret in SpellTurret.Targets)
+        {
+            if (!turret || !turret.Alive) continue;
+            var offset = Vector3.ProjectOnPlane(turret.transform.position - center, Vector3.up);
+            if (offset.magnitude >= inner && offset.magnitude <= outer &&
+                !ArenaAim.Covered(center + Vector3.up * .58f, offset)) turret.Hit(pulseDamage);
+        }
         var delta = Vector3.ProjectOnPlane(target.transform.position - center, Vector3.up);
         if (delta.magnitude < inner || delta.magnitude > outer ||
             ArenaAim.Covered(center + Vector3.up * .58f, delta)) return;

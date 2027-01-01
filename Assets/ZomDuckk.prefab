@@ -25208,6 +25208,7 @@ MonoBehaviour:
   enemyAttributes:
   - keyAttribute: blast_immunity
     isActive: 0
+  sizeClass: 0
   startingHealth: 100
   currentHealth: 0
   sinkSpeed: 2.5
@@ -25466,9 +25467,14 @@ MonoBehaviour:
   explodeParticles: {fileID: 198165563587799394}
   explosionParticles: {fileID: 1793443004564992}
   enemyHealth: {fileID: 0}
-  BlaseDamage: 190
+  BlaseDamage: 200
   BlastAudio: {fileID: 0}
-  ignite: 1.8
+  ignite: 0.75
+  activationRadius: 1.8
+  blastRadius: 3
+  fuseSound: {fileID: 8300000, guid: 0b1c5139a71c44098687be1d9d2c69b2, type: 3}
+  key: {fileID: 4611256535780230}
+  head: {fileID: 4995749129183104}
 --- !u!1 &1650976719697744
 GameObject:
   m_ObjectHideFlags: 0

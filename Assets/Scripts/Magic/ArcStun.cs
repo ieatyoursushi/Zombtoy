@@ -17,6 +17,8 @@ public sealed class ArcStun : MonoBehaviour
         float seconds = spell.stunSeconds * (victim.sizeClass == EnemyHealth.Weight.Titan ?
             spell.titanStun : victim.sizeClass == EnemyHealth.Weight.Giant ? spell.giantStun : 1);
         if (seconds <= 0) return;
+        // Return movement ownership before remembering the pre-stun agent state.
+        if (victim.TryGetComponent<SelfDestruct>(out var duck) && duck.IsArming) duck.ResetFuse();
         if (!victim.TryGetComponent<ArcStun>(out var stun)) stun = victim.gameObject.AddComponent<ArcStun>();
         victim.stunnedUntil = Mathf.Max(victim.stunnedUntil, Time.time + seconds);
         stun.StartStun(victim,spell,sound);

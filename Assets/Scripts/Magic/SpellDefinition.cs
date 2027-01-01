@@ -24,15 +24,18 @@ public sealed class SpellDefinition : ScriptableObject
     [Min(.1f)] public float stunSeconds = 2.25f;
     [Range(0, 1)] public float giantStun = .5f, titanStun = .2f;
     [Header("Tornado")]
+    [Range(0,1)] public float giantSlow = .3f;
+    [Min(0)] public float giantSlowSeconds = 8;
     [Min(0)] public float manaPerHit = 6;
     [Min(0)] public int manaCap = 150;
-    [Min(0)] public float giantDrag = 1.6f, titanDrag = .65f;
     [Header("Grenade")]
     [Min(.1f)] public float blastRadius = 3.6f;
     public GameObject explosion;
     public AudioClip detonation;
     [Header("Turret")]
-    [Min(1)] public int turretHealth = 100;
+    [Range(0,1), Tooltip("Chance per enemy per turret deployment. Range, cover and distance still apply.")]
+    public float tauntChance = .35f;
+    [Min(1)] public int turretHealth = 500;
     [Min(1)] public float turretReach = 8;
     [Min(.1f)] public float shotInterval = .45f;
     public AudioClip shotSound;

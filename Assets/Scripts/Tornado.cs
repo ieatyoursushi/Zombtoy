@@ -1,5 +1,4 @@
 using UnityEngine;
-using UnityEngine.AI;
 using System.Collections.Generic;
 
 public class Tornado : MonoBehaviour, IPlayerDamage
@@ -12,7 +11,41 @@ public class Tornado : MonoBehaviour, IPlayerDamage
 
     readonly HashSet<GameObject> carried = new();
     readonly HashSet<EnemyHealth> hit = new();
-    readonly Dictionary<EnemyProjectile, float> deflected = new();
+    static readonly List<Tornado> vortices = new();
+    void OnEnable() => vortices.Add(this);
+    void OnDisable() => vortices.Remove(this);
+
+    // Test the swept segment before damage, including fast shots and trigger-only prefabs.
+    internal static Tornado Intercept(Vector3 from, Vector3 step)
+    {
+        foreach (var vortex in vortices)
+        {
+            var center = vortex.transform.position + Vector3.up * 1.5f;
+            float t = Mathf.Clamp01(Vector3.Dot(center-from, step) / Mathf.Max(.00001f, step.sqrMagnitude));
+            if ((from + step*t - center).sqrMagnitude <= 16) return vortex;
+        }
+        return null;
+    }
+    internal void Consume(Transform shot)
+    {
+        shot.SetParent(transform, true);
+        Destroy(shot.gameObject, .33f);
+        StartCoroutine(Swallow(shot));
+    }
+
+    System.Collections.IEnumerator Swallow(Transform shot)
+    {
+        var start = shot.localPosition;
+        var scale = shot.localScale;
+        for (float age = 0; shot && age < .32f; age += Time.deltaTime)
+        {
+            float t = age / .32f;
+            shot.localPosition = Quaternion.Euler(0,420*t,0) * start * (1-t) + Vector3.up * (3*t);
+            shot.localScale = scale * (1-t);
+            yield return null;
+        }
+    }
+
     SpellBook caster;
     SpellDefinition spell;
     float returned;
@@ -34,18 +67,10 @@ public class Tornado : MonoBehaviour, IPlayerDamage
     void Update()
     {
         transform.Translate(Vector3.forward * (speed * Time.deltaTime));
-        foreach (var shot in deflected.Keys)
-        {
-            if (!shot || shot.hit) continue;
-            Vector3 toward = Vector3.ProjectOnPlane(transform.position - shot.transform.position, Vector3.up);
-            if (toward.sqrMagnitude > .001f) shot.transform.rotation = Quaternion.LookRotation(toward);
-        }
     }
 
     void OnTriggerEnter(Collider col)
     {
-        if (col.TryGetComponent<EnemyProjectile>(out var shot) && deflected.TryAdd(shot, shot.speed))
-            shot.speed = 2.7f;
         if (!pullEnemies || !(col is CapsuleCollider) || !col.TryGetComponent<EnemyHealth>(out var health)
             || health.isDead || health.sizeClass != EnemyHealth.Weight.Normal || !carried.Add(col.gameObject)) return;
         if (!col.TryGetComponent<TornadoPull>(out var pull)) pull = col.gameObject.AddComponent<TornadoPull>();
@@ -54,8 +79,6 @@ public class Tornado : MonoBehaviour, IPlayerDamage
 
     void OnTriggerExit(Collider col)
     {
-        if (col.TryGetComponent<EnemyProjectile>(out var shot) && deflected.Remove(shot, out float original)
-            && !shot.hit) shot.speed = original;
         if (col is CapsuleCollider && carried.Remove(col.gameObject) &&
             col.TryGetComponent<TornadoPull>(out var pull)) pull.Exit();
     }
@@ -72,6 +95,8 @@ public class Tornado : MonoBehaviour, IPlayerDamage
             bool core = (col.ClosestPoint(center) - center).sqrMagnitude <= 16;
             int before = enemy.currentHealth;
             enemy.TakeDamage(2 + (core ? damageDrain : 0), col.ClosestPoint(center), this);
+            if (enemy.sizeClass != EnemyHealth.Weight.Normal && !enemy.isDead)
+                enemy.SlowEffect(1 - (spell ? spell.giantSlow : .3f), spell ? spell.giantSlowSeconds : 8);
             if (!core || enemy.currentHealth == before) continue;
             if (caster && caster.isActiveAndEnabled && returned < spell.manaCap)
             {
@@ -79,31 +104,16 @@ public class Tornado : MonoBehaviour, IPlayerDamage
                 caster.Restore(payment);
                 returned += payment;
             }
-            if (enemy.isDead) continue;
-            enemy.SlowEffect(.2f, .3f);
-            if (pullEnemies && enemy.sizeClass != EnemyHealth.Weight.Normal) Drag(enemy);
+            if (enemy.sizeClass == EnemyHealth.Weight.Normal) enemy.SlowEffect(.2f, .3f);
         }
         foreach (var enemy in carried)
             if (enemy && enemy.TryGetComponent<Rigidbody>(out var body) && !body.isKinematic)
                 body.AddForce((center - enemy.transform.position).normalized * pullStrength, ForceMode.Acceleration);
     }
 
-    void Drag(EnemyHealth enemy)
-    {
-        if (!spell || enemy.ImmuneToControl || !enemy.TryGetComponent<NavMeshAgent>(out var nav) || !nav.isOnNavMesh || !nav.updatePosition) return;
-        Vector3 toward = Vector3.ProjectOnPlane(transform.position - enemy.transform.position, Vector3.up);
-        float strength = enemy.sizeClass == EnemyHealth.Weight.Titan ? spell.titanDrag : spell.giantDrag;
-        float step = Tick * strength * Mathf.Clamp01(1 - toward.magnitude / 4);
-        if (step <= 0) return;
-        var delta = Vector3.ClampMagnitude(toward, step);
-        if (!nav.Raycast(enemy.transform.position + delta, out _)) nav.Move(delta);
-    }
-
     void OnDestroy()
     {
         foreach (var enemy in carried)
             if (enemy && enemy.TryGetComponent<TornadoPull>(out var pull)) pull.Exit();
-        foreach (var pair in deflected)
-            if (pair.Key && !pair.Key.hit) pair.Key.speed = pair.Value;
     }
 }

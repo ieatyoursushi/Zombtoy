@@ -32,7 +32,7 @@ public class EnemyMovement : MonoBehaviour
 
     EnemyTargetShooting titan;
 
-    public SpellTurret Turret { get; private set; }
+    public SpellTurret Turret => enemyHealth ? enemyHealth.Turret : null;
 
     void Update ()
     {
@@ -42,12 +42,9 @@ public class EnemyMovement : MonoBehaviour
             {
                 if (titan && titan.Braced) return;
                 // Only set destination if NavMeshAgent is enabled and on NavMesh
-                Turret = null;
                 if (nav.enabled && nav.isOnNavMesh)
                 {
-                    Turret = enemyHealth.sizeClass == EnemyHealth.Weight.Titan ? null :
-                        SpellTurret.CloserTarget(transform.position, player.position);
-                    nav.SetDestination(Turret ? Turret.transform.position : player.position);
+                    if (!nav.isStopped) nav.SetDestination(enemyHealth.AimPoint);
                 }
             }
             else

@@ -33,7 +33,6 @@ public class EnemyProjectile : MonoBehaviour
     EnemyTargetShooting titan;
     PlayerHealth victim;
     GameObject blastMark;
-    Vector3 aim;
     bool titanRound;
     float remaining;
 
@@ -43,7 +42,6 @@ public class EnemyProjectile : MonoBehaviour
         titan = owner;
         victim = target;
         blastMark = marker;
-        aim = transform.forward;
         remaining = Vector3.Distance(transform.position, marker.transform.position);
         // Keep long range rockets dodgeable without leaving stale rings for ten seconds.
         speed = Mathf.Sqrt(Mathf.Max(speed*speed, remaining/1.9f) * owner.RocketSpeedMultiplier);
@@ -62,12 +60,6 @@ public class EnemyProjectile : MonoBehaviour
             return;
         }
         var axis = transform.forward;
-        if (blastMark && Vector3.Dot(axis,aim) < .998f)
-        {
-            // Tornado has redirected this round. Its original aim is no longer valid.
-            Destroy(blastMark);
-            remaining = float.PositiveInfinity;
-        }
         float travel = Mathf.Min(remaining, speed*speed*Time.fixedDeltaTime);
         bool direct = false;
         bool impact = remaining <= travel;
@@ -89,6 +81,7 @@ public class EnemyProjectile : MonoBehaviour
         if (direct || (delta.sqrMagnitude <= 9 && Mathf.Abs(victim.transform.position.y-point.y) < 3 &&
             !ArenaAim.Covered(point + Vector3.up*.38f, delta)))
             victim.TakeDamage(direct ? directHitDamage : areaDamage, titan.gameObject);
+        SpellTurret.Splash(point + Vector3.up * .38f, 3, areaDamage);
         titan.RocketBurst(point, false);
         Destroy(gameObject);
     }
@@ -103,6 +96,16 @@ public class EnemyProjectile : MonoBehaviour
     {
         if (projectileTypes[1].isActive)
         {
+            foreach (var turret in SpellTurret.Targets)
+            {
+                if (!turret || !turret.Alive) continue;
+                var offset = turret.transform.position - transform.position;
+                if (Mathf.Abs(offset.y) > 2 || offset.x*offset.x + offset.z*offset.z > .8f) continue;
+                turret.Hit(DamagePerShot);
+                hit = true;
+                Destroy(gameObject);
+                return;
+            }
             Collider[] collider = Physics.OverlapSphere(transform.position, 0.6f);
             foreach (Collider col in collider)
             {
@@ -192,9 +195,20 @@ public class EnemyProjectile : MonoBehaviour
     // Update is called once per frame
     void FixedUpdate()
     {
+        if (hit) return;
+        float distance = speed*speed*Time.fixedDeltaTime;
+        var vortex = Tornado.Intercept(transform.position,
+            transform.forward * (titanRound ? Mathf.Min(remaining,distance) : distance));
+        if (vortex)
+        {
+            hit = true;
+            if (blastMark) Destroy(blastMark);
+            vortex.Consume(transform);
+            return;
+        }
         if (titanRound)
         {
-            if (!hit) FlyTitanRocket();
+            FlyTitanRocket();
             return;
         }
         bulletMovement.Set(0f, 0f, speed);

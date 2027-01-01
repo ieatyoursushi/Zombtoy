@@ -479,6 +479,7 @@ public class EnemyManager : Singleton<EnemyManager>
         else if (Time.timeScale > 0) opportunity = true;
     }
 
+    bool skipBossGroup;
     private void SpawnGroup()
     {
         if (!CanSpawn || enemyTypes.Length == 0)
@@ -496,6 +497,10 @@ public class EnemyManager : Singleton<EnemyManager>
             return;
         }
             
+        // Non-spatial modes receive discrete timer callbacks instead of director steps.
+        skipBossGroup = EnemyHealth.BossActive && !skipBossGroup;
+        if (skipBossGroup) return;
+
         // Select an available enemy type based on weighted probability among currently-ready types
         var enemyData = SelectRandomAvailableEnemyType();
         if (enemyData == null || enemyData.enemyPrefab == null)

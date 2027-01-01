@@ -111,6 +111,9 @@ namespace Zombtoy.Arena
             lastKills = roster.Kills;
             Current = Policy.Step(o, delta);
             pop.Target = Current.Target;
+            // Advance only the ordinary reinforcement clock at half speed.
+            // Wave accounting, child reservations and player time keep real game time.
+            if (EnemyHealth.BossActive && nextGroup > pop.Now - delta) nextGroup += delta * .5;
             if (Current.Limit == 0 || pop.Now < nextGroup) return;
 
             int index = Select();

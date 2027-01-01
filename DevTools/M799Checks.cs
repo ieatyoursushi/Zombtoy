@@ -108,7 +108,7 @@ try
     Bar(near.EnemyBar);
     book.Restore(1000);
     Check(book.TryCast(0, Vector3.forward * 5) && book.Mana == 1000 &&
-        book.ConfirmAim(Vector3.forward * 5) && book.Mana == 740 && !book.TryCast(0, Vector3.forward), "grenade payment");
+        book.ConfirmAim(Vector3.forward * 5) && book.Mana == 1000 - book.At(0).cost && !book.TryCast(0, Vector3.forward), "grenade payment");
     await Wait.Until(() => !Object.FindFirstObjectByType<Grenade>(),timeoutMs:3500,because:"grenade bounce and blast");
     Check(near.isDead && far.currentHealth == 99, "grenade " + near.currentHealth + "/" + far.currentHealth);
     Check(covered.currentHealth == 99, "blast cover");
@@ -153,14 +153,16 @@ try
     await Seconds(.92f);
     Check(animation.GetLayerWeight(animation.GetLayerIndex("Gale")) == 0, "animation recovery");
     float moved = Vector3.Distance(before,giant.transform.position);
-    Check(moved > .3f && moved < 1.8f && agent.enabled && agent.speed < giant.NavAgent_Speed, "grounded pull " + moved);
-    log += "giant drag " + moved.ToString("F2") + "m, refund " + refund;
+    Check(moved < .15f && agent.enabled && Mathf.Abs(agent.speed - giant.NavAgent_Speed*.7f)<.01f, "grounded slow " + moved);
+    log += "giant displacement " + moved.ToString("F2") + "m, refund " + refund;
     Check(refund > 0 && refund <= 36, "solo refund " + refund);
     for (int i = 0; i < 5; i++) Target(tornado.transform.position + Quaternion.Euler(0,72*i,0)*Vector3.forward*2);
     await Seconds(1.35f);
     Check(refund == 150, "pack cap " + refund);
     Object.Destroy(tornado.gameObject);
     await Seconds(.5f);
+    Check(agent.speed < giant.NavAgent_Speed, "lingering slow");
+    await Seconds(8);
     Check(Mathf.Abs(agent.speed - giant.NavAgent_Speed) < .01f, "pace restored");
     return "PASS " + log + ", pack cap " + refund;
 }

@@ -26,6 +26,24 @@ public class EnemyHealth : MonoBehaviour
     };
     public enum Weight { Normal, Giant, Titan }
     public Weight sizeClass;
+    static readonly HashSet<EnemyHealth> bosses = new();
+    public static bool BossActive => bosses.Count != 0;
+    void OnEnable()
+    {
+        if (sizeClass == Weight.Titan && !isDead) bosses.Add(this);
+    }
+    void OnDisable() => bosses.Remove(this);
+
+    public SpellTurret Turret => player && !isDead ?
+        SpellTurret.CloserTarget(transform.position, player.transform.position, this) : null;
+    public Vector3 AimPoint
+    {
+        get
+        {
+            var turret = Turret;
+            return turret ? turret.transform.position : player ? player.transform.position : transform.position;
+        }
+    }
     public int startingHealth = 100;
     public int currentHealth;
     public float sinkSpeed = 2.5f;
@@ -240,6 +258,7 @@ public class EnemyHealth : MonoBehaviour
     void Death()
     {
         isDead = true;
+        bosses.Remove(this);
         if (frost) frost.enabled = false;
         arenaDeath?.Invoke();
         this.HPSlider.SetActive(false);

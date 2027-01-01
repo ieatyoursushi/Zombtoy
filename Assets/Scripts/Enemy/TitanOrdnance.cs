@@ -59,6 +59,7 @@ public sealed class TitanOrdnance : MonoBehaviour
                 Mathf.Abs(hero.transform.position.y + .6f - point.y) < 1.6f;
             if (direct || (near && !ArenaAim.Covered(point + Vector3.up * .24f, offset)))
                 hero.TakeDamage(damage, boss.gameObject);
+            SpellTurret.Splash(point + Vector3.up * .24f, radius, damage);
             boss.Impact(point);
             landed?.Invoke(point);
             Destroy(gameObject);

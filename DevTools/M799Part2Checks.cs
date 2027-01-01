@@ -74,8 +74,9 @@ try
     Check(book.Mana == 1000 && !Object.FindFirstObjectByType<SpellTurret>(), "no failed-placement charge");
     Check(book.ConfirmAim(Vector3.forward * 2.6f) && book.Mana == 580, "place turret");
     var turret = Object.FindFirstObjectByType<SpellTurret>();
-    Check(turret && turret.Health == 100, "fixed health");
+    Check(turret && turret.Health == 500, "fixed health");
     await Task.Yield();
+    turret.TauntChance = 1;
     var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Zombunny.prefab");
     var attracted = Object.Instantiate(prefab, home + Vector3.forward * 4.5f,Quaternion.identity);
     await Seconds(.18f);
@@ -83,7 +84,7 @@ try
     Check(!SpellTurret.CloserTarget(home - Vector3.forward * 2, home) &&
           !SpellTurret.CloserTarget(home + Vector3.forward * 14, home), "player-nearer and out-of-range rules");
     await Seconds(1.55f);
-    Check(attracted.GetComponent<EnemyHealth>().currentHealth < 99 && turret.Health < 100, "turret shoots and takes melee damage");
+    Check(attracted.GetComponent<EnemyHealth>().currentHealth < 99 && turret.Health < 500, "turret shoots and takes melee damage");
     turret.Hit(999);
     await Seconds(.12f);
     Check(!turret && !attracted.GetComponent<EnemyMovement>().Turret, "death restores pursuit");
@@ -91,7 +92,7 @@ try
     await Task.Yield();
     book.Restore(1000);
     Check(book.TryCast(0,Vector3.forward) && book.ConfirmAim(Vector3.forward * 5) &&
-        book.Mana == 740 && Mathf.Approximately(book.Remaining(0),6), "confirm grenade once");
+        book.Mana == 1000 - book.At(0).cost && Mathf.Approximately(book.Remaining(0),6), "confirm grenade once");
     Check(!inventory.TryFire(), "confirm click cannot fire weapon");
     var shell = Object.FindFirstObjectByType<Grenade>();
     Check(shell && !GameObject.Find("Grenade radius"), "live grenade without fixed blast prediction");

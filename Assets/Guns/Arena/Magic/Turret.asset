@@ -14,8 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SpellDefinition
   id: turret
   displayName: Turret
-  description: Place a 100 HP sentry within 4 m. It fires for 14 s and draws nearby
-    melee enemies.
+  description: Place a 500 HP sentry within 4 m. It fires for 14 s and can distract
+    nearby enemies, including ranged attackers.
   prefab: {fileID: 3345758458229607144, guid: 6cf39e640942f4abf835fa5951d18f47, type: 3}
   icon: {fileID: 21300000, guid: 4e40677ae2b444e7791eedda2d501454, type: 3}
   castSound: {fileID: 8300000, guid: 4a5f43173445f47979f12ee8c7ee7268, type: 3}
@@ -40,7 +40,8 @@ MonoBehaviour:
   blastRadius: 3.6
   explosion: {fileID: 0}
   detonation: {fileID: 8300000, guid: 100df35aadd7a4bad8b036adaea0933f, type: 3}
-  turretHealth: 100
+  tauntChance: 0.35
+  turretHealth: 500
   turretReach: 8
   shotInterval: 0.45
   shotSound: {fileID: 8300000, guid: fa7f046ce321d4021b5e753bf1152916, type: 3}
