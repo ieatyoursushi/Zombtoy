@@ -11029,6 +11029,89 @@ Transform:
   m_Children: []
   m_Father: {fileID: 2134009178}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1001 &1950161676
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 2751498635339555721, guid: 44fc1cd3c8e9c4c54af12cef8229b0a2,
+        type: 3}
+      propertyPath: m_LocalScale.x
+      value: 0.5
+      objectReference: {fileID: 0}
+    - target: {fileID: 2751498635339555721, guid: 44fc1cd3c8e9c4c54af12cef8229b0a2,
+        type: 3}
+      propertyPath: m_LocalScale.y
+      value: 0.5
+      objectReference: {fileID: 0}
+    - target: {fileID: 2751498635339555721, guid: 44fc1cd3c8e9c4c54af12cef8229b0a2,
+        type: 3}
+      propertyPath: m_LocalScale.z
+      value: 0.5
+      objectReference: {fileID: 0}
+    - target: {fileID: 2751498635339555721, guid: 44fc1cd3c8e9c4c54af12cef8229b0a2,
+        type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0.79
+      objectReference: {fileID: 0}
+    - target: {fileID: 2751498635339555721, guid: 44fc1cd3c8e9c4c54af12cef8229b0a2,
+        type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2751498635339555721, guid: 44fc1cd3c8e9c4c54af12cef8229b0a2,
+        type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 41.8
+      objectReference: {fileID: 0}
+    - target: {fileID: 2751498635339555721, guid: 44fc1cd3c8e9c4c54af12cef8229b0a2,
+        type: 3}
+      propertyPath: m_LocalRotation.w
+      value: -0.021814084
+      objectReference: {fileID: 0}
+    - target: {fileID: 2751498635339555721, guid: 44fc1cd3c8e9c4c54af12cef8229b0a2,
+        type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2751498635339555721, guid: 44fc1cd3c8e9c4c54af12cef8229b0a2,
+        type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0.99976206
+      objectReference: {fileID: 0}
+    - target: {fileID: 2751498635339555721, guid: 44fc1cd3c8e9c4c54af12cef8229b0a2,
+        type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2751498635339555721, guid: 44fc1cd3c8e9c4c54af12cef8229b0a2,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2751498635339555721, guid: 44fc1cd3c8e9c4c54af12cef8229b0a2,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 182.5
+      objectReference: {fileID: 0}
+    - target: {fileID: 2751498635339555721, guid: 44fc1cd3c8e9c4c54af12cef8229b0a2,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5964946126059660233, guid: 44fc1cd3c8e9c4c54af12cef8229b0a2,
+        type: 3}
+      propertyPath: m_Name
+      value: Lost and Found Yeti
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 44fc1cd3c8e9c4c54af12cef8229b0a2, type: 3}
 --- !u!1 &1960961577
 GameObject:
   m_ObjectHideFlags: 0
@@ -12517,3 +12600,4 @@ SceneRoots:
   - {fileID: 637581378}
   - {fileID: 42903767}
   - {fileID: 247319561}
+  - {fileID: 1950161676}

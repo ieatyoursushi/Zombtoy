@@ -38,6 +38,7 @@ MonoBehaviour:
   damageRetention: 0.5
   singleRoundReload: 0
   magazine: 16
+  pickupRounds: 0
   startingReserve: 32
   maxReserve: 64
   reloadSeconds: 2
